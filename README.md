@@ -170,7 +170,7 @@ Every field is optional. Defaults are derived from the package.
   },
   "analytics": { "plausibleSiteId": "pa-5vUESDVyztHMyzN5gs5A4" },
   "image": {
-    "name": "registry.km8.es/web-multiselect-examples:prod",
+    "name": "registry.keenmate.dev/web-multiselect-examples:prod",
     "runner": "podman",
     "packageJsonPaths": ["package.json"]         // monorepos: list workspace package.jsons too
   },
@@ -428,6 +428,10 @@ make targets go in `Makefile.local`, which the generated Makefile includes at
 the end. Per-developer overrides (`DOCKER_RUNNER`, `IMAGE_PORT`) go in
 `.makefile.env`. `make publish` / `make publish-rc` run `kmwc check-release`
 and the e2e suite before building and publishing.
+`make image-build` / `image-run` build and run the examples site's container
+image; `make image-logs` follows its logs and `make image-push` pushes it to the
+registry in `IMAGE_NAME` (default `registry.keenmate.dev/<id>-examples:prod`; log
+in with `$(DOCKER_RUNNER) login <registry>` first).
 
 **`kmwc doctor` and the rulebook.** Doctor runs every suite in the rulebook
 (component-structure, naming-conventions, css-structure, theme-container,

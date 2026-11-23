@@ -79,7 +79,7 @@ test('config: defaults derive from the package', () => {
   assert.equal(config.library.shouldEmitTypes, true);
   assert.equal(config.ports.image, 14010);
   assert.equal(config.examples.storagePrefix, 'web-sample');
-  assert.equal(config.image.name, 'registry.km8.es/web-sample-examples:prod');
+  assert.equal(config.image.name, 'registry.keenmate.dev/web-sample-examples:prod');
   assert.equal(config.cssVariables.checkMode, 'declared');
 });
 

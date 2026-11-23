@@ -74,7 +74,7 @@ export function checkIsTypingTarget(event) {
 }
 
 /** The new active index after a move. Arrows wrap, the rest clamp. */
-// mirrors web-commandpalette src/palette.ts PaletteEngine.move()
+// mirrors web-commandpalette src/palette.ts CommandPaletteEngine.move()
 export function getMovedIndex(activeIndex, length, direction) {
   if (!length) return activeIndex;
   const fromIndex = activeIndex < 0 ? 0 : activeIndex;

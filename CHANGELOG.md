@@ -13,6 +13,16 @@
   only a `<pre>` inside a `<details>` or a `div.code-block`, so excerpts of a live script in that
   form passed unnoticed (found in web-dropzone's sweep).
 
+- **`make image-logs` and `make image-push`.** The generated Makefile follows the examples
+  container's logs and pushes the image to the registry in `IMAGE_NAME`. Run `kmwc sync` to
+  pick them up.
+
+### Changed
+
+- **The default examples image moved to `registry.keenmate.dev/<id>-examples:prod`** (was
+  `registry.km8.es/…`). A component that sets `kmwc.image.name` keeps its own; otherwise
+  `kmwc sync` rewrites `IMAGE_NAME` in the Makefile, and a `.makefile.env` override still wins.
+
 ### Fixed
 
 - **Controls persistence left a select empty after an option was renamed.** A saved value no

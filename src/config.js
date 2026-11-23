@@ -273,7 +273,7 @@ export function mapKmwcConfig(packageJson, root = process.cwd()) {
       plausibleHostUrl: analytics.plausibleHostUrl || 'https://stats.keenmate.services',
     },
     image: {
-      name: image.name || `registry.km8.es/${id}-examples:prod`,
+      name: image.name || `registry.keenmate.dev/${id}-examples:prod`,
       container: image.container || `${id}-examples`,
       runner: image.runner || 'podman',
       nodeImage: image.nodeImage || '24-alpine',

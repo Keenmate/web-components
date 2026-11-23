@@ -10,7 +10,7 @@
     { "repository": "web-commandpalette", "source": "src/render.ts", "parts": ["highlight()"], "target": "src/examples/chapter-search.js" },
     { "repository": "web-commandpalette", "source": "src/render.ts", "parts": ["createShell()", "itemHtml()", "sectionHtml()", "rowsHtml()", "footerHtml()", "isMac()", "chordKeycap()", "Renderer #paintActive() / #syncActiveDescendant() / #scrollActive()"], "target": "src/examples/spotlight.js" },
     { "repository": "web-commandpalette", "source": "src/keyboard.ts", "parts": ["isTypingTarget()", "GlobalKeys.handle()", "handleInputKeydown()"], "target": "src/examples/spotlight.js" },
-    { "repository": "web-commandpalette", "source": "src/palette.ts", "parts": ["PAGE_STEP", "PaletteEngine.move()"], "target": "src/examples/spotlight.js" },
+    { "repository": "web-commandpalette", "source": "src/palette.ts", "parts": ["PAGE_STEP", "CommandPaletteEngine.move()"], "target": "src/examples/spotlight.js" },
     { "repository": "web-commandpalette", "source": "src/web-component.ts", "parts": ["open()", "close()", "toggle()", "container keydown (focus trap)"], "target": "src/examples/spotlight.js" },
     { "repository": "web-commandpalette", "source": "src/css/dialog.css", "parts": ["dialog", "fullscreen sheet"], "target": "src/examples/css/spotlight.css" },
     { "repository": "web-commandpalette", "source": "src/css/search.css", "parts": ["search", "input"], "target": "src/examples/css/spotlight.css" },
