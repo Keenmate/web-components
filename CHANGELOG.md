@@ -28,6 +28,8 @@
   every copy of core, so closing the spotlight no longer unlocks the page under a component's open
   sheet.
 - **Scaffold docs name core rc26's `setProperties()`** (was `setAttributes()`) in `docs/usage.md`.
+- **`applyTheme()` → `setTheme()`** (`@keenmate/web-components-devkit/examples`; naming: `apply` is never
+  a method name). No alias: no component calls it; the theme switch is the kit's own.
 
 ### Fixed
 

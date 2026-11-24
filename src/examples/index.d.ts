@@ -115,7 +115,7 @@ export function renderFooterLineHtml(pageConfig: KmwcPageConfig, footerConfig: {
 /** Append a `.log-line` (time, name, detail) to a `.log-panel` and keep it in view. Throws on an unknown variant. */
 export function appendLogLine(panel: HTMLElement, line: LogLineSpec): HTMLElement;
 export function mountThemeSwitch(): { unmount(): void };
-export function applyTheme(theme: Theme): void;
+export function setTheme(theme: Theme): void;
 export function getSavedTheme(): Theme;
 
 export function ensureSectionAnchors(root?: Document): Section[];

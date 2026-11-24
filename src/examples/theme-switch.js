@@ -24,7 +24,7 @@ export function getSavedTheme() {
   }
 }
 
-export function applyTheme(theme) {
+export function setTheme(theme) {
   document.documentElement.dataset[THEME_ATTRIBUTE] = theme;
   try {
     localStorage.setItem(THEME_STORAGE_KEY, theme);
@@ -43,7 +43,7 @@ let mountedThemeSwitch = null;
 /** @returns {{ unmount(): void }} */
 export function mountThemeSwitch() {
   mountedThemeSwitch?.unmount();
-  if (!document.documentElement.dataset[THEME_ATTRIBUTE]) applyTheme(getSavedTheme());
+  if (!document.documentElement.dataset[THEME_ATTRIBUTE]) setTheme(getSavedTheme());
 
   const button = document.createElement('button');
   button.type = 'button';
@@ -61,7 +61,7 @@ export function mountThemeSwitch() {
   };
   button.addEventListener('click', () => {
     const currentTheme = document.documentElement.dataset[THEME_ATTRIBUTE];
-    applyTheme(THEMES[(THEMES.indexOf(currentTheme) + 1) % THEMES.length]);
+    setTheme(THEMES[(THEMES.indexOf(currentTheme) + 1) % THEMES.length]);
     renderButton();
   });
   renderButton();

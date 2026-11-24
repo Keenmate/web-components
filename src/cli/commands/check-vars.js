@@ -33,10 +33,10 @@ const STYLESHEET_EXTENSIONS = new Set(['.css', '.scss', '.sass', '.less', '.pcss
  * module whose CSS the component renders (`@keenmate/web-components-core/dist/menu/styles.js`
  * — a package path resolves from node_modules).
  */
-function getStylesheetTexts(sourcePath, stylesheetTexts, isExplicit = true) {
+function getStylesheetTexts(sourcePath, stylesheetTexts, { isExplicit = true } = {}) {
   if (!existsSync(sourcePath)) throw new Error(`cssVariables source not found: ${sourcePath}`);
   if (statSync(sourcePath).isDirectory()) {
-    for (const entryName of readdirSync(sourcePath)) getStylesheetTexts(join(sourcePath, entryName), stylesheetTexts, false);
+    for (const entryName of readdirSync(sourcePath)) getStylesheetTexts(join(sourcePath, entryName), stylesheetTexts, { isExplicit: false });
   } else if (isExplicit || STYLESHEET_EXTENSIONS.has(extname(sourcePath))) {
     stylesheetTexts.push(readFileSync(sourcePath, 'utf8'));
   }
