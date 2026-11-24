@@ -61,7 +61,7 @@ import { searchChapters, checkMatchesAny, renderHighlightedText } from '../src/e
 import { getMovedIndex } from '../src/examples/spotlight.js';
 import { findSectionByHash, getChapterCode, mapToCodeKey } from '../src/examples/sections.js';
 import { getExamplePages } from '../src/vite/index.js';
-import { composePage, resolveIncludes, renderDemos, renderLanguageCodeBlocks, mapToDedentedText, checkIsFragment, insertBeforeBodyEnd } from '../src/vite/page-composer.js';
+import { composePage, resolveIncludes, renderDemos, renderLanguageCodeBlocks, mapToDedentedText, checkIsFragment, insertBeforeBodyEnd, getSocialImageUrl } from '../src/vite/page-composer.js';
 import { loadCodeHighlighter } from '../src/vite/code-highlighter.js';
 
 const PLAYGROUND_ROOT = join(DEVKIT_ROOT, 'playground');
@@ -581,14 +581,50 @@ test('composer: fragments get the layout, full documents pass through', () => {
   assert.ok(!bareHtml.includes('<header>') && !bareHtml.includes('src="/src/index.ts"'));
   assert.throws(() => composePage('<p>no title</p>', { config, pagePath: '/x.html' }), /needs <meta name="kmwc:title"/);
 
-  const fullDocument = '<!DOCTYPE html><html><head></head><body><p>legacy</p></body></html>';
-  assert.equal(composePage(fullDocument, { config, pagePath: '/legacy.html' }), fullDocument);
+  const fullDocument = '<!DOCTYPE html><html><head><title>Legacy</title></head><body><p>legacy</p></body></html>';
+  const composedFullDocument = composePage(fullDocument, { config, pagePath: '/legacy.html' });
+  assert.match(composedFullDocument, /<meta property="og:title" content="Legacy">/, 'a full document gets link-preview tags');
+  assert.equal(composedFullDocument.replace(/\s*<(meta|link) [^>]*>\s*/g, ''), fullDocument, 'and nothing else changes');
+  const ownPreviewDocument = '<!DOCTYPE html><html><head><meta property="og:title" content="Own"></head><body></body></html>';
+  assert.equal(composePage(ownPreviewDocument, { config, pagePath: '/own.html' }), ownPreviewDocument, 'its own og:title wins');
   assert.ok(checkIsFragment('<!-- <html> in a comment --><p>x</p>'));
   // Only a document START counts: `<html>` mentioned in a script or a code sample is still a fragment.
   assert.ok(checkIsFragment('<meta name="kmwc:title" content="X">\n<script>// `dir` on any ancestor / <html> mirrors it</script>'));
   assert.ok(checkIsFragment('<pre><code>&lt;html&gt;</code></pre><template><html></html></template>'));
   assert.ok(!checkIsFragment('﻿<!-- header -->\n<html lang="en"><body></body></html>'));
   assert.ok(!checkIsFragment('  <!doctype html>\n<p>x</p>'));
+});
+
+test('composer: every page gets link-preview tags (Open Graph, Twitter card, canonical)', () => {
+  const getHead = (html) => html.split('</head>')[0];
+  const getContent = (html, key) => html.match(new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)">`))?.[1];
+  const config = mapKmwcConfig(createPackageJson({ title: 'Web Sample', examples: { canonicalOrigin: 'https://examples.web-sample.dev/', socialImage: '/social.png' } }), '/x');
+
+  const pageHead = getHead(composePage('<meta name="kmwc:title" content="Basics &amp; <em>more</em>">\n<meta name="kmwc:subtitle" content="Labels, <code>is-active</code> state">\n<p>x</p>', { config, pagePath: '/examples-basics.html' }));
+  assert.equal(getContent(pageHead, 'og:title'), 'Basics &amp; more', 'plain text: tags dropped, entities kept once');
+  assert.equal(getContent(pageHead, 'og:site_name'), 'Web Sample');
+  assert.equal(getContent(pageHead, 'og:description'), 'Labels, is-active state', 'the subtitle describes the page');
+  assert.equal(getContent(pageHead, 'description'), 'Labels, is-active state');
+  assert.equal(getContent(pageHead, 'og:url'), 'https://examples.web-sample.dev/examples-basics.html');
+  assert.match(pageHead, /<link rel="canonical" href="https:\/\/examples\.web-sample\.dev\/examples-basics\.html">/);
+  assert.equal(getContent(pageHead, 'og:image'), 'https://examples.web-sample.dev/social.png');
+  assert.equal(getContent(pageHead, 'twitter:card'), 'summary_large_image');
+  assert.equal(getContent(pageHead, 'twitter:title'), 'Basics &amp; more');
+
+  // kmwc:description beats the subtitle; no subtitle → the package tagline. The index is the site root.
+  const describedHead = getHead(composePage('<meta name="kmwc:title" content="X">\n<meta name="kmwc:subtitle" content="Sub">\n<meta name="kmwc:description" content="Own words">', { config, pagePath: '/examples-x.html' }));
+  assert.equal(getContent(describedHead, 'og:description'), 'Own words');
+  const indexHead = getHead(composePage('<meta name="kmwc:layout" content="bare">\n<meta name="kmwc:title" content="Web Sample">\n<p>index</p>', { config, pagePath: '/index.html' }));
+  assert.equal(getContent(indexHead, 'og:description'), 'A sample');
+  assert.equal(getContent(indexHead, 'og:url'), 'https://examples.web-sample.dev/');
+
+  // No origin: no URL tags (a preview URL must be absolute), a relative image is dropped, a summary card.
+  const noOriginConfig = mapKmwcConfig(createPackageJson({ title: 'Web Sample', examples: { socialImage: 'social.png' } }), '/x');
+  const noOriginHead = getHead(composePage('<meta name="kmwc:title" content="X">', { config: noOriginConfig, pagePath: '/examples-x.html' }));
+  assert.equal(getContent(noOriginHead, 'og:title'), 'X');
+  assert.ok(!/og:url|og:image|rel="canonical"/.test(noOriginHead));
+  assert.equal(getContent(noOriginHead, 'twitter:card'), 'summary');
+  assert.equal(getSocialImageUrl('https://cdn.example.com/card.png', ''), 'https://cdn.example.com/card.png');
 });
 
 test('composer: every scaffold page (full and --minimal) composes', () => {

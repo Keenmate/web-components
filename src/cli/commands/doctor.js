@@ -154,6 +154,15 @@ export function checkComponent(config, doctorConfig = {}) {
     if (!config.packageJson.kmwc.title) addWarning('config', 'kmwc.title not set (falls back to a title-cased id)', 'set kmwc.title');
     if (!config.prefix && config.kind !== LIBRARY_KIND) addWarning('config', 'kmwc.prefix not set — rulebook suites run without a CSS prefix', 'set kmwc.prefix to the prefix reserved in base-variables.md');
     if (!config.packageJson.kmwc.ports?.dev) addWarning('config', 'kmwc.ports.dev not set (falls back to 5173)', 'take the port from the devkit components.json');
+
+    // Link previews (the layout's Open Graph / Twitter tags): a pasted link shows a card only with
+    // an absolute URL and a description.
+    const missingPreviewParts = [
+      !config.examples.canonicalOrigin && 'URL (kmwc.examples.canonicalOrigin)',
+      !config.tagline && 'description (kmwc.tagline or package.json description)',
+    ].filter(Boolean);
+    if (missingPreviewParts.length) addWarning('config', `link previews of the example site have no ${missingPreviewParts.join(' and no ')}`, 'set them in package.json — devkit README "Link previews"');
+    else addPass('config', `link previews: title, description, URL${config.examples.socialImage ? ', image' : ' (no image — kmwc.examples.socialImage)'}`);
   }
 
   // ── dependencies ─────────────────────────────────────────────────────────

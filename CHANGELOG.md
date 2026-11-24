@@ -4,6 +4,15 @@
 
 ### Added
 
+- **Link previews for every example page.** A pasted link to an example site showed only the page
+  title. The layout now writes `description`, Open Graph (`og:title`, `og:site_name`,
+  `og:description`, `og:url`, `og:image`), a Twitter card and `<link rel="canonical">` into every
+  page; a full document gets them too unless it has its own `og:title`. Text comes from
+  `kmwc:title`, the new `kmwc:description` (else the subtitle, else `kmwc.tagline`); URLs from
+  `kmwc.examples.canonicalOrigin`; the optional new `kmwc.examples.socialImage` adds an image (large
+  card). `kmwc doctor` warns when a preview would have no URL or no description, and `kmwc new` sets
+  `canonicalOrigin` to `https://examples.<id>.keenmate.dev`. Run `kmwc sync` for the CLAUDE.md block.
+
 - **Doctor warns about a `data-language` code block it can't highlight.** The composer only
   highlights a block whose code is plain escaped text; one holding markup — leftover
   highlight spans, a button, an unescaped `<` like `Promise<false>` — stayed plain without a

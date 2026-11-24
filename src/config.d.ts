@@ -35,8 +35,10 @@ export interface KmwcPackageConfig {
   theme?: { accentColor?: string; accentEndColor?: string };
   examples?: {
     outDir?: string;
-    /** Production origin for copy-link deep links. */
+    /** Production origin for copy-link deep links and link previews (og:url, canonical). */
     canonicalOrigin?: string;
+    /** Link-preview image (og:image): a URL, or a path on the site resolved against canonicalOrigin. ~1200×630. */
+    socialImage?: string;
     /** Extra dirs/files copied verbatim into the examples build (fetched at runtime). */
     staticPaths?: string[];
     /** Root HTML files NOT to build as example pages. */
@@ -121,6 +123,7 @@ export interface KmwcConfig {
   examples: {
     outDir: string;
     canonicalOrigin: string;
+    socialImage: string;
     staticPaths: string[];
     excludedPages: string[];
     storagePrefix: string;

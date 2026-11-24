@@ -41,7 +41,8 @@ locally — every local fork is how they drifted apart.
   `style="…"`: the attribute on the element).
   If a second component needs a pattern, it belongs in the devkit.
 - **Example pages are fragments:** no `<html>`/`<head>`/`<header>` — start with
-  `<meta name="kmwc:title" content="…">`, the devkit layout adds the rest. Shared text
+  `<meta name="kmwc:title" content="…">`, the devkit layout adds the rest (head,
+  header, link-preview tags — `kmwc:description` overrides the preview text). Shared text
   goes in `partials/` via `<kmwc-include>`; show code with `<kmwc-demo>` (the live
   markup IS the snippet) — never hand-copy a demo into a `.code-block`. Its code
   is highlighted at build time; a hand-written `.code-block` gets the same with

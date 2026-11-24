@@ -39,7 +39,13 @@ const HEALTHY_PACKAGE_JSON = {
   type: 'module',
   files: ['dist', '!**/CLAUDE.md', '!**/.claude'],
   devDependencies: { '@keenmate/web-components-devkit': '^1.0.0-rc10', vite: '^7.0.0' },
-  kmwc: { title: 'Web Doctor Fixture', prefix: 'dfx', ports: { dev: 12100, image: 12110 } },
+  kmwc: {
+    title: 'Web Doctor Fixture',
+    tagline: 'A fixture for doctor.',
+    prefix: 'dfx',
+    ports: { dev: 12100, image: 12110 },
+    examples: { canonicalOrigin: 'https://examples.web-doctor-fixture.keenmate.dev' },
+  },
 };
 
 const HEALTHY_FILES = {
@@ -125,8 +131,9 @@ test('doctor e2e: config and dependencies', () => {
     assert.ok(findLine(errors, /^\[deps\] @keenmate\/web-components-devkit is not a devDependency/));
     assert.ok(findLine(errors, /^\[deps\] vite \^5\.4\.0 — the standard is \^7/));
   });
-  withRepo({ kmwc: { title: '', prefix: '', ports: {} } }, (repo) => {
+  withRepo({ kmwc: { title: '', tagline: '', prefix: '', ports: {}, examples: {} } }, (repo) => {
     const { warnings } = checkRepo(repo);
+    assert.ok(findLine(warnings, /^\[config\] link previews of the example site have no URL \(kmwc\.examples\.canonicalOrigin\) and no description/));
     assert.ok(findLine(warnings, /^\[config\] kmwc\.title not set/));
     assert.ok(findLine(warnings, /^\[config\] kmwc\.prefix not set/));
     assert.ok(findLine(warnings, /^\[config\] kmwc\.ports\.dev not set/));

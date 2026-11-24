@@ -163,7 +163,8 @@ Every field is optional. Defaults are derived from the package.
   "ports": { "dev": 12100, "image": 12110 },     // the repo's components.json port block (+10 = image)
   "theme": { "accentColor": "#667eea", "accentEndColor": "#764ba2" },
   "examples": {
-    "canonicalOrigin": "https://examples.web-multiselect.keenmate.dev",
+    "canonicalOrigin": "https://examples.web-multiselect.keenmate.dev",   // copy-links + link previews
+    "socialImage": "social.png",                 // optional link-preview image (~1200×630), a URL or a path on the site
     "staticPaths": ["examples-data", "docs"],    // copied verbatim into the built site
     "excludedPages": [],                         // root *.html that aren't example pages
     "outDir": "dist-examples"
@@ -278,6 +279,7 @@ back link / title / subtitle, container). The whole file:
 | Construct | Does |
 |---|---|
 | `<meta name="kmwc:title">` (required), `kmwc:subtitle`, `kmwc:body-class` | header + `<title>`, body classes |
+| `<meta name="kmwc:description">` | the page's link-preview text (default: the subtitle, else `kmwc.tagline`) |
 | `<meta name="kmwc:layout" content="bare">` | head only, no header/container (the index page) |
 | `<meta name="kmwc:entry" content="none">` | skip the component entry script (default `/<kmwc.library.entry>`, loaded in `<head>` so the element is defined before page scripts run) |
 | `<link>` / `<style>` anywhere in a fragment | moved into `<head>` |
@@ -295,6 +297,17 @@ belongs in `examples-data/*.js` modules imported by pages. Full documents
 doctor` lists the ones still repeating the head/header boilerplate, and warns
 about every hand-written code block that copies a live demo on its page (wrap
 the demo in `<kmwc-demo>` instead).
+
+**Link previews.** Every page — fragment or full document — gets the tags a chat app,
+Slack, Teams, X or LinkedIn reads when a link is pasted, so it shows a card instead of a
+bare title: `description`, Open Graph (`og:title` = the page title, `og:site_name` =
+`kmwc.title`, `og:description`, `og:url`, `og:image`), a Twitter card and
+`<link rel="canonical">`. The description is the page's `kmwc:description`, else its
+subtitle, else `kmwc.tagline`. URLs need `kmwc.examples.canonicalOrigin` (a preview URL
+must be absolute); an image needs `kmwc.examples.socialImage` and turns the card into a
+large one. A full document that already has `og:title` keeps its own tags. `kmwc doctor`
+warns when the origin or the description is missing; `kmwc new` sets the origin to
+`https://examples.<id>.keenmate.dev`.
 
 Highlighting is [Shiki](https://shiki.style) at build time (and on each dev
 request), so pages load no highlighter. Its colours are the kit's

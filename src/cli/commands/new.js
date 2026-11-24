@@ -163,6 +163,8 @@ export function generatePackageJson({ componentId, packageName, tagline, tag, pr
       prefix,
       library: { globalName: logicClass, fileName: componentId },
       ports: { dev: devPort, image: getPortsForBlock(devPort).image },
+      // The example site's public origin: copy-links and link previews (og:url) need it.
+      examples: { canonicalOrigin: `https://examples.${componentId}.keenmate.dev` },
     },
     scripts: {
       dev: 'vite',

@@ -263,6 +263,7 @@ export function mapKmwcConfig(packageJson, root = process.cwd()) {
     examples: {
       outDir: examples.outDir || 'dist-examples',
       canonicalOrigin: examples.canonicalOrigin || '',
+      socialImage: examples.socialImage || '',
       staticPaths: examples.staticPaths || [],
       excludedPages: examples.excludedPages || [],
       storagePrefix: examples.storagePrefix || id,

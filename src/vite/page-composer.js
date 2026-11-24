@@ -15,12 +15,16 @@
  *      script), driven by <meta name="kmwc:…"> tags:
  *        kmwc:title       page title (h1 + <title>)          — required
  *        kmwc:subtitle    header subtitle
+ *        kmwc:description link-preview text; default: the subtitle, else kmwc.tagline
  *        kmwc:layout      page (default) | bare (no header / container — e.g. the index)
  *        kmwc:entry       component entry script; default /<library.entry>, "none" to skip
  *        kmwc:body-class  classes for <body> (e.g. dark-output)
  *      <link> and <style> elements anywhere in a fragment move into <head>
  *      (not those inside a <script> — there they are strings, e.g. shadow-DOM styles).
- *   Full documents (<html …>) are left as they are — pages migrate one at a time.
+ *   4. Every page gets link-preview tags (description, Open Graph, Twitter card,
+ *      canonical link) so a pasted link shows a card, not a bare title. A full
+ *      document that already has og:title keeps its own.
+ *   Full documents (<html …>) are otherwise left as they are — pages migrate one at a time.
  *
  * Pure string work on purpose: unit-testable, no HTML parser dependency. The
  * tag shapes are deliberately strict (no nesting of a tag inside itself).
@@ -56,6 +60,11 @@ const HTML_ENTITIES = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'", nbsp: 
 const HTML_ENTITY_PATTERN = /&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi;
 
 const HTML_COMMENT_PATTERN = /<!--[\s\S]*?-->/g;
+const TITLE_PATTERN = /<title>([\s\S]*?)<\/title>/i;
+const DESCRIPTION_META_PATTERN = /<meta\s+name="description"\s+content="([^"]*)"/i;
+const OPEN_GRAPH_TITLE_PATTERN = /<meta\s+property="og:title"/i;
+const TAG_PATTERN = /<[^>]*>/g;
+const INDEX_PAGE_PATH = '/index.html';
 // Comments plus whole <script> elements: a <style> / <link> inside a script is a string
 // (shadow-DOM styles, an SVG's own <style>), never a page element to move into <head>.
 const COMMENT_OR_SCRIPT_PATTERN = /<!--[\s\S]*?-->|<script\b[^>]*>[\s\S]*?<\/script>/gi;
@@ -286,7 +295,16 @@ export function renderLayout(fragmentHtml, { config, pagePath }) {
           .filter(Boolean)
           .join('\n');
 
+  const socialMetaHtml = renderSocialMeta({
+    title: mapToPlainText(pageTitle),
+    description: mapToPlainText(pageMeta.description || pageMeta.subtitle || '') || config.tagline,
+    siteName: config.title,
+    url: getCanonicalPageUrl(config.examples.canonicalOrigin, pagePath),
+    imageUrl: getSocialImageUrl(config.examples.socialImage, config.examples.canonicalOrigin),
+  });
+
   return renderTemplate(readFileSync(LAYOUT_TEMPLATE_PATH, 'utf8'), {
+    SOCIAL_META_HTML: socialMetaHtml,
     DOCUMENT_TITLE: layout === 'bare' ? pageTitle : `${pageTitle} — ${mapToEscapedHtml(config.title)}`,
     HEAD_HTML: headElements.join('\n'),
     BODY_ATTRIBUTES: pageMeta.bodyClass ? ` class="${pageMeta.bodyClass}"` : '',
@@ -302,5 +320,58 @@ export function composePage(html, { config, pagePath, readFile, highlightCode })
   let composedHtml = resolveIncludes(html, { root: config.root, readFile });
   composedHtml = renderDemos(composedHtml, { pagePath, highlightCode });
   composedHtml = renderLanguageCodeBlocks(composedHtml, { pagePath, highlightCode });
-  return checkIsFragment(composedHtml) ? renderLayout(composedHtml, { config, pagePath }) : composedHtml;
+  if (checkIsFragment(composedHtml)) return renderLayout(composedHtml, { config, pagePath });
+  if (OPEN_GRAPH_TITLE_PATTERN.test(composedHtml)) return composedHtml;
+  return insertIntoHead(
+    composedHtml,
+    renderSocialMeta({
+      title: mapToPlainText(composedHtml.match(TITLE_PATTERN)?.[1] ?? '') || config.title,
+      description: mapToUnescapedText(composedHtml.match(DESCRIPTION_META_PATTERN)?.[1] ?? '') || config.tagline,
+      siteName: config.title,
+      url: getCanonicalPageUrl(config.examples.canonicalOrigin, pagePath),
+      imageUrl: getSocialImageUrl(config.examples.socialImage, config.examples.canonicalOrigin),
+      shouldSkipDescription: DESCRIPTION_META_PATTERN.test(composedHtml),
+    }) + '\n'
+  );
+}
+
+/** Text of an HTML snippet (a title or subtitle may hold markup / entities), whitespace collapsed. */
+const mapToPlainText = (html) => mapToUnescapedText(html.replace(TAG_PATTERN, '')).replace(/\s+/g, ' ').trim();
+
+/** The page's public URL, or '' without kmwc.examples.canonicalOrigin (a preview URL must be absolute). */
+export function getCanonicalPageUrl(canonicalOrigin, pagePath) {
+  if (!canonicalOrigin) return '';
+  return canonicalOrigin.replace(/\/$/, '') + (pagePath === INDEX_PAGE_PATH ? '/' : pagePath);
+}
+
+/** kmwc.examples.socialImage as an absolute URL: kept when absolute, else resolved against the origin ('' without one). */
+export function getSocialImageUrl(socialImage, canonicalOrigin) {
+  if (!socialImage) return '';
+  if (/^https?:\/\//.test(socialImage)) return socialImage;
+  return canonicalOrigin ? `${canonicalOrigin.replace(/\/$/, '')}/${socialImage.replace(/^\//, '')}` : '';
+}
+
+/**
+ * Link-preview tags: description, Open Graph, Twitter card and the canonical link —
+ * what Slack, Teams, X, LinkedIn or a chat app read when a link is pasted. Values
+ * are plain text (escaped here); a tag with no value is left out.
+ */
+export function renderSocialMeta({ title, description, siteName, url, imageUrl, shouldSkipDescription = false }) {
+  const tags = [
+    !shouldSkipDescription && ['name', 'description', description],
+    ['property', 'og:type', 'website'],
+    ['property', 'og:site_name', siteName],
+    ['property', 'og:title', title],
+    ['property', 'og:description', description],
+    ['property', 'og:url', url],
+    ['property', 'og:image', imageUrl],
+    ['name', 'twitter:card', imageUrl ? 'summary_large_image' : 'summary'],
+    ['name', 'twitter:title', title],
+    ['name', 'twitter:description', description],
+    ['name', 'twitter:image', imageUrl],
+  ]
+    .filter((tag) => tag && tag[2])
+    .map(([attributeName, key, value]) => `    <meta ${attributeName}="${key}" content="${mapToEscapedHtml(value)}">`);
+  if (url) tags.push(`    <link rel="canonical" href="${mapToEscapedHtml(url)}">`);
+  return tags.join('\n');
 }

@@ -66,6 +66,9 @@
       "dev": 17300,
       "image": 17310
     },
+    "examples": {
+      "canonicalOrigin": "https://examples.web-playground.keenmate.dev"
+    },
     "theme": {
       "accentColor": "#059669",
       "accentEndColor": "#065f46"

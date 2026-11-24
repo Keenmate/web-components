@@ -68,6 +68,19 @@ test.describe('examples kit', () => {
     expect(copiedUrl).toMatch(/\/examples-basic\.html#bu01-label-active-state$/);
   });
 
+  test('every page carries link-preview tags (Open Graph, Twitter card, canonical)', async ({ page }) => {
+    const getContent = (key: string) => page.locator(`head meta[property="${key}"], head meta[name="${key}"]`).getAttribute('content');
+    await page.goto('/examples-basic.html');
+    expect(await getContent('og:title')).toBe('Basic Usage');
+    expect(await getContent('og:site_name')).toBe('Web Playground');
+    expect(await getContent('og:description')).toBeTruthy();
+    expect(await getContent('og:url')).toBe('https://examples.web-playground.keenmate.dev/examples-basic.html');
+    expect(await getContent('twitter:card')).toBe('summary');
+    await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href', 'https://examples.web-playground.keenmate.dev/examples-basic.html');
+    await page.goto('/');
+    expect(await getContent('og:url')).toBe('https://examples.web-playground.keenmate.dev/');
+  });
+
   test('a component\'s phone sheet (core modal tier) covers the kit chrome', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto('/examples-basic.html');
