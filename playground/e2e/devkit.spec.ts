@@ -68,6 +68,24 @@ test.describe('examples kit', () => {
     expect(copiedUrl).toMatch(/\/examples-basic\.html#bu01-label-active-state$/);
   });
 
+  test('a component\'s phone sheet (core modal tier) covers the kit chrome', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('/examples-basic.html');
+    await expect(page.locator('.kmwc-spotlight__trigger')).toBeVisible();
+    // Stand-in for web-multiselect's sheet: fixed, full screen, z-index from core's modal tier.
+    await page.evaluate(() => {
+      const sheet = document.createElement('div');
+      sheet.id = 'test-sheet';
+      sheet.style.cssText = 'position: fixed; inset: 0; z-index: var(--base-z-modal, 7000); background: white;';
+      document.body.append(sheet);
+    });
+    for (const selector of ['.kmwc-theme-switch', '.kmwc-spotlight__trigger', '.kmwc-chapter-nav__toggle']) {
+      const box = await page.locator(selector).boundingBox();
+      const topId = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.id, [box!.x + box!.width / 2, box!.y + box!.height / 2]);
+      expect(topId, `${selector} must be under the sheet`).toBe('test-sheet');
+    }
+  });
+
   test('spotlight pins the body through core\'s shared scroll lock and restores the scroll position', async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 500 });
     await page.goto('/examples-basic.html');

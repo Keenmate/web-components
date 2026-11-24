@@ -33,6 +33,12 @@
 
 ### Fixed
 
+- **The kit's buttons sat above a component's phone sheet.** The chapter nav, theme switch and
+  spotlight trigger had a bare `z-index: 9000`, above core's modal tier (`--base-z-modal`, 7000)
+  where a phone sheet opens, so they covered the sheet's close button and a tap on the chapter
+  nav did nothing (web-multiselect on a phone). The chrome now sits just under
+  `--base-z-modal-backdrop` (`--kmwc-z-index-chrome`), so every overlay covers it; the spotlight
+  dialog uses the modal tier like web-commandpalette (`--kmwc-z-index-spotlight`).
 - **Controls persistence left a select empty after an option was renamed.** A saved value no
   option offers any more (e.g. `multi` after it became `multiple`) was assigned anyway, so the
   select showed nothing and the page's own `change` handler received `''`. Such a value is now

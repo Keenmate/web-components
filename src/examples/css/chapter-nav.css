@@ -11,7 +11,7 @@
         position: fixed;
         top: 33vh;
         right: 0;
-        z-index: 9000;
+        z-index: var(--kmwc-z-index-chrome);
         pointer-events: none; /* clicks fall through; children re-enable */
     }
 
@@ -65,7 +65,7 @@
        Floating UI. */
     .kmwc-chapter-nav__panel {
         position: fixed;
-        z-index: 9000;
+        z-index: var(--kmwc-z-index-chrome);
         width: 260px;
         max-width: 72vw;
         max-height: 60vh;

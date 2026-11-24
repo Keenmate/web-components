@@ -16,7 +16,7 @@
         position: fixed;
         top: 0.75rem;
         right: calc(0.75rem + 36px + 0.5rem);
-        z-index: 9000;
+        z-index: var(--kmwc-z-index-chrome);
         display: inline-flex;
         align-items: center;
         gap: 0.4rem;
@@ -58,7 +58,7 @@
     .kmwc-spotlight {
         position: fixed;
         inset: 0;
-        z-index: 9100; /* above the kit chrome (9000); wcp: --base-z-popover + 1 */
+        z-index: var(--kmwc-z-index-spotlight);
         display: none;
         align-items: flex-start;
         justify-content: center;

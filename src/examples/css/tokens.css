@@ -169,5 +169,15 @@
         --kmwc-control-height: 2.25rem;
         --kmwc-checkbox-size: calc(1rem * var(--base-checkbox-scale, 1));
         --kmwc-max-width: 1400px;
+
+        /* ======================================================================
+           STACKING — on the rulebook's z-index tiers (base-variables.md)
+           ====================================================================== */
+        /* The page chrome (chapter nav, theme switch, spotlight trigger) is part of
+           the page: under every overlay tier, so a component's dropdown or phone
+           sheet covers it and its close button stays reachable. */
+        --kmwc-z-index-chrome: calc(var(--base-z-modal-backdrop, 6000) - 1);
+        /* The spotlight dialog — a modal, like wcp (variables.css --cp-z-index). */
+        --kmwc-z-index-spotlight: var(--base-z-modal, 7000);
     }
 }
