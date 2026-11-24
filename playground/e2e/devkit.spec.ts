@@ -68,6 +68,30 @@ test.describe('examples kit', () => {
     expect(copiedUrl).toMatch(/\/examples-basic\.html#bu01-label-active-state$/);
   });
 
+  test('spotlight pins the body through core\'s shared scroll lock and restores the scroll position', async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 500 });
+    await page.goto('/examples-basic.html');
+    await expect(page.locator('.kmwc-spotlight__trigger')).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 400));
+    const getLock = () => page.evaluate(() => {
+      const state = globalThis[Symbol.for('km-scroll-lock')];
+      return { count: state?.count ?? 0, position: document.body.style.position, top: document.body.style.top, scrollY: window.scrollY };
+    });
+
+    await page.keyboard.press('Control+k');
+    await expect(page.locator('.kmwc-spotlight__container')).toBeVisible();
+    expect(await getLock()).toMatchObject({ count: 1, position: 'fixed', top: '-400px' });
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.kmwc-spotlight__container')).toBeHidden();
+    expect(await getLock()).toEqual({ count: 0, position: '', top: '', scrollY: 400 });
+
+    // Another holder of the shared lock (a component's sheet) keeps the body pinned after the spotlight closes.
+    await page.evaluate(() => { globalThis[Symbol.for('km-scroll-lock')].count = 1; });
+    await page.keyboard.press('Control+k');
+    await page.keyboard.press('Escape');
+    expect(await getLock()).toMatchObject({ count: 1, position: '' });
+  });
+
   test('spotlight searches every page by code or title and jumps (wcp keyboard map)', async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 500 }); // short: a jump must scroll
     await page.goto('/examples-basic.html');

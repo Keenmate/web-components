@@ -22,6 +22,12 @@
 - **The default examples image moved to `registry.keenmate.dev/<id>-examples:prod`** (was
   `registry.km8.es/…`). A component that sets `kmwc.image.name` keeps its own; otherwise
   `kmwc sync` rewrites `IMAGE_NAME` in the Makefile, and a `.makefile.env` override still wins.
+- **The spotlight shares core's scroll lock** (core rc26 `lockBodyScroll`, ported): it pins `<body>`
+  instead of only setting `overflow: hidden` (which iOS Safari ignores for touch scrolling), gives
+  the scroll position back on close, and counts on `globalThis[Symbol.for('km-scroll-lock')]` like
+  every copy of core, so closing the spotlight no longer unlocks the page under a component's open
+  sheet.
+- **Scaffold docs name core rc26's `setProperties()`** (was `setAttributes()`) in `docs/usage.md`.
 
 ### Fixed
 

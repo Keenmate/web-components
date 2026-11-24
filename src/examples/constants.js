@@ -63,6 +63,11 @@ export const SPOTLIGHT_OPEN_KEY = 'k';
 export const SPOTLIGHT_PAGE_STEP = 8;
 /** Touch phone → fullscreen sheet (wcp: core's device classification, approximated in CSS terms). */
 export const SPOTLIGHT_FULLSCREEN_MEDIA = '(pointer: coarse) and (max-width: 768px)';
+/** core's shared scroll lock: `globalThis[Symbol.for(key)]`, so the spotlight and a component's sheet share one count. */
+export const SCROLL_LOCK_STATE_KEY = 'km-scroll-lock';
+/** Inline styles the lock writes on <body> / <html> and restores (core scroll-lock.ts). */
+export const SCROLL_LOCK_BODY_PROPERTIES = ['position', 'top', 'left', 'right', 'width', 'overflow', 'padding-right'];
+export const SCROLL_LOCK_ROOT_PROPERTIES = ['overflow-x'];
 
 /**
  * A section code at the start of a heading label: `TH07 · Title` (rulebook

@@ -135,6 +135,9 @@ export const SPOTLIGHT_ITEM_ID_PREFIX: string;
 export const SPOTLIGHT_OPEN_KEY: string;
 export const SPOTLIGHT_PAGE_STEP: number;
 export const SPOTLIGHT_FULLSCREEN_MEDIA: string;
+export const SCROLL_LOCK_STATE_KEY: string;
+export const SCROLL_LOCK_BODY_PROPERTIES: string[];
+export const SCROLL_LOCK_ROOT_PROPERTIES: string[];
 /** `TH07 · Title` → group 1 is the section code. */
 export const CHAPTER_CODE_PATTERN: RegExp;
 export const COPY_LINK_CLASSES: Record<string, string>;

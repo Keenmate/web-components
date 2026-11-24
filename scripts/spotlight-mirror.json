@@ -2,7 +2,7 @@
   "description": "The examples-kit spotlight mirrors web-commandpalette (wcp) without depending on it. Each pair below is kept structurally identical (devkit naming); `npm run check:spotlight-mirror` lists wcp commits touching a source file since alignedCommit. Port the fix, then set alignedCommit to wcp's HEAD.",
   "repositories": {
     "web-commandpalette": { "path": "../web-commandpalette", "alignedCommit": "c0ff2415f0a0a29abc814adc3bfb1539f39d4e4a" },
-    "web-components-core": { "path": "../web-components-core", "alignedCommit": "8ed039595e7219ae8cc681b0b60f83aaf638a590" }
+    "web-components-core": { "path": "../web-components-core", "alignedCommit": "60953d9cc7676f342a7e3386c34973427e79ffc5" }
   },
   "mirrors": [
     { "repository": "web-commandpalette", "source": "src/filter.ts", "parts": ["norm", "matchesAny()"], "target": "src/examples/chapter-search.js" },
@@ -19,6 +19,6 @@
     { "repository": "web-commandpalette", "source": "src/css/animations.css", "parts": ["cp-fade-in", "cp-slide-down", "reduced motion"], "target": "src/examples/css/spotlight.css" },
     { "repository": "web-commandpalette", "source": "src/css/variables.css", "parts": ["--cp-backdrop-bg", "--cp-item-active-*", "--cp-highlight-*"], "target": "src/examples/css/tokens.css" },
     { "repository": "web-components-core", "source": "src/overlay/scroll-lock.ts", "parts": ["lockBodyScroll()"], "target": "src/examples/spotlight.js" },
-    { "repository": "web-components-core", "source": "src/menu/open-menu.ts", "parts": ["deepActiveElement()"], "target": "src/examples/spotlight.js" }
+    { "repository": "web-components-core", "source": "src/dom/active-element.ts", "parts": ["deepActiveElement()"], "target": "src/examples/spotlight.js" }
   ]
 }

@@ -28,7 +28,7 @@ None.
 
 ## Methods
 
-None beyond the core `BlissElement` API (`setAttributes()`, `batch()`, `whenSettled()`).
+None beyond the core `BlissElement` API (`setProperties()`, `batch()`, `whenSettled()`).
 
 ## Lifecycle notes
 
