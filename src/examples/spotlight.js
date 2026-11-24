@@ -367,11 +367,11 @@ export function mountSpotlight() {
       results.innerHTML = `<div class="${classes.empty}">${mapToEscapedHtml(emptyText)}</div>`;
     }
     live.textContent = fillLabel(LABELS.resultsCount, { count: shownChapters.length });
-    syncActiveItem();
+    reconcileActiveItem();
   }
 
-  // mirrors web-commandpalette src/render.ts Renderer #paintActive() + #syncActiveDescendant() + #scrollActive()
-  function syncActiveItem() {
+  // mirrors web-commandpalette src/render.ts Renderer #paintActive() + #reconcileActiveDescendant() + #scrollActive()
+  function reconcileActiveItem() {
     const previousItem = results.querySelector(`.${classes.itemActive}`);
     const nextItem = activeIndex >= 0 ? results.querySelector(`#${getItemId(activeIndex)}`) : null;
     if (previousItem !== nextItem) {
@@ -392,7 +392,7 @@ export function mountSpotlight() {
   function setActive(index) {
     if (index < 0 || index >= shownChapters.length || index === activeIndex) return;
     activeIndex = index;
-    syncActiveItem();
+    reconcileActiveItem();
   }
 
   // ── commit (spotlight only: rows are links) ──────────────────────────────
