@@ -68,10 +68,6 @@
     },
     "examples": {
       "canonicalOrigin": "https://examples.web-playground.keenmate.dev"
-    },
-    "theme": {
-      "accentColor": "#059669",
-      "accentEndColor": "#065f46"
     }
   },
   "scripts": {

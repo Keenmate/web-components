@@ -168,11 +168,13 @@ export function createExamplesPlugin(pluginConfig = {}) {
       },
     },
 
-    // Runtime-fetched assets (demo JSON, docs) aren't in the module graph —
-    // copy them verbatim next to the built pages.
+    // Runtime-fetched assets (demo JSON, docs) and the link-preview image aren't in
+    // the module graph — copy them verbatim next to the built pages.
     closeBundle() {
       if (command !== 'build' || mode !== EXAMPLES_MODE) return;
-      for (const staticPath of config.examples.staticPaths) {
+      const socialImagePath = config.examples.socialImage && !/^https?:\/\//.test(config.examples.socialImage) ? config.examples.socialImage.replace(/^\//, '') : '';
+      const staticPaths = [...config.examples.staticPaths, ...(socialImagePath && !config.examples.staticPaths.includes(socialImagePath) ? [socialImagePath] : [])];
+      for (const staticPath of staticPaths) {
         const sourcePath = resolve(config.root, staticPath);
         if (!existsSync(sourcePath)) {
           this.warn?.(`kmwc: examples.staticPaths entry "${staticPath}" does not exist — skipped`);

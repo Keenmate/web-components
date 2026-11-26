@@ -7,6 +7,7 @@
  *   kmwc check-vars [--strict]        validate component-variables.manifest.json against the CSS
  *   kmwc check-pages [--url <u>]      every example page in Chromium: errors, undefined elements, overflow
  *   kmwc check-release --tag <tag>    gate a publish (version ⇔ dist-tag, not yet on npm)
+ *   kmwc social-image                 draw the link-preview card (social.png)
  *   kmwc new <name> [options]         scaffold a new component repo next to the devkit
  *   kmwc readme [--check]             regenerate the devkit README catalogue (devkit repo only)
  *   kmwc <command> --help             that command's usage (never runs it)
@@ -52,6 +53,13 @@ const COMMANDS = {
     flags: { booleans: ['offline'], values: ['tag'] },
     usage: `check-release --tag <t>   Gate a publish: latest ⇔ release version, rc ⇔ -rcN,
                             version not on npm yet. --offline skips the npm lookup.`,
+  },
+  'social-image': {
+    load: () => import('./commands/social-image.js'),
+    flags: {},
+    usage: `social-image              Draw the example site's link-preview card (1200×630) into social.png:
+                            title, tag, tagline, registry colours, Keenmate logo. Commit it —
+                            pages use it as og:image and the examples build copies it.`,
   },
   new: {
     load: () => import('./commands/new.js'),

@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { mapKmwcConfig, getRegistryKind, getRegistry, getNextPortBlock, getPortRange, getPortsForBlock, getRulebookPath, DEVKIT_ROOT, PORT_BLOCK_SIZE, PACKAGE_FILES_EXCLUSIONS } from '../src/config.js';
+import { mapKmwcConfig, getRegistryKind, getRegistryAccent, getRegistry, getNextPortBlock, getPortRange, getPortsForBlock, getRulebookPath, DEVKIT_ROOT, PORT_BLOCK_SIZE, PACKAGE_FILES_EXCLUSIONS } from '../src/config.js';
 import {
   getSyncPlan,
   renderTemplate,
@@ -132,6 +132,25 @@ test('registry: ids and prefixes unique; each kind numbers its port blocks by 10
   for (const entry of components) {
     if (entry.for) assert.ok(ids.includes(entry.for), `${entry.id}.for → unknown "${entry.for}"`);
   }
+});
+
+test('registry: every component has its own colour pair, readable under white text', () => {
+  const { components } = getRegistry();
+  const getLuminance = (hexColor) => {
+    const [red, green, blue] = [1, 3, 5].map((offset) => parseInt(hexColor.slice(offset, offset + 2), 16) / 255)
+      .map((channel) => (channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const accents = components.filter((entry) => entry.accent);
+  for (const entry of accents) {
+    assert.ok(Array.isArray(entry.accent) && entry.accent.length === 2 && entry.accent.every((color) => /^#[0-9a-f]{6}$/.test(color)), `${entry.id}.accent must be ["#rrggbb", "#rrggbb"]`);
+    // The card's title and tagline are white, large text: at least 3:1 (WCAG AA large) on both ends.
+    for (const color of entry.accent) assert.ok(1.05 / (getLuminance(color) + 0.05) >= 3, `${entry.id}: white on ${color} is under 3:1`);
+  }
+  const startColors = accents.map((entry) => entry.accent[0]);
+  assert.equal(new Set(startColors).size, startColors.length, 'two repos share a colour');
+  for (const entry of components.filter((entry) => entry.kind === 'component')) assert.ok(entry.accent, `${entry.id} has no accent`);
+  assert.deepEqual(getRegistryAccent('web-playground'), ['#78716c', '#292524']);
 });
 
 test('templates: every placeholder resolves, Makefile recipes use tabs, publish is gated', () => {
@@ -340,7 +359,7 @@ test('plugin: injects theme bootstrap, page config + kit into root pages only', 
   assert.match(transformedHtml, /<head>\n<script>try\{var t=localStorage\.getItem\("kmwc:examples:theme"\)/);
   assert.match(transformedHtml, /<script>window\.__KMWC__=\{"id":"web-playground"/);
   assert.match(transformedHtml, /<script type="module">import 'virtual:kmwc-examples';<\/script>\n<\/body>/);
-  assert.match(transformedHtml, /--kmwc-accent-color:#059669/);
+  assert.match(transformedHtml, /--kmwc-accent-color:#78716c/, 'the registry colours (components.json web-playground)');
   assert.ok(!transformedHtml.includes('plausible'), 'no analytics in dev');
 
   // No FOUC: the kit stylesheet is render-blocking — a <link> in <head> in dev, a

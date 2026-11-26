@@ -112,6 +112,9 @@ export const PACKAGE_FILES_EXCLUSIONS = ['!**/CLAUDE.md', '!**/.claude'];
 export const NON_PAGE_HTML_FILES = ['plausible-snippet.html'];
 
 /** The variable manifest's `$schema` (Keenmate/schemas, served by schemas.keenmate.dev). */
+/** The link-preview card `kmwc social-image` writes to the repo root (picked up as examples.socialImage). */
+export const SOCIAL_IMAGE_FILE = 'social.png';
+
 export const MANIFEST_SCHEMA_URL = 'https://schemas.keenmate.dev/component-variables/v1.schema.json';
 
 /**
@@ -145,6 +148,11 @@ export function getRegistry() {
 /** The registry kind of `id` (`component`, `library` …); `component` when it isn't registered. */
 export function getRegistryKind(id, registry = getRegistry()) {
   return registry.components.find((entry) => entry.id === id)?.kind || 'component';
+}
+
+/** The repo's colour pair from components.json ([start, end]), or null. */
+export function getRegistryAccent(id, registry = getRegistry()) {
+  return registry.components.find((entry) => entry.id === id)?.accent || null;
 }
 
 /** Strip the npm scope: `@keenmate/web-multiselect` → `web-multiselect`. */
@@ -220,6 +228,8 @@ export function mapKmwcConfig(packageJson, root = process.cwd()) {
   const rulebook = packageConfig.rulebook || {};
   const devPort = ports.dev ?? 5173;
   const kind = packageConfig.kind || getRegistryKind(id);
+  // The registry owns each repo's colours; kmwc.theme only overrides them.
+  const [registryAccentColor = '', registryAccentEndColor = ''] = getRegistryAccent(id) || [];
 
   return {
     root,
@@ -257,13 +267,13 @@ export function mapKmwcConfig(packageJson, root = process.cwd()) {
       image: ports.image ?? devPort + IMAGE_PORT_OFFSET,
     },
     theme: {
-      accentColor: theme.accentColor || '',
-      accentEndColor: theme.accentEndColor || '',
+      accentColor: theme.accentColor || registryAccentColor,
+      accentEndColor: theme.accentEndColor || registryAccentEndColor,
     },
     examples: {
       outDir: examples.outDir || 'dist-examples',
       canonicalOrigin: examples.canonicalOrigin || '',
-      socialImage: examples.socialImage || '',
+      socialImage: examples.socialImage || (existsSync(join(root, SOCIAL_IMAGE_FILE)) ? SOCIAL_IMAGE_FILE : ''),
       staticPaths: examples.staticPaths || [],
       excludedPages: examples.excludedPages || [],
       storagePrefix: examples.storagePrefix || id,

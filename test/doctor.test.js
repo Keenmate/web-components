@@ -21,8 +21,8 @@ const FIXTURE_ID = 'web-doctor-fixture';
 const SIBLING_ID = 'web-doctor-sibling';
 const FIXTURE_REGISTRY = {
   components: [
-    { id: FIXTURE_ID, kind: 'component', prefix: 'dfx', port: 12100, path: `../${FIXTURE_ID}` },
-    { id: SIBLING_ID, kind: 'component', prefix: 'dfs', port: 12200, path: `../${SIBLING_ID}` },
+    { id: FIXTURE_ID, kind: 'component', prefix: 'dfx', port: 12100, accent: ['#0f766e', '#134e4a'], path: `../${FIXTURE_ID}` },
+    { id: SIBLING_ID, kind: 'component', prefix: 'dfs', port: 12200, accent: ['#c026d3', '#701a75'], path: `../${SIBLING_ID}` },
   ],
 };
 const RULEBOOK_SCRIPT = [
@@ -49,6 +49,7 @@ const HEALTHY_PACKAGE_JSON = {
 };
 
 const HEALTHY_FILES = {
+  'social.png': 'png', // kmwc social-image output; only its presence counts
   'vite.config.ts': "import { defineComponentConfig } from '@keenmate/web-components-devkit/vite';\nexport default defineComponentConfig();\n",
   'examples-basic.html': '<meta name="kmwc:title" content="Basic">\n<h2>BU01 · Hello</h2>\n<div class="card">x</div>\n',
   'src/css/fixture.css': '.dfx { --dfx-gap: 4px; gap: var(--dfx-gap); color: var(--base-text-color); }\n.dfx-loader { inline-size: 1em; }\n',

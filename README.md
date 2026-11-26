@@ -161,7 +161,7 @@ Every field is optional. Defaults are derived from the package.
     "external": []
   },
   "ports": { "dev": 12100, "image": 12110 },     // the repo's components.json port block (+10 = image)
-  "theme": { "accentColor": "#667eea", "accentEndColor": "#764ba2" },
+  "theme": { "accentColor": "#667eea" },          // rarely: overrides the registry colours (doctor warns)
   "examples": {
     "canonicalOrigin": "https://examples.web-multiselect.keenmate.dev",   // copy-links + link previews
     "socialImage": "social.png",                 // optional link-preview image (~1200×630), a URL or a path on the site
@@ -304,10 +304,21 @@ bare title: `description`, Open Graph (`og:title` = the page title, `og:site_nam
 `kmwc.title`, `og:description`, `og:url`, `og:image`), a Twitter card and
 `<link rel="canonical">`. The description is the page's `kmwc:description`, else its
 subtitle, else `kmwc.tagline`. URLs need `kmwc.examples.canonicalOrigin` (a preview URL
-must be absolute); an image needs `kmwc.examples.socialImage` and turns the card into a
-large one. A full document that already has `og:title` keeps its own tags. `kmwc doctor`
-warns when the origin or the description is missing; `kmwc new` sets the origin to
+must be absolute). The image is `social.png` in the repo root, drawn by `kmwc
+social-image`: the title, tag and tagline (three lines at most) on the repo's colours with
+the official Keenmate logo for dark backgrounds on a translucent dark plate, 1200×630.
+Commit it; the config picks it up as `kmwc.examples.socialImage` and the examples build
+copies it next to the pages (`socialImage` may also be any URL). A full document that
+already has `og:title` keeps its own tags. `kmwc doctor` warns when the origin, the
+description or the image is missing; `kmwc new` sets the origin to
 `https://examples.<id>.keenmate.dev`.
+
+**Colours.** Each repo's colour pair lives in the devkit `components.json` (`accent`:
+`[start, end]`, one per repo, never shared — a unit test checks it and white text on
+both ends). It is the example site's accent (`--kmwc-accent-color` / `-end-color`) and
+the preview card's gradient. `kmwc.theme` still overrides it, but doctor warns: drop it
+and let the registry decide. After a colour, title or tagline change, run `kmwc
+social-image` again.
 
 Highlighting is [Shiki](https://shiki.style) at build time (and on each dev
 request), so pages load no highlighter. Its colours are the kit's
@@ -424,6 +435,7 @@ kmwc check-pages [--url u]    every example page in Chromium at 1440 / 390 / 320
                               viewport, page CSS that only matches inside a shadow root. Starts the dev server unless --url (e.g. the built site);
                               --widths 1440,390,320
 kmwc check-release --tag t    latest ⇔ release version, rc ⇔ -rcN, version not yet on npm
+kmwc social-image             draw the link-preview card (social.png, 1200×630) — commit it
 kmwc new web-<name>           scaffold a component (--prefix, --title, --tag, --dir, --port, --minimal, --register)
                               --adopt: scaffold an ALREADY registered component (its port/prefix) to migrate into
 kmwc readme [--check]         regenerate this README's catalogue (devkit repo only)

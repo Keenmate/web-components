@@ -13,6 +13,20 @@
   card). `kmwc doctor` warns when a preview would have no URL or no description, and `kmwc new` sets
   `canonicalOrigin` to `https://examples.<id>.keenmate.dev`. Run `kmwc sync` for the CLAUDE.md block.
 
+- **`kmwc social-image` — the link-preview card.** Draws `social.png` (1200×630) into the repo
+  root: the component's title, tag and tagline (three lines at most) on its colours, the site
+  address and the official Keenmate logo for dark backgrounds on a translucent dark plate (the
+  logo's red stays visible on every colour). Commit it: the config picks it up as
+  `examples.socialImage`, pages get `og:image` / `twitter:image` and a large card, and the examples
+  build copies it next to the pages. Doctor warns when a site has no preview image.
+
+- **Each repo's colours live in the registry.** `components.json` entries carry an `accent` pair
+  (`[start, end]`); it is the example site's accent and the preview card's gradient. Five repos
+  shared one purple — daterangepicker, commandpalette, dropzone and core now have their own
+  (multiselect keeps `#667eea → #764ba2`, treeview its green). A unit test rejects a shared pair or
+  a colour too light for white text. `kmwc.theme` still overrides the registry, but doctor warns;
+  a registered component with no `accent` is a warning too.
+
 - **Doctor warns about a `data-language` code block it can't highlight.** The composer only
   highlights a block whose code is plain escaped text; one holding markup — leftover
   highlight spans, a button, an unescaped `<` like `Promise<false>` — stayed plain without a

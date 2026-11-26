@@ -322,7 +322,8 @@ The registry entry has no prefix — add "prefix": "${prefix}" to its components
       `  2. cd ${relative(process.cwd(), targetPath) || '.'} && npm install\n` +
       `  3. npm run build        # check:vars + CEM analyze + typecheck + vite — commit the generated custom-elements.json & co.\n` +
       `  4. npm run dev          # http://localhost:${devPort}\n` +
-      `  5. npx kmwc doctor`
+      `  5. Give it colours: an \`accent\` pair in the devkit components.json (one per repo), then npx kmwc social-image — commit social.png\n` +
+      `  6. npx kmwc doctor`
   );
   return 0;
 }

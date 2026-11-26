@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+    * { box-sizing: border-box; margin: 0; }
+    body { font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+    .card {
+        width: 1200px;
+        height: 630px;
+        padding: 72px 80px 56px;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        overflow: hidden;
+        color: #ffffff;
+        background: linear-gradient(135deg, {{ACCENT_COLOR}}, {{ACCENT_END_COLOR}});
+    }
+    .card::after {
+        content: "";
+        position: absolute;
+        right: -160px;
+        top: -160px;
+        width: 560px;
+        height: 560px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.08);
+    }
+    .tag { font-family: Consolas, "Cascadia Mono", Menlo, monospace; font-size: 30px; opacity: 0.8; }
+    h1 { font-size: 96px; font-weight: 700; line-height: 1.05; margin-top: 28px; letter-spacing: -1px; }
+    /* At most three lines: a README-length tagline ends in "…". */
+    p {
+        font-size: 34px;
+        line-height: 1.35;
+        margin-top: 28px;
+        max-width: 980px;
+        opacity: 0.92;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; }
+    .host { font-size: 26px; opacity: 0.8; }
+    /* The official dark-background logo on a translucent dark plate: its red parts stay visible on any card colour. */
+    .logo { background: rgba(0, 0, 0, 0.55); border-radius: 14px; padding: 22px 28px; }
+    .logo svg { width: 300px; height: auto; display: block; }
+</style>
+</head>
+<body>
+<div class="card">
+    <div class="tag">{{TAG}}</div>
+    <h1>{{TITLE}}</h1>
+    <p>{{TAGLINE}}</p>
+    <footer><span class="host">{{HOST}}</span><span class="logo">{{LOGO_SVG}}</span></footer>
+</div>
+</body>
+</html>

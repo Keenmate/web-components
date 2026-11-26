@@ -90,7 +90,8 @@ scripts/                 maintainer scripts, not shipped (spotlight ↔ web-comm
   order inside its kind's range (`PORT_RANGES` in config.js: components
   12100–14900, libraries 15000–, showcases/docs 16000–, tests 17000–). Add a repo
   at the end of its kind's group. The unit tests reject gaps, overflow and collisions. No versions/status in the registry —
-  they go stale.
+  they go stale. Each repo's colours are its `accent` pair (example-site accent + `kmwc
+  social-image` card); never share a pair (unit test).
 - **Changing what a component must look like** (new standard script, new
   legacy file, new doctor check, scaffold change): update `doctor.js`, the
   README, `templates/claude-block.md` and the playground together.

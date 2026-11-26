@@ -43,7 +43,7 @@ const getLines = (results, level) => results.filter((result) => result.level ===
 // ── kmwc new ─────────────────────────────────────────────────────────────────
 
 for (const isMinimal of [false, true]) {
-  test(`new${isMinimal ? ' --minimal' : ''}: the scaffold passes doctor — only "not registered yet" is left`, { timeout: 120_000 }, async () => {
+  test(`new${isMinimal ? ' --minimal' : ''}: the scaffold passes doctor — only the registration steps are left`, { timeout: 120_000 }, async () => {
     await withWorkspace(async (workspaceRoot) => {
       const root = join(workspaceRoot, 'web-zz-fixture');
       const { exitCode, output } = await runQuietly(() => runNew({ _: ['web-zz-fixture'], prefix: 'zqx', dir: root, offline: true, minimal: isMinimal }));
@@ -53,7 +53,11 @@ for (const isMinimal of [false, true]) {
       const config = getKmwcConfig(root);
       const results = checkComponent(config, { shouldRunRulebook: false, shouldCheckPackage: true });
       assert.deepEqual(getLines(results, 'error'), []);
-      assert.deepEqual(getLines(results, 'warning'), ['[registry] "web-zz-fixture" is not in the devkit components.json']);
+      // Registering gives the repo its colours; the preview card comes after (kmwc social-image).
+      assert.deepEqual(getLines(results, 'warning'), [
+        '[config] link previews of the example site have no image (run `kmwc social-image`, commit social.png)',
+        '[registry] "web-zz-fixture" is not in the devkit components.json',
+      ]);
       // The checks that matter for a new repo actually ran.
       for (const checkName of ['vite', 'pages', 'sync', 'vars', 'package']) {
         assert.ok(results.some((result) => result.level === 'pass' && result.checkName === checkName), `a pass for ${checkName}`);

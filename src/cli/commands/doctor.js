@@ -160,9 +160,10 @@ export function checkComponent(config, doctorConfig = {}) {
     const missingPreviewParts = [
       !config.examples.canonicalOrigin && 'URL (kmwc.examples.canonicalOrigin)',
       !config.tagline && 'description (kmwc.tagline or package.json description)',
+      !config.examples.socialImage && 'image (run `kmwc social-image`, commit social.png)',
     ].filter(Boolean);
-    if (missingPreviewParts.length) addWarning('config', `link previews of the example site have no ${missingPreviewParts.join(' and no ')}`, 'set them in package.json — devkit README "Link previews"');
-    else addPass('config', `link previews: title, description, URL${config.examples.socialImage ? ', image' : ' (no image — kmwc.examples.socialImage)'}`);
+    if (missingPreviewParts.length) addWarning('config', `link previews of the example site have no ${missingPreviewParts.join(' and no ')}`, 'devkit README "Link previews"');
+    else addPass('config', 'link previews: title, description, URL, image');
   }
 
   // ── dependencies ─────────────────────────────────────────────────────────
@@ -324,6 +325,13 @@ export function checkComponent(config, doctorConfig = {}) {
         );
       } else addPass('registry', `ports match the registry (dev ${config.ports.dev}, image ${config.ports.image})`);
       checkPorts(config, registryEntry.port, registry, { addPass, addWarning, addError });
+    }
+    // The registry owns each repo's colours (example-site accent + preview card).
+    const themeOverride = config.packageJson.kmwc?.theme;
+    if (registryEntry.accent && themeOverride && (themeOverride.accentColor || themeOverride.accentEndColor)) {
+      addWarning('registry', `kmwc.theme overrides the registry colours ${registryEntry.accent.join(' → ')}`, 'remove kmwc.theme from package.json (components.json `accent` owns them), then run `kmwc social-image`');
+    } else if (!registryEntry.accent && registryEntry.kind === 'component') {
+      addWarning('registry', `"${config.id}" has no colours in the devkit components.json`, 'add an `accent` pair to its entry (one per repo, never shared)');
     }
     if (registryEntry.prefix && config.prefix && registryEntry.prefix !== config.prefix) {
       addError('registry', `kmwc.prefix "${config.prefix}" ≠ registry prefix "${registryEntry.prefix}"`, 'use the reserved prefix');

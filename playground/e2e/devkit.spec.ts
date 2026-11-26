@@ -75,7 +75,12 @@ test.describe('examples kit', () => {
     expect(await getContent('og:site_name')).toBe('Web Playground');
     expect(await getContent('og:description')).toBeTruthy();
     expect(await getContent('og:url')).toBe('https://examples.web-playground.keenmate.dev/examples-basic.html');
-    expect(await getContent('twitter:card')).toBe('summary');
+    // social.png in the repo root (kmwc social-image) is the preview image, served by dev and built site.
+    expect(await getContent('og:image')).toBe('https://examples.web-playground.keenmate.dev/social.png');
+    expect(await getContent('twitter:card')).toBe('summary_large_image');
+    const imageResponse = await page.request.get('/social.png');
+    expect(imageResponse.status()).toBe(200);
+    expect(imageResponse.headers()['content-type']).toBe('image/png');
     await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href', 'https://examples.web-playground.keenmate.dev/examples-basic.html');
     await page.goto('/');
     expect(await getContent('og:url')).toBe('https://examples.web-playground.keenmate.dev/');
@@ -266,13 +271,13 @@ test.describe('examples kit', () => {
       [...row.querySelectorAll('button, select, input')].map((element) => element.getBoundingClientRect().height));
     expect(new Set(heights)).toEqual(new Set([36]));
     await expect(page.locator('#fc-row')).toHaveCSS('display', 'flex'); // examples-local.css is linked
-    // Checked checkbox / switch fill with the accent (kmwc.theme.accentColor #059669).
-    await expect(page.locator('.card').nth(3).locator('input:checked:not(:disabled)')).toHaveCSS('background-color', 'rgb(5, 150, 105)');
-    await expect(page.locator('#fc-indeterminate')).toHaveCSS('background-color', 'rgb(5, 150, 105)');
-    await expect(page.locator('input[role="switch"]:checked')).toHaveCSS('background-color', 'rgb(5, 150, 105)');
+    // Checked checkbox / switch fill with the accent (the registry's accent for web-playground, #78716c).
+    await expect(page.locator('.card').nth(3).locator('input:checked:not(:disabled)')).toHaveCSS('background-color', 'rgb(120, 113, 108)');
+    await expect(page.locator('#fc-indeterminate')).toHaveCSS('background-color', 'rgb(120, 113, 108)');
+    await expect(page.locator('input[role="switch"]:checked')).toHaveCSS('background-color', 'rgb(120, 113, 108)');
     // Focus: accent border.
     await page.locator('#fc-text').focus();
-    await expect(page.locator('#fc-text')).toHaveCSS('border-top-color', 'rgb(5, 150, 105)');
+    await expect(page.locator('#fc-text')).toHaveCSS('border-top-color', 'rgb(120, 113, 108)');
     // .kmwc-native keeps the browser's controls.
     await expect(page.locator('.kmwc-native input[type="checkbox"]')).toHaveCSS('appearance', 'auto');
     await expect(page.locator('.kmwc-native select')).not.toHaveCSS('height', '36px');
@@ -693,10 +698,10 @@ test.describe('examples kit', () => {
 
   test('theme tokens, local overrides and version badge', async ({ page }) => {
     await page.goto('/examples-devkit.html');
-    // kmwc.theme.accentColor (#059669) → buttons + header gradient.
-    await expect(page.locator('#accent-button')).toHaveCSS('background-color', 'rgb(5, 150, 105)');
+    // The registry's accent (components.json web-playground #78716c) → buttons + header gradient.
+    await expect(page.locator('#accent-button')).toHaveCSS('background-color', 'rgb(120, 113, 108)');
     const headerBackground = await page.locator('header').evaluate((element) => getComputedStyle(element).backgroundImage);
-    expect(headerBackground).toContain('rgb(5, 150, 105)');
+    expect(headerBackground).toContain('rgb(120, 113, 108)');
     // Unlayered local CSS beats the layered kit.
     await expect(page.locator('#local-override')).toHaveCSS('color', 'rgb(200, 0, 0)');
     // Badge is stripped from the chapter label.

@@ -32,12 +32,14 @@ export interface KmwcPackageConfig {
     external?: string[];
   };
   ports?: { dev?: number; image?: number };
+  /** Overrides the colours components.json assigns the repo (`accent`) — normally unset. */
   theme?: { accentColor?: string; accentEndColor?: string };
   examples?: {
     outDir?: string;
     /** Production origin for copy-link deep links and link previews (og:url, canonical). */
     canonicalOrigin?: string;
-    /** Link-preview image (og:image): a URL, or a path on the site resolved against canonicalOrigin. ~1200×630. */
+    /** Link-preview image (og:image): a URL, or a path on the site resolved against canonicalOrigin. ~1200×630.
+     *  Default: `social.png` when the repo root has one (`kmwc social-image`). */
     socialImage?: string;
     /** Extra dirs/files copied verbatim into the examples build (fetched at runtime). */
     staticPaths?: string[];
@@ -165,6 +167,10 @@ export const PREVIEW_PORT_OFFSET: number;
 export const IMAGE_PORT_OFFSET: number;
 export function getPortsForBlock(portBlock: number): { dev: number; preview: number; image: number };
 export function getRegistryKind(id: string, registry?: { components: Array<{ id: string; kind: string }> }): string;
+/** The repo's colour pair from components.json (`accent`: [start, end]), or null. */
+export function getRegistryAccent(id: string, registry?: { components: Array<{ id: string; accent?: [string, string] }> }): [string, string] | null;
+/** The file `kmwc social-image` writes to the repo root. */
+export const SOCIAL_IMAGE_FILE: string;
 export function getPortRange(kind: string): { kinds: string[]; firstBlock: number; lastBlock: number };
 export function getNextPortBlock(registry?: { components: Array<Record<string, any>> }, kind?: string): number;
 export function getPeerModule(root: string, moduleId: string): any;
