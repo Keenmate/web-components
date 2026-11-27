@@ -193,6 +193,66 @@ test.describe('examples kit', () => {
     await expect(container).toBeHidden();
   });
 
+  test('spotlight closes with wcp\'s exit animation, re-opens mid-close, and opens on Mod+K only', async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 500 });
+    await page.goto('/examples-basic.html');
+    await expect(page.locator('.kmwc-spotlight__trigger')).toBeVisible();
+    const container = page.locator('.kmwc-spotlight__container');
+    // Escape (and Ctrl+K right after, when asked) in one task, so the classes are read before the 0.2s animation ends.
+    const pressEscape = (shouldReopen: boolean) => page.evaluate((isReopening) => {
+      const input = document.querySelector('.kmwc-spotlight__input')!;
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      if (isReopening) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', code: 'KeyK', ctrlKey: true, bubbles: true }));
+      const classes = (selector: string) => document.querySelector(selector)!.className;
+      return { root: classes('.kmwc-spotlight'), container: classes('.kmwc-spotlight__container'), backdrop: classes('.kmwc-spotlight__backdrop') };
+    }, shouldReopen);
+
+    await page.keyboard.press('Control+k');
+    await expect(container).toBeVisible();
+    const closing = await pressEscape(false);
+    expect(closing.root).toContain('kmwc-spotlight--active'); // still drawn while it animates out
+    expect(closing.container).toContain('kmwc-spotlight__container--closing');
+    expect(closing.backdrop).toContain('kmwc-spotlight__backdrop--closing');
+    await expect(container).toBeHidden();
+    await expect(container).not.toHaveClass(/--closing/);
+
+    // Re-opened while closing: the exit animation stops, the dialog is open again.
+    await page.keyboard.press('Control+k');
+    await expect(container).toBeVisible();
+    const reopened = await pressEscape(true);
+    expect(reopened.container).not.toContain('--closing');
+    expect(reopened.root).toContain('kmwc-spotlight--active');
+    await expect(page.locator('.kmwc-spotlight__input')).toBeFocused();
+
+    // Reduced motion: no exit animation — hidden at once.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const instant = await pressEscape(false);
+    expect(instant.root).not.toContain('kmwc-spotlight--active');
+
+    // Mod+K exactly (core matchesShortcut): another modifier on top is not the chord.
+    for (const chord of ['Control+Shift+k', 'Control+Alt+k']) {
+      await page.keyboard.press(chord);
+      await expect(page.locator('.kmwc-spotlight'), chord).not.toHaveClass(/kmwc-spotlight--active/);
+    }
+  });
+
+  test('spotlight phone sheet: core\'s sheet chrome — a 44px round close chip that closes it', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 800 }, hasTouch: true });
+    const page = await context.newPage();
+    await page.goto('/examples-basic.html');
+    const trigger = page.locator('.kmwc-spotlight__trigger');
+    await trigger.click();
+    await expect(page.locator('.kmwc-spotlight')).toHaveClass(/kmwc-spotlight--fullscreen/);
+    const close = page.locator('.kmwc-spotlight__close');
+    await expect(close).toBeVisible();
+    await expect(close).toHaveCSS('width', '44px');
+    await expect(close).toHaveCSS('border-radius', '50%');
+    await close.click();
+    await expect(page.locator('.kmwc-spotlight__container')).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await context.close();
+  });
+
   test('a short code link resolves on arrival (#th2 → TH02)', async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 500 });
     await page.goto('/examples-devkit.html#summary');

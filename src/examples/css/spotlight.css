@@ -100,35 +100,82 @@
         }
     }
 
-    /* Phone fullscreen sheet — mirrors wcp dialog.css `--fullscreen` */
+    /* Phone fullscreen sheet — mirrors wcp dialog.css `--fullscreen`. The bar is core's sheet
+       chrome there (km-sheet-header / -title / -close): mirrors web-components-core
+       overlay/sheet-chrome.ts SHEET_CHROME_CSS at its defaults, the phone sheet look every
+       component shares. */
     .kmwc-spotlight__fullscreen-bar {
         display: none;
-        flex: 0 0 auto;
+        flex: none;
         align-items: center;
-        justify-content: space-between;
-        gap: 0.5rem;
-        padding: calc(0.5rem + env(safe-area-inset-top)) 0.5rem 0.5rem;
+        gap: 8px;
+        box-sizing: border-box;
+        min-height: 56px;
+        padding: 8px 16px;
         border-bottom: 1px solid var(--kmwc-border-color);
     }
 
     .kmwc-spotlight__fullscreen-title {
-        font-size: 1.5rem;
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 18px;
         font-weight: 600;
         color: var(--kmwc-text-color-1);
     }
 
+    /* A round borderless chip, nudged toward the trailing edge. */
     .kmwc-spotlight__close {
+        position: relative;
         display: inline-flex;
+        flex: none;
         align-items: center;
         justify-content: center;
-        width: 38px;
-        height: 38px;
+        box-sizing: border-box;
+        width: 44px;
+        height: 44px;
+        margin-inline-start: auto;
+        margin-inline-end: -8px;
         padding: 0;
-        border: var(--kmwc-input-border);
-        border-radius: var(--kmwc-radius-md);
-        background-color: var(--kmwc-input-bg);
+        border: none;
+        border-radius: 50%;
+        background: transparent;
         color: var(--kmwc-text-color-1);
+        font: inherit;
         cursor: pointer;
+    }
+
+    /* The tap target reaches into the sheet's top-trailing corner without growing the chip. */
+    .kmwc-spotlight__close::after {
+        content: "";
+        position: absolute;
+        inset-block-start: -44px;
+        inset-block-end: -8px;
+        inset-inline-end: -16px;
+        inset-inline-start: -8px;
+    }
+
+    .kmwc-spotlight__close svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    /* Hover only with a real pointer: on touch :hover sticks after a tap. */
+    @media (hover: hover) {
+        .kmwc-spotlight__close:hover {
+            background: var(--kmwc-hover-bg);
+        }
+    }
+
+    .kmwc-spotlight__close:active {
+        background: var(--kmwc-hover-bg);
+    }
+
+    .kmwc-spotlight__close:focus-visible {
+        outline: 2px solid var(--kmwc-accent-color);
+        outline-offset: -2px;
     }
 
     .kmwc-spotlight--fullscreen {
@@ -145,10 +192,15 @@
         position: fixed;
         top: 0;
         inset-inline-start: 0;
-        width: 100vw;
-        max-width: 100vw;
+        box-sizing: border-box;
+        width: 100dvw;
+        max-width: 100dvw;
         height: 100dvh;
         max-height: 100dvh;
+        /* Clear of the notch / home bar / landscape side insets; the background stays full-bleed. */
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+        /* A scroll at the list's edge doesn't chain to the page behind. */
+        overscroll-behavior: contain;
         border-radius: 0;
         box-shadow: none;
         animation: none;
@@ -395,9 +447,36 @@
         }
     }
 
+    /* The closing mirror of the two above (the `--closing` classes); the spotlight hides once they end. */
+    @keyframes kmwc-spotlight-fade-out {
+        from { opacity: 1; }
+        to { opacity: 0; }
+    }
+
+    @keyframes kmwc-spotlight-slide-up {
+        from {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        to {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+    }
+
+    .kmwc-spotlight__backdrop--closing {
+        animation: kmwc-spotlight-fade-out 0.2s ease-in forwards;
+    }
+
+    .kmwc-spotlight__container--closing {
+        animation: kmwc-spotlight-slide-up 0.2s ease-in forwards;
+    }
+
     @media (prefers-reduced-motion: reduce) {
         .kmwc-spotlight__backdrop,
-        .kmwc-spotlight__container {
+        .kmwc-spotlight__container,
+        .kmwc-spotlight__backdrop--closing,
+        .kmwc-spotlight__container--closing {
             animation: none;
         }
     }

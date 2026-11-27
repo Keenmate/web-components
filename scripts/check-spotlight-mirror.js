@@ -33,6 +33,12 @@ for (const [repositoryName, repository] of Object.entries(mirrorConfig.repositor
   }
   const headCommit = runGit(repositoryPath, ['rev-parse', 'HEAD']);
   const sourcePaths = [...new Set(mirrorConfig.mirrors.filter((mirror) => mirror.repository === repositoryName).map((mirror) => mirror.source))];
+  // A moved / deleted source still has a history, so the log below wouldn't notice it.
+  const missingPaths = sourcePaths.filter((sourcePath) => !existsSync(resolve(repositoryPath, sourcePath)));
+  if (missingPaths.length) {
+    hasChanges = true;
+    console.log(`✗ ${repositoryName}: mirrored source(s) gone at HEAD — moved or removed, update spotlight-mirror.json:\n${missingPaths.map((sourcePath) => `    ${sourcePath}`).join('\n')}`);
+  }
   const commitLog = runGit(repositoryPath, ['log', '--oneline', `${repository.alignedCommit}..HEAD`, '--', ...sourcePaths]);
   const uncommittedFiles = runGit(repositoryPath, ['status', '--short', '--', ...sourcePaths]);
 

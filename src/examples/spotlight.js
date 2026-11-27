@@ -60,21 +60,36 @@ const fillLabel = (template, values) => template.replace(/\{(\w+)\}/g, (placehol
 
 // ── shared helpers (mirrors) ─────────────────────────────────────────────────
 
-// mirrors web-commandpalette src/render.ts isMac()
+// mirrors web-components-core environment isApple (what `Mod` means)
 export const checkIsMac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
-/** Keycap text for a Ctrl/⌘ + letter shortcut: `Ctrl K` / `⌘K`. */
-// mirrors web-commandpalette src/render.ts chordKeycap()
-export const getChordKeycap = (letter) => (!letter ? '' : checkIsMac() ? `⌘${letter.toUpperCase()}` : `Ctrl ${letter.toUpperCase()}`);
+/** Keycap text for a Ctrl/⌘ + letter shortcut: `Ctrl+K` / `⌘K`. */
+// mirrors web-commandpalette src/keyboard.ts chordKeycap() (core formatShortcut('Mod+<key>'))
+export const getChordKeycap = (letter) => (!letter ? '' : checkIsMac() ? `⌘${letter.toUpperCase()}` : `Ctrl+${letter.toUpperCase()}`);
 
-/** Is the (shadow-piercing) event origin a text-entry field? */
-// mirrors web-commandpalette src/keyboard.ts isTypingTarget()
+/**
+ * Does the keydown match `Mod+<letter>` — ⌘ on Apple, Ctrl elsewhere, no other modifier? Falls back
+ * to the physical key, so the chord works on a non-Latin layout too.
+ */
+// mirrors web-components-core actions/shortcut.ts matchesShortcut() for a 'Mod+<letter>' chord
+export function checkIsModChord(event, letter) {
+  const isMac = checkIsMac();
+  if (event.ctrlKey === isMac || event.metaKey !== isMac || event.altKey || event.shiftKey) return false;
+  return event.key?.toLowerCase() === letter || event.code === `Key${letter.toUpperCase()}`;
+}
+
+/** Is the (shadow-piercing) event origin a text-entry field? Buttons, checkboxes and the like aren't. */
+// mirrors web-components-core actions/shortcut.ts isTypingTarget()
 export function checkIsTypingTarget(event) {
   const target = event.composedPath?.()[0] ?? event.target;
-  if (!target || !(target instanceof Element)) return false;
-  const tagName = target.tagName;
-  return tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT' || target.isContentEditable;
+  if (!(target instanceof Element)) return false;
+  if (target instanceof HTMLInputElement) return !NON_TYPING_INPUT_TYPES.includes(target.type);
+  return target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || target.isContentEditable === true;
 }
+
+/** An IME composition's keys (Enter that commits a syllable) — not the spotlight's. Safari reports them as keyCode 229. */
+// mirrors web-components-core dom/text-input.ts isImeEnter()
+const checkIsImeKey = (event) => event.isComposing || event.keyCode === 229;
 
 /** The new active index after a move. Arrows wrap, the rest clamp. */
 // mirrors web-commandpalette src/palette.ts CommandPaletteEngine.move()
@@ -93,6 +108,7 @@ export function getMovedIndex(activeIndex, length, direction) {
 }
 
 const KEY_DIRECTIONS = { ArrowDown: 'down', ArrowUp: 'up', PageDown: 'pageDown', PageUp: 'pageUp', Home: 'home', End: 'end' };
+const NON_TYPING_INPUT_TYPES = ['button', 'checkbox', 'radio', 'range', 'color', 'file', 'image', 'reset', 'submit'];
 
 // mirrors web-components-core dom/active-element.ts deepActiveElement()
 function getDeepActiveElement() {
@@ -178,7 +194,8 @@ function lockBodyScroll() {
 // ── markup (mirrors) ─────────────────────────────────────────────────────────
 
 /** The dialog shell. */
-// mirrors web-commandpalette src/render.ts createShell() (no tokens / context pill / confirmation)
+// mirrors web-commandpalette src/render.ts createShell() (no tokens / context pill / confirmation);
+// the results list is no tab stop of its own (core createActiveDescendant): the input is the one stop
 function createShell() {
   const classes = SPOTLIGHT_CLASSES;
   const root = document.createElement('div');
@@ -196,7 +213,7 @@ function createShell() {
             aria-label="${LABELS.dialogLabel}" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="${SPOTLIGHT_RESULTS_ID}">
         </div>
       </div>
-      <div class="${classes.results}" id="${SPOTLIGHT_RESULTS_ID}" role="listbox"></div>
+      <div class="${classes.results}" id="${SPOTLIGHT_RESULTS_ID}" role="listbox" tabindex="-1"></div>
       <div class="${classes.footer}"></div>
       <div class="${classes.live}" aria-live="polite" aria-atomic="true"></div>
     </div>`;
@@ -219,9 +236,9 @@ function renderItemHtml(chapter, index, isActive, needle) {
   return (
     `<a class="${classes.item}${isActive ? ` ${classes.itemActive}` : ''}"` +
     ` id="${getItemId(index)}" data-index="${index}" role="option" aria-selected="${isActive}" href="${mapToEscapedHtml(chapter.href)}">` +
-    (chapter.code ? `<span class="${classes.itemCode}">${renderHighlightedText(chapter.code, needle)}</span>` : '') +
+    (chapter.code ? `<span class="${classes.itemCode}"><bdi>${renderHighlightedText(chapter.code, needle)}</bdi></span>` : '') +
     `<span class="${classes.itemContent}">` +
-    `<span class="${classes.itemTitle}">${renderHighlightedText(chapter.title, needle)}</span>` +
+    `<span class="${classes.itemTitle}"><bdi>${renderHighlightedText(chapter.title, needle)}</bdi></span>` +
     `</span>` +
     `</a>`
   );
@@ -267,7 +284,7 @@ function renderFooterHtml() {
   return [
     renderHint('↑↓', LABELS.navigate),
     renderHint('↵', LABELS.jump),
-    renderHint(checkIsMac() ? '⌘↵' : 'Ctrl ↵', LABELS.newTab),
+    renderHint(checkIsMac() ? '⌘↵' : 'Ctrl+↵', LABELS.newTab),
     renderHint('Esc', LABELS.close),
   ].join('');
 }
@@ -350,6 +367,7 @@ export function mountSpotlight() {
   let activeIndex = -1;
   let returnFocusElement = null;
   let releaseScroll = null;
+  let closingAnimation = null;
 
   // ── render ───────────────────────────────────────────────────────────────
   function renderResults() {
@@ -370,7 +388,7 @@ export function mountSpotlight() {
     reconcileActiveItem();
   }
 
-  // mirrors web-commandpalette src/render.ts Renderer #paintActive() + #reconcileActiveDescendant() + #scrollActive()
+  // mirrors web-commandpalette src/render.ts Renderer #paintActive() + #reconcileActiveDescendant() (core createActiveDescendant: ARIA + scroll the list)
   function reconcileActiveItem() {
     const previousItem = results.querySelector(`.${classes.itemActive}`);
     const nextItem = activeIndex >= 0 ? results.querySelector(`#${getItemId(activeIndex)}`) : null;
@@ -386,7 +404,17 @@ export function mountSpotlight() {
     }
     if (activeIndex >= 0) input.setAttribute('aria-activedescendant', getItemId(activeIndex));
     else input.removeAttribute('aria-activedescendant');
-    nextItem?.scrollIntoView?.({ block: 'nearest' });
+    if (nextItem) revealInResults(nextItem);
+  }
+
+  /** Scroll the results list (never the page) so `item` shows: the nearest edge, like `block: 'nearest'`. */
+  // mirrors web-components-core dom/scroll-container.ts scrollIntoContainer() (vertical, container = the list)
+  function revealInResults(item) {
+    const listTop = results.getBoundingClientRect().top + results.clientTop;
+    const listBottom = listTop + results.clientHeight;
+    const itemBox = item.getBoundingClientRect();
+    if (itemBox.top < listTop) results.scrollTop += itemBox.top - listTop;
+    else if (itemBox.bottom > listBottom) results.scrollTop += Math.min(itemBox.bottom - listBottom, itemBox.top - listTop);
   }
 
   function setActive(index) {
@@ -416,6 +444,8 @@ export function mountSpotlight() {
   // ── open / close ─────────────────────────────────────────────────────────
   // mirrors web-commandpalette src/web-component.ts open()
   function open() {
+    // Re-opened while the closing animation runs: stop it, the dialog animates in again.
+    completeClosingNow();
     if (isOpen) return;
     isOpen = true;
     returnFocusElement = getDeepActiveElement();
@@ -430,11 +460,15 @@ export function mountSpotlight() {
     input.focus();
   }
 
+  /**
+   * Closed at once — scroll lock and focus return happen now; only the exit animation (backdrop
+   * fade, dialog slide-up) plays after, then the dialog hides. Reduced motion / the phone sheet:
+   * no animation, it hides at once.
+   */
   // mirrors web-commandpalette src/web-component.ts close()
   function close() {
     if (!isOpen) return;
     isOpen = false;
-    root.classList.remove(classes.rootActive);
     releaseScroll?.();
     releaseScroll = null;
     const backElement = returnFocusElement;
@@ -442,6 +476,38 @@ export function mountSpotlight() {
     // Blur first: when focus came from <body> (not focusable), it would otherwise stay in the hidden input.
     input.blur();
     if (backElement?.isConnected && typeof backElement.focus === 'function') backElement.focus();
+    animateClose();
+  }
+
+  // mirrors web-commandpalette src/web-component.ts #animateClose() (core animateOut: done once every animation ends)
+  function animateClose() {
+    container.classList.add(classes.containerClosing);
+    backdrop.classList.add(classes.backdropClosing);
+    const animations = [container, backdrop].flatMap((element) => element.getAnimations?.() ?? []);
+    if (!animations.length) {
+      removeDialog();
+      return;
+    }
+    const closing = { isCancelled: false };
+    closingAnimation = closing;
+    Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
+      if (!closing.isCancelled) removeDialog();
+    });
+  }
+
+  // mirrors web-commandpalette src/web-component.ts #removeDialog()
+  function removeDialog() {
+    closingAnimation = null;
+    root.classList.remove(classes.rootActive);
+    container.classList.remove(classes.containerClosing);
+    backdrop.classList.remove(classes.backdropClosing);
+  }
+
+  // mirrors web-commandpalette src/web-component.ts #completeClosingNow()
+  function completeClosingNow() {
+    if (!closingAnimation) return;
+    closingAnimation.isCancelled = true;
+    removeDialog();
   }
 
   // mirrors web-commandpalette src/web-component.ts toggle()
@@ -456,7 +522,7 @@ export function mountSpotlight() {
 
   // mirrors web-commandpalette src/keyboard.ts handleInputKeydown() (no wizard / paging / favorites keys)
   input.addEventListener('keydown', (event) => {
-    if (event.isComposing) return;
+    if (checkIsImeKey(event)) return;
     const direction = KEY_DIRECTIONS[event.key];
     if (direction) {
       event.preventDefault();
@@ -471,6 +537,9 @@ export function mountSpotlight() {
       close();
     }
   });
+
+  // Keep focus in the input while clicking rows (the click still follows the link).
+  results.addEventListener('mousedown', (event) => event.preventDefault());
 
   results.addEventListener('pointermove', (event) => {
     const itemElement = event.target.closest?.('[data-index]');
@@ -500,10 +569,10 @@ export function mountSpotlight() {
     }
   });
 
-  // mirrors web-commandpalette src/keyboard.ts GlobalKeys.handle() (Ctrl/⌘+openKey only — no `g <letter>` sequences)
+  // mirrors web-commandpalette src/keyboard.ts bindGlobalKeys() (the Mod+openKey binding only — no `g <letter>` sequences)
   const handleDocumentKeydown = (event) => {
     if (event.defaultPrevented) return;
-    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === SPOTLIGHT_OPEN_KEY) {
+    if (checkIsModChord(event, SPOTLIGHT_OPEN_KEY)) {
       event.preventDefault();
       toggle();
     }

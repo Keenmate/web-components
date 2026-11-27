@@ -1,24 +1,31 @@
 {
-  "description": "The examples-kit spotlight mirrors web-commandpalette (wcp) without depending on it. Each pair below is kept structurally identical (devkit naming); `npm run check:spotlight-mirror` lists wcp commits touching a source file since alignedCommit. Port the fix, then set alignedCommit to wcp's HEAD.",
+  "description": "The examples-kit spotlight mirrors web-commandpalette (wcp) without depending on it — and, where wcp now calls core, the core function it calls. Each pair below is kept structurally identical (devkit naming); `npm run check:spotlight-mirror` lists commits touching a source file since alignedCommit, and flags a source that moved. Port the fix, then set alignedCommit to the sibling's HEAD.",
   "repositories": {
-    "web-commandpalette": { "path": "../web-commandpalette", "alignedCommit": "c0ff2415f0a0a29abc814adc3bfb1539f39d4e4a" },
-    "web-components-core": { "path": "../web-components-core", "alignedCommit": "60953d9cc7676f342a7e3386c34973427e79ffc5" }
+    "web-commandpalette": { "path": "../web-commandpalette", "alignedCommit": "f08feb2718ff79145862f3eb82bb905d22641813" },
+    "web-components-core": { "path": "../web-components-core", "alignedCommit": "dc5a18fc2471493bda9bda904ad7dc7c5cbcff7d" }
   },
   "mirrors": [
-    { "repository": "web-commandpalette", "source": "src/filter.ts", "parts": ["norm", "matchesAny()"], "target": "src/examples/chapter-search.js" },
-    { "repository": "web-commandpalette", "source": "src/icons.ts", "parts": ["escapeHtml()"], "target": "src/examples/chapter-search.js" },
+    { "repository": "web-commandpalette", "source": "src/helpers/filter.ts", "parts": ["matchesAny()"], "target": "src/examples/chapter-search.js" },
     { "repository": "web-commandpalette", "source": "src/render.ts", "parts": ["highlight()"], "target": "src/examples/chapter-search.js" },
-    { "repository": "web-commandpalette", "source": "src/render.ts", "parts": ["createShell()", "itemHtml()", "sectionHtml()", "rowsHtml()", "footerHtml()", "isMac()", "chordKeycap()", "Renderer #paintActive() / #reconcileActiveDescendant() / #scrollActive()"], "target": "src/examples/spotlight.js" },
-    { "repository": "web-commandpalette", "source": "src/keyboard.ts", "parts": ["isTypingTarget()", "GlobalKeys.handle()", "handleInputKeydown()"], "target": "src/examples/spotlight.js" },
+    { "repository": "web-commandpalette", "source": "src/render.ts", "parts": ["createShell()", "itemHtml()", "sectionHtml()", "rowsHtml()", "footerHtml()", "Renderer #paintActive() / #reconcileActiveDescendant()"], "target": "src/examples/spotlight.js" },
+    { "repository": "web-commandpalette", "source": "src/keyboard.ts", "parts": ["chordKeycap()", "bindGlobalKeys() (Mod+openKey)", "handleInputKeydown()"], "target": "src/examples/spotlight.js" },
     { "repository": "web-commandpalette", "source": "src/palette.ts", "parts": ["PAGE_STEP", "CommandPaletteEngine.move()"], "target": "src/examples/spotlight.js" },
-    { "repository": "web-commandpalette", "source": "src/web-component.ts", "parts": ["open()", "close()", "toggle()", "container keydown (focus trap)"], "target": "src/examples/spotlight.js" },
-    { "repository": "web-commandpalette", "source": "src/css/dialog.css", "parts": ["dialog", "fullscreen sheet"], "target": "src/examples/css/spotlight.css" },
+    { "repository": "web-commandpalette", "source": "src/web-component.ts", "parts": ["open()", "close()", "#animateClose() / #removeDialog() / #completeClosingNow()", "toggle()", "results mousedown (keep focus)"], "target": "src/examples/spotlight.js" },
+    { "repository": "web-commandpalette", "source": "src/css/dialog.css", "parts": ["dialog", "fullscreen sheet", "--closing"], "target": "src/examples/css/spotlight.css" },
     { "repository": "web-commandpalette", "source": "src/css/search.css", "parts": ["search", "input"], "target": "src/examples/css/spotlight.css" },
     { "repository": "web-commandpalette", "source": "src/css/results.css", "parts": ["results", "home sections", "rows", "highlight", "empty"], "target": "src/examples/css/spotlight.css" },
     { "repository": "web-commandpalette", "source": "src/css/footer.css", "parts": ["footer", "hints", "keycaps"], "target": "src/examples/css/spotlight.css" },
-    { "repository": "web-commandpalette", "source": "src/css/animations.css", "parts": ["cp-fade-in", "cp-slide-down", "reduced motion"], "target": "src/examples/css/spotlight.css" },
+    { "repository": "web-commandpalette", "source": "src/css/animations.css", "parts": ["cp-fade-in", "cp-slide-down", "cp-fade-out", "cp-slide-up"], "target": "src/examples/css/spotlight.css" },
     { "repository": "web-commandpalette", "source": "src/css/variables.css", "parts": ["--cp-backdrop-bg", "--cp-item-active-*", "--cp-highlight-*"], "target": "src/examples/css/tokens.css" },
     { "repository": "web-components-core", "source": "src/overlay/scroll-lock.ts", "parts": ["lockBodyScroll()"], "target": "src/examples/spotlight.js" },
-    { "repository": "web-components-core", "source": "src/dom/active-element.ts", "parts": ["deepActiveElement()"], "target": "src/examples/spotlight.js" }
+    { "repository": "web-components-core", "source": "src/dom/active-element.ts", "parts": ["deepActiveElement()"], "target": "src/examples/spotlight.js" },
+    { "repository": "web-components-core", "source": "src/dom/text-input.ts", "parts": ["isImeEnter()"], "target": "src/examples/spotlight.js" },
+    { "repository": "web-components-core", "source": "src/dom/scroll-container.ts", "parts": ["scrollIntoContainer() (vertical, the list)"], "target": "src/examples/spotlight.js" },
+    { "repository": "web-components-core", "source": "src/actions/shortcut.ts", "parts": ["matchesShortcut() for Mod+<letter>", "formatShortcut()", "isTypingTarget()"], "target": "src/examples/spotlight.js" },
+    { "repository": "web-components-core", "source": "src/environment/environment.ts", "parts": ["isApple"], "target": "src/examples/spotlight.js" },
+    { "repository": "web-components-core", "source": "src/overlay/sheet-chrome.ts", "parts": ["km-sheet-header / -title / -close at their defaults"], "target": "src/examples/css/spotlight.css" },
+    { "repository": "web-components-core", "source": "src/search/normalize.ts", "parts": ["foldCodePoint()", "foldWithSourceMap()", "normalizeSearchText() (normalized)"], "target": "src/examples/chapter-search.js" },
+    { "repository": "web-components-core", "source": "src/search/highlight.ts", "parts": ["findHighlightRanges() (contains)", "wrapRanges()"], "target": "src/examples/chapter-search.js" },
+    { "repository": "web-components-core", "source": "src/dom/escape-html.ts", "parts": ["escapeHtml()"], "target": "src/examples/chapter-search.js" }
   ]
 }

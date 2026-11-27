@@ -53,6 +53,23 @@
 - **Scaffold docs name core rc26's `setProperties()`** (was `setAttributes()`) in `docs/usage.md`.
 - **`applyTheme()` → `setTheme()`** (`@keenmate/web-components-devkit/examples`; naming: `apply` is never
   a method name). No alias: no component calls it; the theme switch is the kit's own.
+- **The spotlight caught up with web-commandpalette** (45 wcp commits; where wcp now calls core,
+  the kit mirrors that core function — it still imports neither):
+  - Search is core's standard Keenmate search at its defaults: accents and case are ignored (`ces`
+    finds `Český`, `lodz` finds `Łódź`), and the highlight covers the source letters.
+  - Closing plays wcp's exit animation (backdrop fade, dialog slide-up). Re-opening mid-close
+    cancels it; reduced motion and the phone sheet close at once.
+  - The phone sheet's header is core's sheet chrome at its defaults: a 56px bar, an ellipsised
+    title, and a 44px round ✕ whose tap area reaches into the corner. It now matches every
+    component's phone sheet. The landscape side insets are respected.
+  - Ctrl/⌘+K is matched exactly, like core `matchesShortcut('Mod+K')`: ⌘ on Apple, Ctrl
+    elsewhere, no other modifier. It also works on a non-Latin layout (physical key).
+    The keycap reads `Ctrl+K`.
+  - IME keys are ignored in Safari too (keyCode 229). The active row scrolls the list only,
+    never the page. The results list is no longer a tab stop. Clicking a row keeps focus in the
+    input, and titles are `<bdi>`.
+  - Not ported (they need core): page `inert` while open, the phone Back gesture, keyboard-inset
+    fitting, and the shared page-wide live region.
 
 ### Fixed
 
@@ -79,6 +96,12 @@
 - **Rows a page script writes into a stacking table after load had no labels** on a phone (a
   live readout filled with `innerHTML`). The kit now watches each stacking table and labels
   rows as they arrive; calling `attachStackedTables()` again is no longer needed.
+
+### Internal
+
+- `npm run check:spotlight-mirror` flags a mirrored source that moved or was deleted upstream;
+  wcp's `src/filter.ts` had moved to `src/helpers/` and the check stayed green. The mirror map
+  lists the core functions the kit now mirrors, and both repos are aligned at their HEAD.
 
 ## [1.0.0-rc14] - 2026-11-13 [PUBLISHED]
 

@@ -725,6 +725,24 @@ test('chapter search: code or title contains the query (wcp matchesAny); exact c
   assert.equal(renderHighlightedText('a.b (c)', '(c)'), 'a.b <mark>(c)</mark>');
 });
 
+test('chapter search: core standard search (normalized) — accents and case ignored, the mark covers the source letters', () => {
+  const chapters = [
+    { code: 'LO01', title: 'Český kalendář' },
+    { code: 'LO02', title: 'Łódź, Straße' },
+    { code: 'LO03', title: 'Plain English' },
+  ];
+  const getCodes = (query) => searchChapters(chapters, query).map((chapter) => chapter.code);
+  assert.deepEqual(getCodes('cesky'), ['LO01'], 'ces finds Český (wcp: core search-behavior="normalized")');
+  assert.deepEqual(getCodes('KALENDAR'), ['LO01']);
+  assert.deepEqual(getCodes('lodz'), ['LO02'], 'hand folds: Ł → l');
+  assert.deepEqual(getCodes('strasse'), ['LO02'], 'ß → ss');
+  assert.deepEqual(getCodes('kalendář'), ['LO01'], 'an accented query folds too');
+  assert.equal(renderHighlightedText('Český kalendář', 'ces'), '<mark>Čes</mark>ký kalendář');
+  assert.equal(renderHighlightedText('Straße', 'ss'), 'Stra<mark>ß</mark>e', 'both halves of one fold mark the one letter');
+  // A decomposed 'č' (c + combining caron) is marked whole, not cut before its mark.
+  assert.equal(renderHighlightedText('Česke', 'ce'), '<mark>Če</mark>ske');
+});
+
 test('spotlight: wcp keyboard map — arrows wrap, page keys step 8 and clamp, Home/End', () => {
   assert.equal(getMovedIndex(4, 5, 'down'), 0);
   assert.equal(getMovedIndex(0, 5, 'up'), 4);
