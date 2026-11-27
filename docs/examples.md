@@ -131,7 +131,7 @@ request), so pages load no highlighter; its colours are kit tokens
   default shows); in a radio group the checked radio decides. The markup's start value applies on load, a persisted value
   (`attachControlsPersistence`) on reload. `<output for="<input id>">` shows the value,
   `<pre data-kmwc-css-variables-readout>` lists everything the controls set as CSS, and a
-  `data-kmwc-css-variables-reset` button puts each control back to its start value. For a
+  `data-kmwc-css-variables-reset` button puts each control back to its start value (and unloads a loaded font). For a
   typography demo, `<input data-kmwc-font-link="<family input id>">` takes a pasted stylesheet
   URL or `<link>` tag: on change (or a `data-kmwc-font-link-load="<input id>"` button) it loads
   the font, fills the family input and dispatches `kmwc-font-link-load` on `document`

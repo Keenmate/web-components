@@ -838,6 +838,15 @@ test.describe('examples kit', () => {
     await expect(page.locator('#cv-family')).toHaveValue("'Fira Sans', sans-serif");
     expect(await getRootVariable('--cv-font-family')).toBe("'Fira Sans', sans-serif");
     expect(await page.evaluate(() => (window as any).fontLinkLoads)).toEqual([{ url: 'https://fonts.example.test/css2?family=Fira+Sans:wght@400', fontFamily: "'Fira Sans', sans-serif" }]);
+
+    // Reset: every control back to its start value, the font unloaded and announced as gone.
+    await page.locator('#cv-reset').click();
+    await expect(page.locator('#cv-number')).toHaveValue('1.4');
+    expect(await getRootVariable('--cv-size')).toBe('1.4');
+    await expect(page.locator('#kmwc-font-link')).toHaveCount(0);
+    await expect(page.locator('#cv-font-link')).toHaveValue('');
+    expect(await getRootVariable('--cv-font-family')).toBe('');
+    expect(await page.evaluate(() => (window as any).fontLinkLoads.at(-1))).toEqual({ url: '', fontFamily: '' });
   });
 
   test('CSS-variable controls: a radio group sets the checked radio\'s value; an empty one removes it', async ({ page }, testInfo) => {

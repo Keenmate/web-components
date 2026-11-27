@@ -12,7 +12,7 @@
  * ones attachControlsPersistence replays on reload. An empty value removes the
  * variable (the component's default shows). `<output for>` shows the value; a
  * readout lists every variable the controls set, as CSS; a reset button puts each
- * control back to the value its markup started with.
+ * control back to the value its markup started with and unloads a loaded font.
  *
  * Fonts: `<input data-kmwc-font-link="font-family-input-id">` takes a pasted
  * stylesheet URL or `<link>` tag; on change (or a `data-kmwc-font-link-load="<input id>"`
@@ -100,6 +100,13 @@ function handleResetClick() {
     if (control.type === 'radio' && !control.checked) continue;
     control.dispatchEvent(new Event('input', { bubbles: true }));
     control.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  // A loaded font goes too: its inputs empty, its <link> removed, an empty URL announced.
+  const fontLinkInputs = [...document.querySelectorAll(`[${CSS_VARIABLE_ATTRIBUTES.fontLink}]`)];
+  for (const fontLinkInput of fontLinkInputs) fontLinkInput.value = '';
+  if (document.getElementById(FONT_LINK_ELEMENT_ID)) {
+    document.getElementById(FONT_LINK_ELEMENT_ID).remove();
+    document.dispatchEvent(new CustomEvent(FONT_LINK_LOAD_EVENT, { detail: { url: '', fontFamily: '' } }));
   }
 }
 
