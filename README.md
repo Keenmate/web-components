@@ -630,7 +630,7 @@ registry edits), and move the component's own code into that layout with
 
 ```
 npm install
-npm test                 # unit tests (config, registry, templates, sync, checks, intake, plugin, kit)
+npm test                 # unit tests (config, sync, cli, checks, kit, vite, helpers) + doctor / commands / build
 npm run test:e2e         # playground: the kit + scaffold in a real browser, dev server AND built site
 npm run test:e2e:coverage   # the same specs on the dev server + line coverage of the kit's browser code
 npm run readme           # regenerate the catalogue
@@ -638,13 +638,55 @@ npm run check:spotlight-mirror   # what changed in web-commandpalette since the 
 make dev                 # the playground's dev server
 ```
 
-**The spotlight mirrors web-commandpalette.** `src/examples/spotlight.js`,
-`chapter-search.js` and `css/spotlight.css` keep wcp's structure block for
-block (devkit naming), each marked `mirrors <file> <function>`;
-[`scripts/spotlight-mirror.json`](scripts/spotlight-mirror.json) lists every
-pair and the wcp / core commit they're aligned to. A bug fixed in one gets
-ported to the other: run `npm run check:spotlight-mirror` (add `-- --diff`
-for the patches), port what applies, bump `alignedCommit`.
+**Code layout.** Plain ESM with hand-written `.d.ts` next to each public entry, no build step.
+
+```
+src/
+  config.js            public entry (`.`): package.json#kmwc → the resolved config
+  registry.js          components.json: entries, kinds, port ranges and blocks, sibling checkouts
+  rulebook.js          where the BlissFramework rulebook is checked out
+  constants.js         names several modules share (kinds, file names, URLs) — browser-safe
+  devkit-root.js       the devkit's own path (Node only)
+  helpers/             side layer: html, text, css, url, file-system, peer-modules, npm, template
+  vite/                public entry (`./vite`): the preset, the examples plugin,
+                       page-composer.js (layout, includes, demos, link previews),
+                       chapter-index.js (the spotlight's index), code-highlighter.js
+  playwright/          public entry (`./playwright`): the Playwright preset
+  examples/            public entry (`./examples`): the kit injected into every example page
+    constants.js         every class, selector and storage key the kit emits
+    auto.js, kit.js      the side-effect entry and mountExamplesKit()
+    sections.js          the one section / slug algorithm (chapter nav, copy-links, spotlight)
+    dom.js, storage.js, clipboard.js       kit side layer
+    spotlight*.js, keyboard.js, scroll-lock.js, chapter-search.js, search-normalize.js
+                         the spotlight and its web-commandpalette / core mirrors
+    css/                 the `@layer kmwc` design system; tokens.css reads --base-*
+  cli/
+    kmwc.js, args.js     the CLI entry and flag parser
+    commands/            one module per command (I/O: read the config, call, print)
+    sync-plan.js         what `kmwc sync` writes = what doctor compares
+    checks/              doctor's checks, one module per area (pure parse* / get* functions
+                         + a doctor step); findings.js is the result model
+templates/             generated-file templates, the examples layout, the `kmwc new` scaffold
+test/                  unit tests per area (config, sync, cli, checks, kit, vite, helpers) +
+                       end-to-end doctor / commands / build tests
+playground/            a real component made by `kmwc new`, linked via file:.. — the e2e target
+scripts/               maintainer scripts (not published): the spotlight mirror check, e2e coverage
+```
+
+A shared concern has one copy: look in `src/helpers/` (the kit: `dom.js`, `storage.js`,
+`clipboard.js`) before writing a helper. Whatever the kit imports stays browser-safe — a unit
+test walks its import graph for `node:` modules. A new doctor check is a module (or a step) in
+`src/cli/checks/`, listed in `DOCTOR_STEPS` in `src/cli/commands/doctor.js`.
+
+**The spotlight mirrors web-commandpalette** — and the core functions wcp calls — without
+importing either. `spotlight.js` (open / close, keys, list movement), `spotlight-render.js`
+(wcp `render.ts`), `chapter-search.js` (wcp filter and highlight), `keyboard.js`,
+`scroll-lock.js`, `search-normalize.js` (core) and `css/spotlight.css` keep the source's
+structure block for block (devkit naming), each marked `mirrors <file> <function>`;
+[`scripts/spotlight-mirror.json`](scripts/spotlight-mirror.json) lists every pair and the wcp /
+core commit they're aligned to. No DRY refactor inside a mirror. A bug fixed in one gets ported
+to the other: run `npm run check:spotlight-mirror` (add `-- --diff` for the patches), port what
+applies, bump `alignedCommit`.
 
 [`playground/`](playground) is a real component scaffolded with `kmwc new` and
 linked to this checkout. It's the reference for "what a component looks like",
