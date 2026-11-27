@@ -8,6 +8,14 @@ export function attachDomReadyHandler(handler) {
   else handler();
 }
 
+/** The focused element, through open shadow roots (a component's inner input, not its host). */
+// mirrors web-components-core dom/active-element.ts deepActiveElement()
+export function getDeepActiveElement() {
+  let activeElement = document.activeElement;
+  while (activeElement?.shadowRoot?.activeElement) activeElement = activeElement.shadowRoot.activeElement;
+  return activeElement;
+}
+
 /** A `<button type="button">` with the kit's class — never a form's submit button. */
 export function createButton(className) {
   const button = document.createElement('button');

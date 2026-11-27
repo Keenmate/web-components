@@ -64,6 +64,14 @@
   file reads are `get*` (they were `load*`, the rulebook's async verb); their pure text halves
   are `parse*`. Doctor's findings on web-multiselect, web-grid, web-components-core and
   web-treeview are identical before and after.
+- **The spotlight's mirrors, one file per source.** `spotlight.js` held the dialog, its markup,
+  core's body scroll lock and core's keyboard helpers; `chapter-search.js` held core's search
+  normalization. They are now `spotlight.js` (open / close, keys, list movement),
+  `spotlight-render.js` (wcp `render.ts`), `keyboard.js` (core `isApple`, `matchesShortcut`,
+  `isImeEnter`; wcp `chordKeycap`), `scroll-lock.js` (core `scroll-lock.ts`) and
+  `search-normalize.js` (core `normalize.ts`), so `spotlight-mirror.json` maps sources to files
+  one to one. The kit's mirrored `isTypingTarget` is gone: wcp gates only its `g <letter>`
+  sequences on it, which the kit doesn't mirror, and nothing called it.
 
 ## [1.0.0-rc15] - 2026-11-27 [PUBLISHED]
 

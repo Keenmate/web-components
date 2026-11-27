@@ -42,7 +42,12 @@ component repo and find a bug in a shared helper, the fix belongs in this repo.
 
 ```
 components.json          registry: catalogue, CSS prefixes, port blocks
-src/config.js            package.json#kmwc → resolved config (defaults live here)
+src/config.js            package.json#kmwc → resolved config (defaults live here); public entry
+src/registry.js          components.json: entries, kinds' port ranges and blocks, sibling checkouts
+src/rulebook.js          where the BlissFramework rulebook is checked out
+src/constants.js         names several modules share (kinds, file names, URLs) — browser-safe
+src/devkit-root.js       DEVKIT_ROOT (Node only)
+src/helpers/             side layer: html, text, css, url, file-system, peer-modules, npm, template
 src/vite/                defineComponentConfig() + createExamplesPlugin()
   page-composer.js         fragment pages → layout, <kmwc-include>, <kmwc-demo> (pure, unit-tested)
 src/playwright/          definePlaywrightConfig()
@@ -51,9 +56,14 @@ src/examples/            the kit injected into example pages
   auto.js                  side-effect entry (virtual:kmwc-examples)
   kit.js                   mountExamplesKit(): copy-links + chapter nav + badges + theme switch
   sections.js              THE section/slug algorithm (chapter nav + copy-link share it)
+  dom.js, storage.js, clipboard.js   kit side layer (buttons, safe localStorage, copy feedback)
+  spotlight*.js, keyboard.js, scroll-lock.js, chapter-search.js, search-normalize.js
+                           the spotlight and its wcp / core mirrors (see Rules)
   css/                     @layer kmwc design system; tokens.css reads --base-*
-src/cli/                 kmwc CLI (sync, doctor, check-vars, check-release, new, readme)
+src/cli/                 kmwc CLI (sync, doctor, check-vars, check-pages, check-release, new, readme, ports)
   sync-plan.js             single source for "what sync writes" = "what doctor checks"
+  checks/                  doctor's providers: one module per area (pure parse*/get* + a doctor step);
+                           findings.js is the result model; commands/doctor.js runs them in order
 templates/               generated-file templates, examples-layout.html, templates/new (rulebook-shaped
                          scaffold) + templates/new-minimal (overlay for --minimal)
 playground/              real component made by `kmwc new`, linked via file:.. — the e2e target
@@ -65,17 +75,22 @@ scripts/                 maintainer scripts, not shipped (spotlight ↔ web-comm
 
 - **No build step.** Source is plain ESM JS, with hand-written `.d.ts` next to
   each public entry. Keep the `.d.ts` in sync when you change a signature.
-- **Peer deps resolve from the component** (`getPeerModule` / `loadPeerModule`
-  in `config.js`), never via a bare import in devkit code. Linked checkouts
-  would otherwise load the devkit's own copy of vite/playwright, or none.
+- **Peer deps resolve from the component** (`getPeerModule` / `loadPeerModule` /
+  `getPlaywright` in `helpers/peer-modules.js`), never via a bare import in devkit code.
+  Linked checkouts would otherwise load the devkit's own copy of vite/playwright, or none.
+- **A shared concern has one copy.** Before writing a helper, look in `src/helpers/` (and
+  `src/examples/dom.js` / `storage.js` / `clipboard.js` for the kit). Anything the kit imports
+  must stay browser-safe — no `node:` imports (a unit test walks the kit's import graph).
 - **Kit CSS** stays inside `@layer kmwc`; feature files read only `--kmwc-*`
   tokens and colour literals live only in `tokens.css` (a unit test enforces
   it). Kit-generated classes are `kmwc-` prefixed BEM, from `constants.js`. The
   page vocabulary (`.card`, `.controls`, …) is the pages' — add, don't rename.
-- **The spotlight mirrors web-commandpalette** (`spotlight.js`, `chapter-search.js`,
-  `css/spotlight.css`): blocks marked `mirrors …` keep wcp's structure in devkit naming.
-  Change one side → port it to the other, and keep `scripts/spotlight-mirror.json` current
-  (`npm run check:spotlight-mirror`). Never import wcp or core into the kit.
+- **The spotlight mirrors web-commandpalette** (`spotlight.js`, `spotlight-render.js`,
+  `chapter-search.js`, `css/spotlight.css`) and the core functions wcp calls (`keyboard.js`,
+  `scroll-lock.js`, `search-normalize.js`, parts of `dom.js` and `helpers/html.js`): blocks marked
+  `mirrors …` keep the source's structure line for line in devkit naming — no DRY refactor inside
+  a mirror. Change one side → port it to the other, and keep `scripts/spotlight-mirror.json`
+  current (`npm run check:spotlight-mirror`). Never import wcp or core into the kit.
 - **Kit mounting is deferred one task** (see `auto.js`): in builds Vite hoists
   the kit import before the page's inline script.
 - **Templates:** `{{UPPER_CASE}}` placeholders only (file names: `__FEATURE__`, `__VERSION__`). The Makefile template uses
@@ -87,14 +102,15 @@ scripts/                 maintainer scripts, not shipped (spotlight ↔ web-comm
   guide (rulebook `release-notes.md`).
 - **Ports & prefixes:** every registry entry owns one `port` block (dev = block,
   preview = +1, image = +10 — `getPortsForBlock()`), numbered by 100 in registry
-  order inside its kind's range (`PORT_RANGES` in config.js: components
+  order inside its kind's range (`PORT_RANGES` in registry.js: components
   12100–14900, libraries 15000–, showcases/docs 16000–, tests 17000–). Add a repo
   at the end of its kind's group. The unit tests reject gaps, overflow and collisions. No versions/status in the registry —
   they go stale. Each repo's colours are its `accent` pair (example-site accent + `kmwc
   social-image` card); never share a pair (unit test).
 - **Changing what a component must look like** (new standard script, new
-  legacy file, new doctor check, scaffold change): update `doctor.js`, the
-  README, `templates/claude-block.md` and the playground together.
+  legacy file, new doctor check, scaffold change): update the check in `src/cli/checks/`
+  (and `DOCTOR_STEPS` in `commands/doctor.js` for a new one), the README,
+  `templates/claude-block.md` and the playground together.
 
 ## Commands
 
