@@ -12,41 +12,34 @@
  * read sibling repos without executing their code.
  */
 import { existsSync } from 'node:fs';
-import { join, resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, resolve } from 'node:path';
+import { DEVKIT_ROOT } from './devkit-root.js';
+import { REGISTRY_KINDS, SOCIAL_IMAGE_FILE } from './constants.js';
+import { getRegistry, getRegistryEntry, PREVIEW_PORT_OFFSET, IMAGE_PORT_OFFSET } from './registry.js';
+import { DEFAULT_RULEBOOK_PATH, getRulebookPath } from './rulebook.js';
 import { getJsonFile } from './helpers/file-system.js';
 import { mapToTitleCase, mapToPascalCase } from './helpers/text.js';
 
-// Part of this module's public surface since before the helpers existed.
+// This entry's public surface from before the registry, the rulebook lookup and the
+// helpers had modules of their own.
+export { DEVKIT_ROOT } from './devkit-root.js';
+export { NON_PAGE_HTML_FILES, SOCIAL_IMAGE_FILE } from './constants.js';
+export {
+  getRegistry,
+  getRegistryKind,
+  getRegistryAccent,
+  getPortsForBlock,
+  getPortRange,
+  getNextPortBlock,
+  PORT_BLOCK_SIZE,
+  PORT_RANGES,
+  PREVIEW_PORT_OFFSET,
+  IMAGE_PORT_OFFSET,
+} from './registry.js';
+export { getRulebookPath, DEFAULT_RULEBOOK_PATH } from './rulebook.js';
 export { getJsonFile } from './helpers/file-system.js';
 export { getPeerModule, loadPeerModule } from './helpers/peer-modules.js';
 export { mapToTitleCase, mapToPascalCase } from './helpers/text.js';
-
-/** Absolute path of the devkit package root (this repo). */
-export const DEVKIT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-
-const RULEBOOK_RELATIVE_PATH = join('BlissFramework', 'guidelines', 'web-components');
-
-/**
- * The nearest BlissFramework rulebook checkout: `<ancestor>/BlissFramework/
- * guidelines/web-components` for the first ancestor of `startPath` that has one
- * (e.g. C:\Git\KM\web-editor → C:\Git\BlissFramework\…), or null. Searching
- * from the component (not a fixed path from the devkit) is what keeps it
- * working when the devkit is installed into node_modules from npm.
- */
-export function getRulebookPath(startPath) {
-  let directory = resolve(startPath);
-  for (;;) {
-    const candidatePath = join(directory, RULEBOOK_RELATIVE_PATH);
-    if (existsSync(candidatePath)) return candidatePath;
-    const parentDirectory = dirname(directory);
-    if (parentDirectory === directory) return null;
-    directory = parentDirectory;
-  }
-}
-
-/** Fallback rulebook location: the nearest checkout above the devkit, else next to the KM folder. */
-export const DEFAULT_RULEBOOK_PATH = getRulebookPath(DEVKIT_ROOT) ?? resolve(DEVKIT_ROOT, '..', '..', RULEBOOK_RELATIVE_PATH);
 
 /** Files the devkit now owns — finding one of these in a component is a doctor error. */
 export const LEGACY_FILES = [
@@ -57,43 +50,6 @@ export const LEGACY_FILES = [
   'plausible-snippet.html',
   'scripts/check-variable-manifest.mjs',
 ];
-
-/**
- * Port blocks: every repo owns one block of 100 (components.json `port`):
- * dev server = block, preview = +1, examples image = +10. Each registry kind
- * has its own range with headroom, numbered by 100 in registry order, so a new
- * component lands next to the other components.
- */
-export const PORT_BLOCK_SIZE = 100;
-export const PREVIEW_PORT_OFFSET = 1;
-export const IMAGE_PORT_OFFSET = 10;
-export const PORT_RANGES = [
-  { kinds: ['component'], firstBlock: 12100, lastBlock: 14900 },
-  { kinds: ['library'], firstBlock: 15000, lastBlock: 15900 },
-  { kinds: ['showcase', 'docs'], firstBlock: 16000, lastBlock: 16900 },
-  { kinds: ['test'], firstBlock: 17000, lastBlock: 17900 },
-];
-
-export function getPortsForBlock(portBlock) {
-  return { dev: portBlock, preview: portBlock + PREVIEW_PORT_OFFSET, image: portBlock + IMAGE_PORT_OFFSET };
-}
-
-export function getPortRange(kind) {
-  const portRange = PORT_RANGES.find((range) => range.kinds.includes(kind));
-  if (!portRange) throw new Error(`kmwc: no port range for registry kind "${kind}"`);
-  return portRange;
-}
-
-/** The next free block in the kind's range (after the highest block used by that range). */
-export function getNextPortBlock(registry = getRegistry(), kind = 'component') {
-  const portRange = getPortRange(kind);
-  const usedBlocks = registry.components
-    .filter((entry) => portRange.kinds.includes(entry.kind) && typeof entry.port === 'number')
-    .map((entry) => entry.port);
-  const nextBlock = usedBlocks.length ? Math.max(...usedBlocks) + PORT_BLOCK_SIZE : portRange.firstBlock;
-  if (nextBlock > portRange.lastBlock) throw new Error(`kmwc: the ${portRange.kinds.join('/')} port range ${portRange.firstBlock}–${portRange.lastBlock} is full`);
-  return nextBlock;
-}
 
 /**
  * Files that must never reach a consumer's node_modules (`kmwc doctor` checks
@@ -114,31 +70,15 @@ export const PACKAGE_LEAK_RULES = [
 /** Negated `files` entries the scaffold adds (npm applies them after the globs). */
 export const PACKAGE_FILES_EXCLUSIONS = ['!**/CLAUDE.md', '!**/.claude'];
 
-/** Root-level HTML files that are fragments, not pages (never built as entries). */
-export const NON_PAGE_HTML_FILES = ['plausible-snippet.html'];
-
-/** The link-preview card `kmwc social-image` writes to the repo root (picked up as examples.socialImage). */
-export const SOCIAL_IMAGE_FILE = 'social.png';
-
 /** The variable manifest's `$schema` (Keenmate/schemas, served by schemas.keenmate.dev). */
 export const MANIFEST_SCHEMA_URL = 'https://schemas.keenmate.dev/component-variables/v1.schema.json';
 
+/** Kinds a package inside a repo (`kmwc.packages`) can have. */
+const PACKAGE_KINDS = [REGISTRY_KINDS.component, REGISTRY_KINDS.library];
+const DEFAULT_DEV_PORT = 5173;
+
 export function getDevkitPackageJson() {
   return getJsonFile(join(DEVKIT_ROOT, 'package.json'));
-}
-
-export function getRegistry() {
-  return getJsonFile(join(DEVKIT_ROOT, 'components.json'));
-}
-
-/** The registry kind of `id` (`component`, `library` …); `component` when it isn't registered. */
-export function getRegistryKind(id, registry = getRegistry()) {
-  return registry.components.find((entry) => entry.id === id)?.kind || 'component';
-}
-
-/** The repo's colour pair from components.json ([start, end]), or null. */
-export function getRegistryAccent(id, registry = getRegistry()) {
-  return registry.components.find((entry) => entry.id === id)?.accent || null;
 }
 
 /** Strip the npm scope: `@keenmate/web-multiselect` → `web-multiselect`. */
@@ -160,20 +100,18 @@ function getRepositoryUrl(packageJson) {
  * @returns {import('./config.js').KmwcConfig}
  */
 export function getKmwcConfig(root = process.cwd()) {
-  root = resolve(root);
-  const packageJsonPath = join(root, 'package.json');
-  if (!existsSync(packageJsonPath)) throw new Error(`kmwc: no package.json in ${root}`);
-  return mapKmwcConfig(getJsonFile(packageJsonPath), root);
+  const resolvedRoot = resolve(root);
+  const packageJsonPath = join(resolvedRoot, 'package.json');
+  if (!existsSync(packageJsonPath)) throw new Error(`kmwc: no package.json in ${resolvedRoot}`);
+  return mapKmwcConfig(getJsonFile(packageJsonPath), resolvedRoot);
 }
-
-const PACKAGE_KINDS = ['component', 'library'];
 
 /**
  * `kmwc.packages` → [{ path, root, kind }]; without it, one package at the repo root with the
  * repo's kind (a showcase / docs / test repo checks as a component, as before).
  */
 function mapPackages(packageEntries, root, repoKind) {
-  if (!packageEntries) return [{ path: '.', root, kind: repoKind === 'library' ? 'library' : 'component' }];
+  if (!packageEntries) return [{ path: '.', root, kind: repoKind === REGISTRY_KINDS.library ? REGISTRY_KINDS.library : REGISTRY_KINDS.component }];
   if (!Array.isArray(packageEntries) || !packageEntries.length) throw new Error('kmwc.packages: expected a non-empty array of { path, kind }');
   return packageEntries.map((packageEntry) => {
     if (!packageEntry?.path || !PACKAGE_KINDS.includes(packageEntry.kind)) {
@@ -183,10 +121,15 @@ function mapPackages(packageEntries, root, repoKind) {
   });
 }
 
-/** Map a parsed package.json to the resolved config (pure — used by tests). */
-export function mapKmwcConfig(packageJson, root = process.cwd()) {
+/**
+ * Map a parsed package.json to the resolved config. Besides the package.json it reads the
+ * registry entry (kind, colours — `registry` replaces components.json), whether `social.png`
+ * exists under `root`, and KMWC_RULEBOOK_PATH.
+ */
+export function mapKmwcConfig(packageJson, root = process.cwd(), { registry = getRegistry() } = {}) {
   const packageConfig = packageJson.kmwc || {};
-  const id = packageConfig.id || getUnscopedName(packageJson.name) || 'component';
+  const id = packageConfig.id || getUnscopedName(packageJson.name) || REGISTRY_KINDS.component;
+  const registryEntry = getRegistryEntry(id, registry);
   // `library: false` — the repo builds its package itself (tsc …) or ships none;
   // Vite serves and builds only the examples site.
   const library = packageConfig.library === false ? { shouldBuild: false } : packageConfig.library || {};
@@ -198,10 +141,10 @@ export function mapKmwcConfig(packageJson, root = process.cwd()) {
   // `cssVariables: false` — no variables manifest to check (no check:vars script).
   const cssVariables = packageConfig.cssVariables === false ? { checkMode: 'off' } : packageConfig.cssVariables || {};
   const rulebook = packageConfig.rulebook || {};
-  const devPort = ports.dev ?? 5173;
-  const kind = packageConfig.kind || getRegistryKind(id);
+  const devPort = ports.dev ?? DEFAULT_DEV_PORT;
+  const kind = packageConfig.kind || registryEntry?.kind || REGISTRY_KINDS.component;
   // The registry owns each repo's colours; kmwc.theme only overrides them.
-  const [registryAccentColor = '', registryAccentEndColor = ''] = getRegistryAccent(id) || [];
+  const [registryAccentColor = '', registryAccentEndColor = ''] = registryEntry?.accent || [];
 
   return {
     root,

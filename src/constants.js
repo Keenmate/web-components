@@ -1,8 +1,19 @@
 /**
- * Side layer: names the devkit's Node side (CLI, Vite preset, checks) shares —
- * file names a component repo has, so every module looks for the same set.
- * The examples kit's own vocabulary lives in examples/constants.js.
+ * Side layer: names the devkit's modules share — the registry's kinds, file
+ * names a component repo has, Keenmate URLs — so every module looks for the
+ * same set. Pure and browser-safe (the examples kit imports it); the kit's own
+ * vocabulary lives in examples/constants.js, the devkit's path in devkit-root.js.
  */
+export const DEVKIT_PACKAGE_NAME = '@keenmate/web-components-devkit';
+
+/** components.json `kind`s. A repo's kind picks its port range and which rulebook suites apply. */
+export const REGISTRY_KINDS = {
+  component: 'component',
+  library: 'library',
+  showcase: 'showcase',
+  docs: 'docs',
+  test: 'test',
+};
 
 /** Vite config files, in Vite's own lookup order. */
 export const VITE_CONFIG_FILES = ['vite.config.js', 'vite.config.mjs', 'vite.config.ts', 'vite.config.cjs', 'vite.config.mts', 'vite.config.cts'];
@@ -13,7 +24,11 @@ export const PLAYWRIGHT_CONFIG_FILES = ['playwright.config.ts', 'playwright.conf
 /** A component's own page CSS next to the kit (loaded by its pages, read by the page checks). */
 export const LOCAL_STYLESHEET_FILE = 'examples-local.css';
 
-export const DEVKIT_PACKAGE_NAME = '@keenmate/web-components-devkit';
+/** The link-preview card `kmwc social-image` writes to the repo root (picked up as examples.socialImage). */
+export const SOCIAL_IMAGE_FILE = 'social.png';
+
+/** Root-level HTML files that are fragments, not pages (never built as entries). */
+export const NON_PAGE_HTML_FILES = ['plausible-snippet.html'];
 
 /** Keenmate's GitHub organisation — every component repo lives under it. */
 export const KEENMATE_GITHUB_URL = 'https://github.com/keenmate';

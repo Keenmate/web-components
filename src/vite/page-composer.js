@@ -31,7 +31,7 @@
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { DEVKIT_ROOT } from '../config.js';
+import { DEVKIT_ROOT } from '../devkit-root.js';
 import { renderTemplate } from '../helpers/template.js';
 import { getTagAttributes, mapToDecodedHtml, mapToEscapedHtml, mapToPlainText } from '../helpers/html.js';
 import { mapToCamelCase, mapToDedentedText } from '../helpers/text.js';

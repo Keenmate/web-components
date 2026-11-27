@@ -42,6 +42,13 @@
   directory walks and the copy-button feedback written twice; `src/constants.js` holds the file
   names and URLs several modules used to spell out. The composer and doctor now share one rule
   for which `.code-block[data-language]` blocks can be highlighted.
+- **`config.js` split.** The registry (components.json, kinds, port blocks, sibling checkouts,
+  `--register`) is `src/registry.js`, the rulebook lookup `src/rulebook.js`, the devkit's own path
+  `src/devkit-root.js`; `config.js` maps package.json#kmwc and re-exports what it used to export.
+  `mapKmwcConfig()` takes a `registry` (it said "pure" but read components.json). The kinds are one
+  table (`REGISTRY_KINDS`) instead of ~20 string literals, and one `PORT_BLOCK_SIZE` replaces the
+  copy doctor kept. A unit test walks the kit's import graph: nothing the browser loads may import
+  a Node built-in.
 
 ## [1.0.0-rc15] - 2026-11-27 [PUBLISHED]
 

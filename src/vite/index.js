@@ -18,7 +18,9 @@
  */
 import { readdirSync, existsSync, cpSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { getKmwcConfig, getDevkitPackageJson, generateBuildDefines, getLibraryOutputFileName, DEVKIT_ROOT, NON_PAGE_HTML_FILES } from '../config.js';
+import { getKmwcConfig, getDevkitPackageJson, generateBuildDefines, getLibraryOutputFileName } from '../config.js';
+import { DEVKIT_ROOT } from '../devkit-root.js';
+import { NON_PAGE_HTML_FILES } from '../constants.js';
 import { loadPeerModule } from '../helpers/peer-modules.js';
 import { isAbsoluteUrl, mapToPathWithoutLeadingSlash, mapToPosixPath, mapToUrlWithoutTrailingSlash } from '../helpers/url.js';
 import { PAGE_CONFIG_GLOBAL } from '../examples/constants.js';

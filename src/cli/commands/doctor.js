@@ -16,7 +16,8 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { getKmwcConfig, getPortsForBlock, getRegistry, LEGACY_FILES, MANIFEST_SCHEMA_URL, PACKAGE_LEAK_RULES, PACKAGE_FILES_EXCLUSIONS } from '../../config.js';
+import { getPortBlockRange, getPortsForBlock, getRegistry } from '../../registry.js';
+import { getKmwcConfig, LEGACY_FILES, MANIFEST_SCHEMA_URL, PACKAGE_LEAK_RULES, PACKAGE_FILES_EXCLUSIONS } from '../../config.js';
 import { getSyncPlan, getScriptsPlan, CLAUDE_BLOCK_START } from '../sync-plan.js';
 import { checkIsFragment } from '../../vite/page-composer.js';
 import { getExamplePages } from '../../vite/index.js';
@@ -28,7 +29,6 @@ import {
   getLibraryOutputMismatches,
   getLibraryOutputPaths,
   getLegacyGlobalName,
-  getPortBlockRange,
   getScriptPortMismatches,
   loadStalePortMentions,
   OTHER_PORTS_MARKER,

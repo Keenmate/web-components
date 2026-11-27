@@ -6,9 +6,10 @@
  * next to this repo. Rewrites only the region between the catalogue markers.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { DEVKIT_ROOT, getRegistry, PORT_RANGES } from '../../config.js';
-import { DEVKIT_PACKAGE_NAME } from '../../constants.js';
+import { join } from 'node:path';
+import { DEVKIT_ROOT } from '../../devkit-root.js';
+import { DEVKIT_PACKAGE_NAME, REGISTRY_KINDS } from '../../constants.js';
+import { getRegistry, getRegistryEntryRoot, PORT_RANGES } from '../../registry.js';
 import { getJsonFileOrNull } from '../../helpers/file-system.js';
 import { mapToLfLineEndings, replaceMarkedBlock } from '../../helpers/text.js';
 
@@ -19,7 +20,7 @@ const SHORT_TEXT_LENGTH = 110;
 
 /** What the README says about a registry entry's checkout: its description and whether it is on the devkit (monorepo-aware). */
 function getSiblingPackageSummary(entry) {
-  const repoPath = resolve(DEVKIT_ROOT, entry.path || `../${entry.id}`);
+  const repoPath = getRegistryEntryRoot(entry);
   if (!existsSync(repoPath)) return { isPresent: false };
   const rootPackageJson = getJsonFileOrNull(join(repoPath, 'package.json'));
   const mainPackageJson = getJsonFileOrNull(join(repoPath, 'packages', entry.id, 'package.json')) ?? rootPackageJson;
@@ -37,6 +38,7 @@ const mapToShortText = (text, maxLength = SHORT_TEXT_LENGTH) =>
   text.length > maxLength ? text.slice(0, maxLength - 1).replace(/\s+\S*$/, '') + '…' : text;
 const renderPackageName = (entry) => (entry.npm ? `\`${entry.npm}\`` : '—');
 const renderPort = (entry) => (entry.port ? String(entry.port) : '—');
+const COMPANION_KINDS = [REGISTRY_KINDS.showcase, REGISTRY_KINDS.docs];
 
 export function renderCatalogue(registry = getRegistry()) {
   const entries = registry.components;
@@ -46,9 +48,9 @@ export function renderCatalogue(registry = getRegistry()) {
   lines.push('### Components', '');
   lines.push('| Component | Package | Prefix | Dev port | Links | Devkit | About |');
   lines.push('|---|---|---|---:|---|:---:|---|');
-  for (const entry of getEntriesOfKind('component')) {
+  for (const entry of getEntriesOfKind(REGISTRY_KINDS.component)) {
     const siblingSummary = getSiblingPackageSummary(entry);
-    const companions = entries.filter((companion) => ['showcase', 'docs'].includes(companion.kind) && companion.for === entry.id);
+    const companions = entries.filter((companion) => COMPANION_KINDS.includes(companion.kind) && companion.for === entry.id);
     const links = [
       renderLink('repo', entry.repo),
       renderLink('examples', entry.examples),
@@ -63,7 +65,7 @@ export function renderCatalogue(registry = getRegistry()) {
   lines.push('', '### Shared libraries', '');
   lines.push('| Library | Package | Dev port | About |');
   lines.push('|---|---|---:|---|');
-  for (const entry of getEntriesOfKind('library')) {
+  for (const entry of getEntriesOfKind(REGISTRY_KINDS.library)) {
     const siblingSummary = getSiblingPackageSummary(entry);
     lines.push(`| **${mapToTableCell(entry.id)}** | ${renderPackageName(entry)} | ${renderPort(entry)} | ${mapToTableCell(entry.note || siblingSummary.description)} |`);
   }
@@ -71,7 +73,7 @@ export function renderCatalogue(registry = getRegistry()) {
   lines.push('', '### Showcases, docs & test harnesses', '');
   lines.push('| Repo | Kind | For | Dev port | About |');
   lines.push('|---|---|---|---:|---|');
-  for (const entry of entries.filter((candidate) => ['showcase', 'docs', 'test'].includes(candidate.kind))) {
+  for (const entry of entries.filter((candidate) => [...COMPANION_KINDS, REGISTRY_KINDS.test].includes(candidate.kind))) {
     const about = entry.url ? `${renderLink(entry.url, entry.url)} ${entry.note || ''}` : entry.note || '';
     lines.push(`| ${mapToTableCell(entry.id)} | ${entry.kind} | ${entry.for || '—'} | ${renderPort(entry)} | ${mapToTableCell(about)} |`);
   }

@@ -9,7 +9,10 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { renderSocialCardHtml } from '../src/cli/commands/social-image.js';
 import { renderTemplate } from '../src/helpers/template.js';
-import { mapKmwcConfig, getRegistryKind, getRegistryAccent, getRegistry, getNextPortBlock, getPortRange, getPortsForBlock, getRulebookPath, DEVKIT_ROOT, PORT_BLOCK_SIZE, PACKAGE_FILES_EXCLUSIONS } from '../src/config.js';
+import { mapKmwcConfig, PACKAGE_FILES_EXCLUSIONS } from '../src/config.js';
+import { DEVKIT_ROOT } from '../src/devkit-root.js';
+import { getRegistryKind, getRegistryAccent, getRegistry, getNextPortBlock, getPortRange, getPortsForBlock, getPortBlockRange, PORT_BLOCK_SIZE } from '../src/registry.js';
+import { getRulebookPath } from '../src/rulebook.js';
 import {
   getSyncPlan,
   getTemplateVariables,
@@ -33,7 +36,6 @@ import {
   getLegacyGlobalName,
   getScriptPortMismatches,
   getMentionedPorts,
-  getPortBlockRange,
   loadSiblingPortCollisions,
   loadRegistryPortStrays,
   loadStalePortMentions,
@@ -284,6 +286,24 @@ test('package: every runtime export of a public entry is declared in its hand-wr
     );
     assert.deepEqual(undeclaredNames, [], `${entryName}: exported at runtime but missing from ${target.types}`);
   }
+});
+
+test('kit: nothing the browser loads imports a Node module (the shared helpers stay browser-safe)', () => {
+  const importPattern = /^\s*(?:import|export)\b[^'"]*?from\s+['"]([^'"]+)['"]|^\s*import\s+['"]([^'"]+)['"]/gm;
+  const visitedPaths = new Set();
+  const nodeImports = [];
+  const visit = (filePath) => {
+    if (visitedPaths.has(filePath)) return;
+    visitedPaths.add(filePath);
+    for (const [, fromSpecifier, bareSpecifier] of readFileSync(filePath, 'utf8').matchAll(importPattern)) {
+      const specifier = fromSpecifier ?? bareSpecifier;
+      if (specifier.startsWith('node:')) nodeImports.push(`${filePath.slice(DEVKIT_ROOT.length + 1)} → ${specifier}`);
+      else if (specifier.startsWith('.') && specifier.endsWith('.js')) visit(join(filePath, '..', specifier));
+    }
+  };
+  for (const entryFile of ['auto.js', 'index.js']) visit(join(DEVKIT_ROOT, 'src', 'examples', entryFile));
+  assert.deepEqual(nodeImports, [], 'a kit module (or a helper it imports) pulls in a Node built-in — the examples build fails');
+  assert.ok([...visitedPaths].some((filePath) => filePath.includes(`${join('src', 'helpers')}`)), 'the walk reaches the shared helpers');
 });
 
 test('kit: every generated class is kmwc-prefixed BEM', () => {

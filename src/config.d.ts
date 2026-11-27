@@ -182,7 +182,8 @@ export function getUnscopedName(packageName: string): string;
 export function mapToTitleCase(id: string): string;
 export function mapToPascalCase(id: string): string;
 export function getKmwcConfig(root?: string): KmwcConfig;
-export function mapKmwcConfig(packageJson: Record<string, any>, root?: string): KmwcConfig;
+/** `registry` replaces components.json (the entry's kind and colours). */
+export function mapKmwcConfig(packageJson: Record<string, any>, root?: string, mapConfig?: { registry?: { components: Array<Record<string, any>> } }): KmwcConfig;
 export function generateBuildDefines(config: KmwcConfig): Record<string, string>;
 /** The dist/ file name of one library format: `es` → `<fileName>.js`, else `<fileName>.<format>.js`. */
 export function getLibraryOutputFileName(library: Pick<KmwcConfig['library'], 'fileName'>, format: string): string;

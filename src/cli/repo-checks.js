@@ -7,13 +7,14 @@
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
-import { DEVKIT_ROOT } from '../config.js';
+import { DEVKIT_ROOT } from '../devkit-root.js';
+import { getPortBlockRange, getRegistryEntryRoot, isPortInRange } from '../registry.js';
 import { mapToDecodedHtml } from '../helpers/html.js';
 import { getRuleSelectors } from '../helpers/css.js';
 import { VITE_CONFIG_FILES, PLAYWRIGHT_CONFIG_FILES } from '../constants.js';
 
 export const VALIDATION_NOTES_FILE = 'VALIDATION-NOTES.md';
-const PORT_BLOCK_SIZE = 100;
+
 const PLAUSIBLE_SNIPPET_FILE = 'plausible-snippet.html';
 const DOC_FILES = ['README.md', 'CLAUDE.md'];
 const DOCS_DIR = 'docs';
@@ -91,12 +92,6 @@ export function getLegacyGlobalName(viteConfigText) {
 
 // ── ports ────────────────────────────────────────────────────────────────────
 
-/** [first, last] port of a registry block (blocks are numbered by 100). */
-export function getPortBlockRange(portBlock) {
-  return [portBlock, portBlock + PORT_BLOCK_SIZE - 1];
-}
-
-const checkIsInRange = (port, [firstPort, lastPort]) => port >= firstPort && port <= lastPort;
 
 /** Scripts that pin a `--port` different from kmwc.ports → [{ scriptName, port, expectedPort }]. Pure. */
 export function getScriptPortMismatches(scripts = {}, ports) {
@@ -125,7 +120,7 @@ export function loadStalePortMentions(root, portBlock) {
   const docFiles = [...DOC_FILES, ...(existsSync(docsDir) ? readdirSync(docsDir).filter((name) => name.endsWith('.md')).map((name) => `${DOCS_DIR}/${name}`) : [])];
   return docFiles.flatMap((file) => {
     const text = readText(join(root, file));
-    return text && !text.includes(OTHER_PORTS_MARKER) ? getMentionedPorts(text).filter((port) => !checkIsInRange(port, blockRange)).map((port) => ({ file, port })) : [];
+    return text && !text.includes(OTHER_PORTS_MARKER) ? getMentionedPorts(text).filter((port) => !isPortInRange(port, blockRange)).map((port) => ({ file, port })) : [];
   });
 }
 
@@ -154,7 +149,7 @@ export function loadRepoPorts(repoRoot) {
  */
 function getSiblingRoot(root, registryEntry) {
   if (!registryEntry.path?.startsWith('../')) return null;
-  const siblingRoot = resolve(root, registryEntry.path);
+  const siblingRoot = getRegistryEntryRoot(registryEntry, root);
   return siblingRoot === resolve(root) ? null : siblingRoot;
 }
 
@@ -169,7 +164,7 @@ export function loadSiblingPortCollisions(config, registry) {
       const siblingRoot = getSiblingRoot(config.root, entry);
       if (!siblingRoot || !existsSync(join(siblingRoot, 'package.json'))) return [];
       return loadRepoPorts(siblingRoot)
-        .filter(({ port }) => checkIsInRange(port, blockRange))
+        .filter(({ port }) => isPortInRange(port, blockRange))
         .map(({ port, file }) => ({ id: entry.id, port, file }));
     });
 }
@@ -184,15 +179,15 @@ export function loadSiblingPortCollisions(config, registry) {
 export function loadRegistryPortStrays(registry, registryRoot = DEVKIT_ROOT) {
   const blockOwners = registry.components
     .filter((entry) => typeof entry.port === 'number')
-    .map((entry) => ({ ...entry, root: resolve(registryRoot, entry.path || `../${entry.id}`) }));
-  const getOwnerId = (port) => blockOwners.find((owner) => checkIsInRange(port, getPortBlockRange(owner.port)))?.id || null;
+    .map((entry) => ({ ...entry, root: getRegistryEntryRoot(entry, registryRoot) }));
+  const getOwnerId = (port) => blockOwners.find((owner) => isPortInRange(port, getPortBlockRange(owner.port)))?.id || null;
   return blockOwners.flatMap((entry) => {
     if (!existsSync(join(entry.root, 'package.json'))) return [];
     const ownBlockRanges = blockOwners
       .filter((owner) => owner.root === entry.root || owner.root.startsWith(entry.root + sep))
       .map((owner) => getPortBlockRange(owner.port));
     return loadRepoPorts(entry.root)
-      .filter(({ port }) => !ownBlockRanges.some((blockRange) => checkIsInRange(port, blockRange)))
+      .filter(({ port }) => !ownBlockRanges.some((blockRange) => isPortInRange(port, blockRange)))
       .map(({ port, file }) => ({ id: entry.id, port, file, ownerId: getOwnerId(port) }));
   });
 }
@@ -200,7 +195,7 @@ export function loadRegistryPortStrays(registry, registryRoot = DEVKIT_ROOT) {
 /** This repo's own configs naming a port outside its block (a hand-written vite.config before migration). */
 export function loadOwnPortsOutsideBlock(config, portBlock) {
   const blockRange = getPortBlockRange(portBlock);
-  return loadRepoPorts(config.root).filter(({ port, file }) => !checkIsInRange(port, blockRange) && !file.startsWith('package.json#kmwc'));
+  return loadRepoPorts(config.root).filter(({ port, file }) => !isPortInRange(port, blockRange) && !file.startsWith('package.json#kmwc'));
 }
 
 // ── analytics ────────────────────────────────────────────────────────────────

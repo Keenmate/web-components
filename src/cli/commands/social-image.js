@@ -13,7 +13,9 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { DEVKIT_ROOT, SOCIAL_IMAGE_FILE, getKmwcConfig } from '../../config.js';
+import { getKmwcConfig } from '../../config.js';
+import { DEVKIT_ROOT } from '../../devkit-root.js';
+import { REGISTRY_KINDS, SOCIAL_IMAGE_FILE } from '../../constants.js';
 import { renderTemplate } from '../../helpers/template.js';
 import { mapToEscapedHtml } from '../../helpers/html.js';
 import { getPlaywright } from '../../helpers/peer-modules.js';
@@ -32,7 +34,7 @@ export function renderSocialCardHtml(config, { logoSvg = readFileSync(LOGO_PATH,
     ACCENT_COLOR: config.theme.accentColor || FALLBACK_ACCENT[0],
     ACCENT_END_COLOR: config.theme.accentEndColor || config.theme.accentColor || FALLBACK_ACCENT[1],
     // An element's tag; a library / showcase has none, so it names its npm package.
-    TAG: mapToEscapedHtml(config.kind === 'component' ? `<${config.tag}>` : config.packageName),
+    TAG: mapToEscapedHtml(config.kind === REGISTRY_KINDS.component ? `<${config.tag}>` : config.packageName),
     TITLE: mapToEscapedHtml(config.title),
     TAGLINE: mapToEscapedHtml(config.tagline),
     HOST: mapToEscapedHtml(mapToHostText(config.examples.canonicalOrigin)),

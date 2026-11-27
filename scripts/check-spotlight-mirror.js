@@ -13,7 +13,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
-import { DEVKIT_ROOT } from '../src/config.js';
+import { DEVKIT_ROOT } from '../src/devkit-root.js';
 
 const MIRROR_FILE_PATH = resolve(DEVKIT_ROOT, 'scripts', 'spotlight-mirror.json');
 const shouldShowDiff = process.argv.includes('--diff');

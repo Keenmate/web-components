@@ -6,7 +6,7 @@
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { DEVKIT_ROOT } from '../config.js';
+import { DEVKIT_ROOT } from '../devkit-root.js';
 import { PLAYWRIGHT_CONFIG_FILES } from '../constants.js';
 import { renderTemplate } from '../helpers/template.js';
 import { getFileTextOrNull, getFirstExistingFile } from '../helpers/file-system.js';

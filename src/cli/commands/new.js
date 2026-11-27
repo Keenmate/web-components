@@ -31,20 +31,13 @@
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import {
-  DEFAULT_RULEBOOK_PATH,
-  DEVKIT_ROOT,
-  getDevkitPackageJson,
-  getNextPortBlock,
-  getPortsForBlock,
-  getRegistry,
-  PORT_BLOCK_SIZE,
-  PACKAGE_FILES_EXCLUSIONS,
-  getUnscopedName,
-} from '../../config.js';
-import { DEVKIT_PACKAGE_NAME, KEENMATE_GITHUB_URL } from '../../constants.js';
+import { getDevkitPackageJson, getUnscopedName, PACKAGE_FILES_EXCLUSIONS } from '../../config.js';
+import { DEVKIT_ROOT } from '../../devkit-root.js';
+import { DEVKIT_PACKAGE_NAME, KEENMATE_GITHUB_URL, REGISTRY_KINDS } from '../../constants.js';
+import { addRegistryEntry, getNextPortBlock, getPortsForBlock, getRegistry, getRegistryEntry, PORT_BLOCK_SIZE } from '../../registry.js';
+import { DEFAULT_RULEBOOK_PATH } from '../../rulebook.js';
 import { renderTemplate } from '../../helpers/template.js';
-import { getFilesRecursive, getJsonFile, getJsonFileOrNull, writeJsonFile } from '../../helpers/file-system.js';
+import { getFileTextOrNull, getFilesRecursive, getJsonFileOrNull, writeJsonFile } from '../../helpers/file-system.js';
 import { getNpmViewField } from '../../helpers/npm.js';
 import { mapToPascalCase } from '../../helpers/text.js';
 import { mapToPosixPath } from '../../helpers/url.js';
@@ -66,9 +59,9 @@ const INITIAL_VERSION = '0.1.0';
 
 /** Prefixes reserved in the rulebook (base-variables.md "Existing prefixes" table) — empty when not checked out. */
 export function getRulebookPrefixes(rulebookPath = DEFAULT_RULEBOOK_PATH) {
-  const baseVariablesPath = join(rulebookPath, 'base-variables.md');
-  if (!existsSync(baseVariablesPath)) return [];
-  const tableRows = readFileSync(baseVariablesPath, 'utf8').matchAll(/^\|\s*`@keenmate\/[^`]+`\s*\|\s*`([a-z]+)`\s*\|/gm);
+  const baseVariablesText = getFileTextOrNull(join(rulebookPath, 'base-variables.md'));
+  if (!baseVariablesText) return [];
+  const tableRows = baseVariablesText.matchAll(/^\|\s*`@keenmate\/[^`]+`\s*\|\s*`([a-z]+)`\s*\|/gm);
   return [...new Set([...tableRows].map((match) => match[1]))];
 }
 
@@ -214,7 +207,7 @@ export async function run(args) {
   // ── intake ───────────────────────────────────────────────────────────────
   const registry = getRegistry();
   const isAdopting = !!args.adopt;
-  const adoptedEntry = registry.components.find((entry) => entry.id === componentId);
+  const adoptedEntry = getRegistryEntry(componentId, registry);
   if (isAdopting && !adoptedEntry) throw new Error(`--adopt: "${componentId}" is not in components.json — register it, or drop --adopt for a new component`);
   if (!isAdopting && adoptedEntry) throw new Error(`"${componentId}" is already in components.json (migrating it? add --adopt)`);
   if (isAdopting && args.register) throw new Error('--adopt never edits the registry — drop --register');
@@ -295,7 +288,7 @@ export async function run(args) {
   // ── registry ─────────────────────────────────────────────────────────────
   const registryEntry = {
     id: componentId,
-    kind: 'component',
+    kind: REGISTRY_KINDS.component,
     prefix,
     path: mapToPosixPath(relative(DEVKIT_ROOT, targetPath)),
     npm: packageName,
@@ -306,11 +299,7 @@ export async function run(args) {
     if (!adoptedEntry.prefix) console.log(`
 The registry entry has no prefix — add "prefix": "${prefix}" to its components.json entry.`);
   } else if (args.register) {
-    const registryPath = join(DEVKIT_ROOT, 'components.json');
-    const registryJson = getJsonFile(registryPath);
-    const lastComponentIndex = registryJson.components.map((entry) => entry.kind).lastIndexOf('component');
-    registryJson.components.splice(lastComponentIndex + 1, 0, registryEntry);
-    writeJsonFile(registryPath, registryJson);
+    addRegistryEntry(registryEntry);
     console.log('✓ registered in components.json — run `npm run readme` in the devkit to refresh the catalogue');
   } else {
     console.log(`\nAdd it to the devkit registry (components.json), or re-run with --register:\n${JSON.stringify(registryEntry, null, 2)}`);

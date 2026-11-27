@@ -8,10 +8,10 @@
  * flags, vite / playwright configs and Makefiles (the same scan as doctor).
  * Exit 1 on any port outside its block.
  */
-import { getPortBlockRange, loadRegistryPortStrays } from '../repo-checks.js';
-import { getRegistry } from '../../config.js';
+import { loadRegistryPortStrays } from '../repo-checks.js';
+import { getPortBlockRange, getRegistry } from '../../registry.js';
 
-const renderBlock = (portBlock) => getPortBlockRange(portBlock).join('–');
+const renderBlockRange = (portBlock) => getPortBlockRange(portBlock).join('–');
 
 export async function run() {
   const registry = getRegistry();
@@ -22,8 +22,8 @@ export async function run() {
   }
   const blockById = Object.fromEntries(registry.components.map((entry) => [entry.id, entry.port]));
   for (const { id, port, file, ownerId } of strays) {
-    const collision = ownerId ? ` — inside ${ownerId}'s block ${renderBlock(blockById[ownerId])}` : '';
-    console.log(`✗ ${id}: ${file} uses port ${port}, outside its block ${renderBlock(blockById[id])}${collision}`);
+    const collision = ownerId ? ` — inside ${ownerId}'s block ${renderBlockRange(blockById[ownerId])}` : '';
+    console.log(`✗ ${id}: ${file} uses port ${port}, outside its block ${renderBlockRange(blockById[id])}${collision}`);
   }
   console.log(`\n${strays.length} port(s) outside their block — take them from kmwc.ports (the devkit presets do); a repo not on the devkit yet needs its configs moved to its components.json block`);
   return 1;
