@@ -4,7 +4,7 @@
  * examples.socialImage (og:image / twitter:image) and the examples build copies
  * it next to the pages — commit the file.
  *
- * The card: the component's title, tag and tagline (three lines at most) on its
+ * The card: the component's title, tag (a library: its package name) and tagline (three lines at most) on its
  * registry colours (components.json `accent`, or kmwc.theme), the site address
  * and the official Keenmate logo for dark backgrounds on a translucent dark
  * plate. Run it again after the title, tagline or colours change. Uses the
@@ -31,7 +31,8 @@ export function renderSocialCardHtml(config, { logoSvg = readFileSync(LOGO_PATH,
   return renderTemplate(readFileSync(CARD_TEMPLATE_PATH, 'utf8'), {
     ACCENT_COLOR: config.theme.accentColor || FALLBACK_ACCENT[0],
     ACCENT_END_COLOR: config.theme.accentEndColor || config.theme.accentColor || FALLBACK_ACCENT[1],
-    TAG: mapToEscapedHtml(`<${config.tag}>`),
+    // An element's tag; a library / showcase has none, so it names its npm package.
+    TAG: mapToEscapedHtml(config.kind === 'component' ? `<${config.tag}>` : config.packageName),
     TITLE: mapToEscapedHtml(config.title),
     TAGLINE: mapToEscapedHtml(config.tagline),
     HOST: mapToEscapedHtml(config.examples.canonicalOrigin.replace(/^https?:\/\//, '').replace(/\/$/, '')),

@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { renderSocialCardHtml } from '../src/cli/commands/social-image.js';
 import { mapKmwcConfig, getRegistryKind, getRegistryAccent, getRegistry, getNextPortBlock, getPortRange, getPortsForBlock, getRulebookPath, DEVKIT_ROOT, PORT_BLOCK_SIZE, PACKAGE_FILES_EXCLUSIONS } from '../src/config.js';
 import {
   getSyncPlan,
@@ -1152,4 +1153,14 @@ test('check-pages: page rules and the element each one styles (for the shadow-ro
   } finally {
     rmSync(workspaceRoot, { recursive: true, force: true });
   }
+});
+
+test('social card: a component shows its <tag>, a library its package name (it has no element)', () => {
+  const renderCard = (packageJson) => renderSocialCardHtml(mapKmwcConfig(packageJson, '/x'), { logoSvg: '<svg></svg>' });
+  const componentCard = renderCard({ name: '@keenmate/web-multiselect', kmwc: { title: 'Web MultiSelect', tag: 'web-multiselect' } });
+  assert.match(componentCard, /&lt;web-multiselect&gt;/);
+  assert.match(componentCard, /linear-gradient\([^)]*#667eea/, 'the registry accent paints the card');
+  const libraryCard = renderCard({ name: '@keenmate/web-components-core', kmwc: { title: 'Web Components Core' } });
+  assert.match(libraryCard, />@keenmate\/web-components-core</);
+  assert.doesNotMatch(libraryCard, /&lt;web-components-core&gt;/);
 });

@@ -7,6 +7,9 @@
 - **The registry still gave web-editor the CSS prefix `km`.** The editor renamed its prefix to `we`
   (its `refactor(css)!` commit), so its doctor failed with `[registry] kmwc.prefix "we" ≠ registry
   prefix "km"`. `components.json` and the README catalogue now say `we`.
+- **`kmwc social-image` drew a library as an element.** The card's tag line is `<tag>`, and a
+  library has no tag, so web-components-core's card read `<web-components-core>`. A component
+  still shows its `<tag>`; a library, showcase or docs repo shows its npm package name.
 
 ## [1.0.0-rc15] - 2026-11-27 [PUBLISHED]
 
