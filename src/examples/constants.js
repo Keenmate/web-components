@@ -152,6 +152,7 @@ export const CSS_VARIABLE_ATTRIBUTES = {
   variable: 'data-kmwc-css-variable',
   unit: 'data-kmwc-css-unit',
   target: 'data-kmwc-css-target',
+  startIsDefault: 'data-kmwc-css-start-is-default',
   readout: 'data-kmwc-css-variables-readout',
   reset: 'data-kmwc-css-variables-reset',
   fontLink: 'data-kmwc-font-link',

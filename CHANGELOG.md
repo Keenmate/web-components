@@ -8,7 +8,8 @@
   component repos wired inputs to CSS variables by hand (`style.setProperty` plus an output label,
   17 pages), and web-multiselect and web-daterangepicker each carried the same ~150-line theming
   playground (apply, list as `:root { … }`, reset, Google Fonts loader). An input with
-  `data-kmwc-css-variable` (`-unit`, `-target`; a radio group: the checked radio) now sets its variable — start value on load,
+  `data-kmwc-css-variable` (`-unit`, `-target`; a radio group: the checked radio; `-start-is-default` for a
+  colour input that only shows the default) now sets its variable — start value on load,
   persisted value on reload — with `<output for>`, `data-kmwc-css-variables-readout`,
   `data-kmwc-css-variables-reset` and `data-kmwc-font-link` (which dispatches
   `kmwc-font-link-load` for a shadow root that imports the font). A

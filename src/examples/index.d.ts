@@ -160,7 +160,7 @@ export const LOG_LINE_VARIANT_CLASSES: Record<'info' | 'success' | 'warning' | '
 export const RESIZE_FRAME_CLASSES: { frame: string; readout: string; readoutNarrow: string };
 export const WIDTH_READOUT_ATTRIBUTE: string;
 export const NARROW_BELOW_ATTRIBUTE: string;
-export const CSS_VARIABLE_ATTRIBUTES: { variable: string; unit: string; target: string; readout: string; reset: string; fontLink: string; fontLinkLoad: string };
+export const CSS_VARIABLE_ATTRIBUTES: { variable: string; unit: string; target: string; startIsDefault: string; readout: string; reset: string; fontLink: string; fontLinkLoad: string };
 export const FONT_LINK_ELEMENT_ID: string;
 /** `document` event after a font link loads: `detail: { url: string; fontFamily: string }`. */
 export const FONT_LINK_LOAD_EVENT: 'kmwc-font-link-load';

@@ -10,7 +10,8 @@
  * An input sets its variable on the page (`:root`), or on the elements its
  * `data-kmwc-css-target` selector matches, on every `input` / `change` — also the
  * ones attachControlsPersistence replays on reload. An empty value removes the
- * variable (the component's default shows). `<output for>` shows the value; a
+ * variable (the component's default shows); `data-kmwc-css-start-is-default` keeps the start
+ * value unapplied until the reader changes it (a colour input showing the default). `<output for>` shows the value; a
  * readout lists every variable the controls set, as CSS; a reset button puts each
  * control back to the value its markup started with and unloads a loaded font.
  *
@@ -28,6 +29,9 @@ const GOOGLE_FONTS_FAMILY_PATTERN = /family=([^:&]+)/;
 const FALLBACK_FONT_FAMILY = 'sans-serif';
 
 const attachedElements = new WeakSet();
+/** `data-kmwc-css-start-is-default` controls the reader has changed since the start (or the last reset). */
+const changedControls = new WeakSet();
+let isResetting = false;
 
 /** The elements a control styles: its target selector's matches, else <html>. */
 function getTargetElements(control) {
@@ -35,14 +39,21 @@ function getTargetElements(control) {
   return targetSelector ? [...document.querySelectorAll(targetSelector)] : [document.documentElement];
 }
 
+/** The control's value with its unit, '' when empty. */
+function getDisplayedValue(control) {
+  const value = control.type === 'checkbox' ? (control.checked ? control.value : '') : control.value.trim();
+  return value === '' ? '' : `${value}${control.getAttribute(CSS_VARIABLE_ATTRIBUTES.unit) ?? ''}`;
+}
+
 /**
- * The value a control applies: its value with the unit, '' when empty (the variable is removed).
- * null for an unchecked radio — its group's checked radio decides.
+ * The value a control applies: its value with the unit, '' when the variable is removed (an empty
+ * value, or a start-is-default control not changed yet). null for an unchecked radio — its group's
+ * checked radio decides.
  */
 function getAppliedValue(control) {
   if (control.type === 'radio' && !control.checked) return null;
-  const value = control.type === 'checkbox' ? (control.checked ? control.value : '') : control.value.trim();
-  return value === '' ? '' : `${value}${control.getAttribute(CSS_VARIABLE_ATTRIBUTES.unit) ?? ''}`;
+  if (control.hasAttribute(CSS_VARIABLE_ATTRIBUTES.startIsDefault) && !changedControls.has(control)) return '';
+  return getDisplayedValue(control);
 }
 
 /** Every control bound to a variable, in document order. */
@@ -79,13 +90,15 @@ function applyControl(control) {
   }
   if (control.id) {
     for (const output of document.querySelectorAll('output')) {
-      if (output.htmlFor.contains(control.id)) output.textContent = value || '—';
+      if (output.htmlFor.contains(control.id)) output.textContent = getDisplayedValue(control) || '—';
     }
   }
 }
 
 function handleVariableInput(event) {
-  applyControl(event.currentTarget);
+  const control = event.currentTarget;
+  if (!isResetting) changedControls.add(control);
+  applyControl(control);
   renderReadouts();
 }
 
@@ -95,11 +108,18 @@ function handleResetClick() {
   for (const control of controls) {
     if (control.type === 'checkbox' || control.type === 'radio') control.checked = control.defaultChecked;
     else control.value = control.defaultValue;
+    changedControls.delete(control);
   }
-  for (const control of controls) {
-    if (control.type === 'radio' && !control.checked) continue;
-    control.dispatchEvent(new Event('input', { bubbles: true }));
-    control.dispatchEvent(new Event('change', { bubbles: true }));
+  // Replayed for the page's listeners and controls persistence; a start-is-default control stays unset.
+  isResetting = true;
+  try {
+    for (const control of controls) {
+      if (control.type === 'radio' && !control.checked) continue;
+      control.dispatchEvent(new Event('input', { bubbles: true }));
+      control.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  } finally {
+    isResetting = false;
   }
   // A loaded font goes too: its inputs empty, its <link> removed, an empty URL announced.
   const fontLinkInputs = [...document.querySelectorAll(`[${CSS_VARIABLE_ATTRIBUTES.fontLink}]`)];

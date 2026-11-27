@@ -128,7 +128,9 @@ request), so pages load no highlighter; its colours are kit tokens
 - **CSS-variable controls:** an input with `data-kmwc-css-variable="--ms-gap"` sets that
   variable on every `input` / `change` — on `:root`, or on what `data-kmwc-css-target`
   selects — with `data-kmwc-css-unit` appended; an empty value removes it (the component's
-  default shows); in a radio group the checked radio decides. The markup's start value applies on load, a persisted value
+  default shows); in a radio group the checked radio decides. The markup's start value applies on load — unless the
+  control carries `data-kmwc-css-start-is-default` (a colour input, which can't be empty, showing the
+  component's default): then the variable stays unset until the reader changes it, and Reset unsets it again. A persisted value
   (`attachControlsPersistence`) on reload. `<output for="<input id>">` shows the value,
   `<pre data-kmwc-css-variables-readout>` lists everything the controls set as CSS, and a
   `data-kmwc-css-variables-reset` button puts each control back to its start value (and unloads a loaded font). For a

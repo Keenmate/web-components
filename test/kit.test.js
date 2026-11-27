@@ -181,7 +181,7 @@ test('kit: a value readout shows JSON, spells out undefined and survives a cycle
 });
 
 test('kit: the CSS-variables readout lists what the controls set, one block per target, units included', () => {
-  const createControl = (attributes, value) => ({ type: 'text', value, checked: false, getAttribute: (name) => attributes[name] ?? null });
+  const createControl = (attributes, value) => ({ type: 'text', value, checked: false, getAttribute: (name) => attributes[name] ?? null, hasAttribute: (name) => name in attributes });
   const controls = [
     createControl({ 'data-kmwc-css-variable': '--a', 'data-kmwc-css-unit': 'px' }, '12'),
     createControl({ 'data-kmwc-css-variable': '--b' }, ''),

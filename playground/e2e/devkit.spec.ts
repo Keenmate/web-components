@@ -864,6 +864,24 @@ test.describe('examples kit', () => {
     await expect(page.locator('#cv-readout')).not.toContainText('--cv-motion');
   });
 
+  test('CSS-variable controls: a start-is-default control stays unset until changed, and Reset unsets it again', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'dev', 'fixtures are not part of the built site');
+    await page.goto('/test/css-variables.html');
+    await page.waitForFunction(() => (window as any).isFixtureReady);
+    const getAccent = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--cv-accent'));
+    // A colour input can't be empty: its start value only shows the default, so the theme keeps working.
+    expect(await getAccent()).toBe('');
+    await expect(page.locator('#cv-accent-value')).toHaveText('#3b82f6');
+    await expect(page.locator('#cv-readout')).not.toContainText('--cv-accent');
+    await page.locator('#cv-accent').fill('#ff0000');
+    expect(await getAccent()).toBe('#ff0000');
+    await expect(page.locator('#cv-readout')).toContainText('--cv-accent: #ff0000;');
+    await page.locator('#cv-reset').click();
+    expect(await getAccent()).toBe('');
+    await expect(page.locator('#cv-accent')).toHaveValue('#3b82f6');
+    await expect(page.locator('#cv-readout')).not.toContainText('--cv-accent');
+  });
+
   test('a value readout shows the property as JSON at first and after each event', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'dev', 'fixtures are not part of the built site');
     await page.goto('/test/css-variables.html');
