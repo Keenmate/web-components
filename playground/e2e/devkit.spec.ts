@@ -840,6 +840,21 @@ test.describe('examples kit', () => {
     expect(await page.evaluate(() => (window as any).fontLinkLoads)).toEqual([{ url: 'https://fonts.example.test/css2?family=Fira+Sans:wght@400', fontFamily: "'Fira Sans', sans-serif" }]);
   });
 
+  test('CSS-variable controls: a radio group sets the checked radio\'s value; an empty one removes it', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'dev', 'fixtures are not part of the built site');
+    await page.goto('/test/css-variables.html');
+    await page.waitForFunction(() => (window as any).isFixtureReady);
+    const getMotion = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--cv-motion'));
+    // The checked radio is the empty "default": the unchecked ones (applied after it) don't override it.
+    expect(await getMotion()).toBe('');
+    await page.locator('#cv-motion-smooth').check();
+    expect(await getMotion()).toBe('smooth');
+    await expect(page.locator('#cv-readout')).toContainText('--cv-motion: smooth;');
+    await page.locator('#cv-motion-default').check();
+    expect(await getMotion()).toBe('');
+    await expect(page.locator('#cv-readout')).not.toContainText('--cv-motion');
+  });
+
   test('a value readout shows the property as JSON at first and after each event', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'dev', 'fixtures are not part of the built site');
     await page.goto('/test/css-variables.html');

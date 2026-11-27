@@ -35,8 +35,12 @@ function getTargetElements(control) {
   return targetSelector ? [...document.querySelectorAll(targetSelector)] : [document.documentElement];
 }
 
-/** The value a control applies: its value with the unit, '' when empty. */
+/**
+ * The value a control applies: its value with the unit, '' when empty (the variable is removed).
+ * null for an unchecked radio — its group's checked radio decides.
+ */
 function getAppliedValue(control) {
+  if (control.type === 'radio' && !control.checked) return null;
   const value = control.type === 'checkbox' ? (control.checked ? control.value : '') : control.value.trim();
   return value === '' ? '' : `${value}${control.getAttribute(CSS_VARIABLE_ATTRIBUTES.unit) ?? ''}`;
 }
@@ -49,7 +53,7 @@ export function renderCssVariablesText(controls = getVariableControls()) {
   const declarationsByTarget = new Map();
   for (const control of controls) {
     const value = getAppliedValue(control);
-    if (!value) continue;
+    if (!value) continue; // empty, or an unchecked radio
     const targetLabel = control.getAttribute(CSS_VARIABLE_ATTRIBUTES.target) || ROOT_TARGET_LABEL;
     const declarations = declarationsByTarget.get(targetLabel) ?? [];
     declarations.push(`  ${control.getAttribute(CSS_VARIABLE_ATTRIBUTES.variable)}: ${value};`);
@@ -68,6 +72,7 @@ function renderReadouts() {
 function applyControl(control) {
   const variableName = control.getAttribute(CSS_VARIABLE_ATTRIBUTES.variable);
   const value = getAppliedValue(control);
+  if (value === null) return;
   for (const target of getTargetElements(control)) {
     if (value) target.style.setProperty(variableName, value);
     else target.style.removeProperty(variableName);
@@ -86,9 +91,13 @@ function handleVariableInput(event) {
 
 /** Each control back to the value its markup started with, replayed through the page's own listeners. */
 function handleResetClick() {
-  for (const control of getVariableControls()) {
-    if (control.type === 'checkbox') control.checked = control.defaultChecked;
+  const controls = getVariableControls();
+  for (const control of controls) {
+    if (control.type === 'checkbox' || control.type === 'radio') control.checked = control.defaultChecked;
     else control.value = control.defaultValue;
+  }
+  for (const control of controls) {
+    if (control.type === 'radio' && !control.checked) continue;
     control.dispatchEvent(new Event('input', { bubbles: true }));
     control.dispatchEvent(new Event('change', { bubbles: true }));
   }

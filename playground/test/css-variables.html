@@ -14,6 +14,9 @@
         <input id="cv-gap" type="range" min="0" max="40" value="8" data-kmwc-css-variable="--cv-gap" data-kmwc-css-unit="px">
         <output for="cv-gap" id="cv-gap-value"></output>
     </div>
+    <label><input type="radio" name="cv-motion" id="cv-motion-default" value="" checked data-kmwc-css-variable="--cv-motion"> default</label>
+    <label><input type="radio" name="cv-motion" id="cv-motion-instant" value="auto" data-kmwc-css-variable="--cv-motion"> instant</label>
+    <label><input type="radio" name="cv-motion" id="cv-motion-smooth" value="smooth" data-kmwc-css-variable="--cv-motion"> smooth</label>
     <pre id="cv-readout" data-kmwc-css-variables-readout></pre>
     <input id="cv-source" value="first">
     <pre id="cv-value" data-kmwc-value-readout="cv-source" data-kmwc-event="input"></pre>
