@@ -36,7 +36,10 @@ locally — every local fork is how they drifted apart.
   `<kbd>`, `<mark>`, field widths (`.w-xs` … `.w-lg`) and `.push-end` are kit
   too — no inline styles for them. A container-responsive demo sits in a
   `.resize-frame` with a `.width-readout` (`data-kmwc-width-readout="<id>"`,
-  `data-kmwc-narrow-below`) — no page `ResizeObserver` or frame CSS. Page colours come from the kit's `--kmwc-*`
+  `data-kmwc-narrow-below`) — no page `ResizeObserver` or frame CSS. An input that drives
+  a CSS variable carries `data-kmwc-css-variable` (+ `-unit`, `-target`; `<output for>`,
+  `data-kmwc-css-variables-readout`, `-reset`) and a `<pre>` that shows a component's value
+  carries `data-kmwc-value-readout="<id>"` — no `setProperty` / `JSON.stringify` wiring. Page colours come from the kit's `--kmwc-*`
   tokens or `light-dark()` — a literal doesn't follow dark mode (doctor warns);
   a demo that shows fixed colours on purpose goes in `<style data-kmwc-fixed-colors>`
   (one rule: a `/* kmwc-fixed-colors: why */` comment before it; an element's own

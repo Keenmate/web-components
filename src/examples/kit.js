@@ -8,6 +8,8 @@ import { attachDemoCopyButtons } from './demo-code.js';
 import { mountPageFooter } from './page-footer.js';
 import { attachStackedTables } from './table-stack.js';
 import { attachWidthReadouts } from './resize-frame.js';
+import { attachCssVariableControls } from './css-variables.js';
+import { attachValueReadouts } from './value-readout.js';
 import { INDEX_PAGE_CLASSES } from './constants.js';
 
 /**
@@ -30,6 +32,8 @@ export function mountExamplesKit() {
   attachDemoCopyButtons();
   attachStackedTables();
   attachWidthReadouts();
+  attachCssVariableControls();
+  attachValueReadouts();
   mountThemeSwitch();
   mountPageFooter();
 }

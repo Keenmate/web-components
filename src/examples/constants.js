@@ -144,6 +144,31 @@ export const WIDTH_READOUT_ATTRIBUTE = 'data-kmwc-width-readout';
 /** On a readout: below this many px the readout turns `--narrow` (the component's own threshold). */
 export const NARROW_BELOW_ATTRIBUTE = 'data-kmwc-narrow-below';
 
+/**
+ * CSS-variable controls (css-variables.js): an input carrying the variable name sets it on
+ * the page (or on the elements `data-kmwc-css-target` selects), `<output for>` shows it.
+ */
+export const CSS_VARIABLE_ATTRIBUTES = {
+  variable: 'data-kmwc-css-variable',
+  unit: 'data-kmwc-css-unit',
+  target: 'data-kmwc-css-target',
+  readout: 'data-kmwc-css-variables-readout',
+  reset: 'data-kmwc-css-variables-reset',
+  fontLink: 'data-kmwc-font-link',
+  fontLinkLoad: 'data-kmwc-font-link-load',
+};
+/** The `<link>` the font-link control adds to <head>. */
+export const FONT_LINK_ELEMENT_ID = 'kmwc-font-link';
+/** Dispatched on `document` after a font link loads — `detail: { url, fontFamily }` (a page passes the URL into a shadow root). */
+export const FONT_LINK_LOAD_EVENT = 'kmwc-font-link-load';
+
+/** Value readouts (value-readout.js): a `<pre>` showing an element's property, kept current on its events. */
+export const VALUE_READOUT_ATTRIBUTES = {
+  source: 'data-kmwc-value-readout',
+  property: 'data-kmwc-property',
+  events: 'data-kmwc-event',
+};
+
 /** <kmwc-demo> output (rendered at build time by page-composer.js) + the kit's copy button. */
 export const DEMO_CLASSES = {
   root: 'kmwc-demo',

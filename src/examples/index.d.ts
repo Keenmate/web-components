@@ -110,6 +110,14 @@ export function attachDemoCopyButtons(root?: ParentNode): void;
 export function attachStackedTables(root?: ParentNode): void;
 /** Keep every `[data-kmwc-width-readout]` showing the live width of what it measures (the element it names, else its `.resize-frame`); `--narrow` below `data-kmwc-narrow-below`. */
 export function attachWidthReadouts(root?: ParentNode): void;
+/** Wire `[data-kmwc-css-variable]` controls (set the variable on `:root` or `data-kmwc-css-target`, show it in `<output for>`), `[data-kmwc-css-variables-readout]`, `[data-kmwc-css-variables-reset]` and `[data-kmwc-font-link]`. Idempotent. */
+export function attachCssVariableControls(root?: ParentNode): void;
+/** The variables the controls set right now, as CSS (`:root { --x: 1; }`, one block per target). */
+export function renderCssVariablesText(controls?: Element[]): string;
+/** Keep every `[data-kmwc-value-readout="<id>"]` showing that element's `data-kmwc-property` (default `value`) as JSON after each `data-kmwc-event` (default `change`). Idempotent. */
+export function attachValueReadouts(root?: ParentNode): void;
+/** A value as a readout shows it: pretty-printed JSON, `undefined` spelled out, else its text. */
+export function renderValueText(value: unknown): string;
 export function getVersionLabel(pageConfig?: KmwcPageConfig): string;
 
 /** Append the footer (Keenmate | GitHub | devkit version) to an example page; none on the index. */
@@ -152,6 +160,11 @@ export const LOG_LINE_VARIANT_CLASSES: Record<'info' | 'success' | 'warning' | '
 export const RESIZE_FRAME_CLASSES: { frame: string; readout: string; readoutNarrow: string };
 export const WIDTH_READOUT_ATTRIBUTE: string;
 export const NARROW_BELOW_ATTRIBUTE: string;
+export const CSS_VARIABLE_ATTRIBUTES: { variable: string; unit: string; target: string; readout: string; reset: string; fontLink: string; fontLinkLoad: string };
+export const FONT_LINK_ELEMENT_ID: string;
+/** `document` event after a font link loads: `detail: { url: string; fontFamily: string }`. */
+export const FONT_LINK_LOAD_EVENT: 'kmwc-font-link-load';
+export const VALUE_READOUT_ATTRIBUTES: { source: string; property: string; events: string };
 export const THEME_SWITCH_CLASSES: Record<string, string>;
 export const DEMO_CLASSES: Record<string, string>;
 export const THEMES: Theme[];

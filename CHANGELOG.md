@@ -4,6 +4,16 @@
 
 ### Added
 
+- **Examples kit — CSS-variable controls and value readouts, no page script.** All eight
+  component repos wired inputs to CSS variables by hand (`style.setProperty` plus an output label,
+  17 pages), and web-multiselect and web-daterangepicker each carried the same ~150-line theming
+  playground (apply, list as `:root { … }`, reset, Google Fonts loader). An input with
+  `data-kmwc-css-variable` (`-unit`, `-target`) now sets its variable — start value on load,
+  persisted value on reload — with `<output for>`, `data-kmwc-css-variables-readout`,
+  `data-kmwc-css-variables-reset` and `data-kmwc-font-link` (which dispatches
+  `kmwc-font-link-load` for a shadow root that imports the font). A
+  `<pre data-kmwc-value-readout="<id>">` replaces the `JSON.stringify(el.selectedValue)` on
+  every change. Playground WG04 / WG12 and a fixture page cover them in e2e.
 - **Examples kit — `.resize-frame` and `.width-readout`.** Four repos had their own draggable
   box for container-responsive demos (web-multiselect, web-treeview, web-components-core,
   web-daterangepicker): page CSS, inline styles (one with a hard-coded colour) and a page

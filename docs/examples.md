@@ -125,6 +125,29 @@ request), so pages load no highlighter; its colours are kit tokens
   log; `data-empty` shows while a panel is empty. Also `.mono`, `.check-list`
   (options one per line), `td.is-highlight`, `.display-sliders` and
   `.css-readout`. The playground's `examples-widgets.html` shows them all.
+- **CSS-variable controls:** an input with `data-kmwc-css-variable="--ms-gap"` sets that
+  variable on every `input` / `change` — on `:root`, or on what `data-kmwc-css-target`
+  selects — with `data-kmwc-css-unit` appended; an empty value removes it (the component's
+  default shows). The markup's start value applies on load, a persisted value
+  (`attachControlsPersistence`) on reload. `<output for="<input id>">` shows the value,
+  `<pre data-kmwc-css-variables-readout>` lists everything the controls set as CSS, and a
+  `data-kmwc-css-variables-reset` button puts each control back to its start value. For a
+  typography demo, `<input data-kmwc-font-link="<family input id>">` takes a pasted stylesheet
+  URL or `<link>` tag: on change (or a `data-kmwc-font-link-load="<input id>"` button) it loads
+  the font, fills the family input and dispatches `kmwc-font-link-load` on `document`
+  (`detail: { url, fontFamily }`) for a component that imports the font into its shadow root.
+
+  ```html
+  <input id="gap" type="range" min="0" max="32" value="8"
+         data-kmwc-css-variable="--ms-gap" data-kmwc-css-unit="px" data-kmwc-css-target="#demo">
+  <output for="gap"></output>
+  <pre class="log-panel" data-kmwc-css-variables-readout></pre>
+  <button type="button" class="btn-secondary" data-kmwc-css-variables-reset>Reset</button>
+  ```
+- **Value readout:** `<pre data-kmwc-value-readout="picker" data-kmwc-property="selectedValue">`
+  shows that element's property (default `value`) as pretty-printed JSON, at first and after
+  each of its `data-kmwc-event`s (space-separated, default `change`). A readout that shows
+  something derived (a summary object, two properties) stays the page's own script.
 - **Resize frame:** a container-responsive demo goes in a `.resize-frame` — a dashed box
   the reader drags narrower or wider by its bottom-right handle, so the component reacts
   to *its* box while the window stays the same. It starts at

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>CSS-variable controls fixture</title>
+</head>
+<body>
+    <!-- Bare fixture (no kit injected): the modules are mounted by hand, as a late-content page would. -->
+    <input id="cv-number" type="number" value="1.4" data-kmwc-css-variable="--cv-size">
+    <input id="cv-family" data-kmwc-css-variable="--cv-font-family">
+    <input id="cv-font-link" data-kmwc-font-link="cv-family">
+    <button type="button" id="cv-font-load" data-kmwc-font-link-load="cv-font-link">Load</button>
+    <div class="controls">
+        <input id="cv-gap" type="range" min="0" max="40" value="8" data-kmwc-css-variable="--cv-gap" data-kmwc-css-unit="px">
+        <output for="cv-gap" id="cv-gap-value"></output>
+    </div>
+    <pre id="cv-readout" data-kmwc-css-variables-readout></pre>
+    <input id="cv-source" value="first">
+    <pre id="cv-value" data-kmwc-value-readout="cv-source" data-kmwc-event="input"></pre>
+    <script type="module">
+        import { attachControlsPersistence, attachCssVariableControls, attachValueReadouts, FONT_LINK_LOAD_EVENT } from '@keenmate/web-components-devkit/examples';
+        window.fontLinkLoads = [];
+        document.addEventListener(FONT_LINK_LOAD_EVENT, (event) => window.fontLinkLoads.push(event.detail));
+        attachCssVariableControls();
+        attachValueReadouts();
+        // As a page does: persistence last, so its replayed input events reach the controls.
+        window.controlsPersistence = attachControlsPersistence('css-variables-fixture');
+        window.isFixtureReady = true;
+    </script>
+</body>
+</html>

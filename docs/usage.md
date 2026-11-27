@@ -138,6 +138,8 @@ drive a part by hand. Types: `src/examples/index.d.ts`.
 | `attachChapterLinks()`, `scrollToChapterHash(hash?)` | short chapter links (`#th07`, `#th7`, a heading slug) |
 | `attachCopyLinks()`, `copyText(text)`, `getSectionUrl(sectionId, canonicalOrigin?)` | the copy-link buttons and the clipboard they use |
 | `attachDemoCopyButtons(root?)`, `attachStackedTables(root?)`, `renderVersionBadges(root?)` | Copy buttons, phone-stacked tables, version badges |
+| `attachCssVariableControls(root?)`, `renderCssVariablesText()` | the `data-kmwc-css-variable` controls, their readout, reset and font link (mounted automatically) |
+| `attachValueReadouts(root?)`, `renderValueText(value)` | `<pre data-kmwc-value-readout>` kept on an element's property (mounted automatically) |
 | `attachWidthReadouts(root?)` | keep every `.width-readout[data-kmwc-width-readout]` on the live width of what it measures (mounted automatically; call it for readouts added later) |
 | `setTheme(theme)`, `getSavedTheme()` | `light` \| `dark` \| `auto` on `<html data-theme>`, remembered |
 | `searchChapters(chapters, query)`, `hasMatchingField(fields, needle)`, `renderHighlightedText(text, needle)` | the spotlight's search (core's standard search: accents and case ignored) |

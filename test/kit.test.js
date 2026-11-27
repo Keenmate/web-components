@@ -8,6 +8,8 @@ import { pathToFileURL } from 'node:url';
 import { DEVKIT_ROOT } from '../src/devkit-root.js';
 import { CHAPTER_NAV_CLASSES, COPY_LINK_CLASSES, DEMO_CLASSES, INDEX_PAGE_CLASSES, LOG_LINE_CLASSES, LOG_LINE_VARIANT_CLASSES, SPOTLIGHT_CLASSES, THEME_SWITCH_CLASSES } from '../src/examples/constants.js';
 import { appendLogLine } from '../src/examples/log-line.js';
+import { renderValueText } from '../src/examples/value-readout.js';
+import { renderCssVariablesText } from '../src/examples/css-variables.js';
 import { searchChapters, hasMatchingField, renderHighlightedText } from '../src/examples/chapter-search.js';
 import { getMovedIndex } from '../src/examples/spotlight.js';
 import { findSectionByHash, getChapterCode, mapToCodeKey } from '../src/examples/sections.js';
@@ -167,4 +169,24 @@ test('chapter links: a hash resolves by anchor id, section code or heading slug'
   assert.equal(findSectionByHash('#summary', sections)?.id, 'wrap-up', 'uncoded section with its own id');
   assert.equal(findSectionByHash('#nothing', sections), null);
   assert.equal(findSectionByHash('#', sections), null);
+});
+
+test('kit: a value readout shows JSON, spells out undefined and survives a cycle', () => {
+  assert.equal(renderValueText(['a', 'b']), '[\n  "a",\n  "b"\n]');
+  assert.equal(renderValueText('x'), '"x"');
+  assert.equal(renderValueText(undefined), 'undefined');
+  const cyclic = {};
+  cyclic.self = cyclic;
+  assert.equal(renderValueText(cyclic), '[object Object]');
+});
+
+test('kit: the CSS-variables readout lists what the controls set, one block per target, units included', () => {
+  const createControl = (attributes, value) => ({ type: 'text', value, checked: false, getAttribute: (name) => attributes[name] ?? null });
+  const controls = [
+    createControl({ 'data-kmwc-css-variable': '--a', 'data-kmwc-css-unit': 'px' }, '12'),
+    createControl({ 'data-kmwc-css-variable': '--b' }, ''),
+    createControl({ 'data-kmwc-css-variable': '--c', 'data-kmwc-css-target': '#demo' }, 'red'),
+  ];
+  assert.equal(renderCssVariablesText(controls), ':root {\n  --a: 12px;\n}\n\n#demo {\n  --c: red;\n}');
+  assert.match(renderCssVariablesText([controls[1]]), /no overrides/);
 });

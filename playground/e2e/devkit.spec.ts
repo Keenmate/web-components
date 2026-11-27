@@ -798,6 +798,79 @@ test.describe('examples kit', () => {
     await expect(readout).not.toHaveClass(/width-readout--narrow/);
   });
 
+  test('CSS-variable controls set their variable on the target, show it, list it and reset it — no page script', async ({ page }) => {
+    await page.goto('/examples-widgets.html');
+    const box = page.locator('#wg-box');
+    const readout = page.locator('#wg-css-variables');
+    // The markup's start values apply on mount.
+    await expect(box).toHaveCSS('padding-left', '12px');
+    await expect(readout).toHaveText(/#wg-box \{\s*--box-padding: 12px;\s*--box-radius: 6px;\s*\}/);
+
+    await page.locator('#wg-radius').fill('20');
+    await expect(page.locator('#wg-radius-value')).toHaveText('20px');
+    await expect(box).toHaveCSS('border-top-left-radius', '20px');
+    await expect(readout).toContainText('--box-radius: 20px;');
+    // Only the target: the page root doesn't get the variable.
+    expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--box-radius'))).toBe('');
+
+    await page.locator('#wg-css-reset').click();
+    await expect(page.locator('#wg-radius')).toHaveValue('6');
+    await expect(page.locator('#wg-radius-value')).toHaveText('6px');
+    await expect(box).toHaveCSS('border-top-left-radius', '6px');
+  });
+
+  test('CSS-variable controls: an empty value removes the variable; a font link loads, fills its family input and is announced', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'dev', 'fixtures are not part of the built site');
+    await page.goto('/test/css-variables.html');
+    await page.waitForFunction(() => (window as any).isFixtureReady);
+    const getRootVariable = (name: string) => page.evaluate((name) => document.documentElement.style.getPropertyValue(name), name);
+    // No target: the variable goes on :root; the start value applies.
+    expect(await getRootVariable('--cv-size')).toBe('1.4');
+    await page.locator('#cv-number').fill('');
+    expect(await getRootVariable('--cv-size')).toBe('');
+    await expect(page.locator('#cv-readout')).not.toContainText('--cv-size');
+
+    // A pasted <link> tag: its href loads, the family input is filled, the page hears it.
+    await page.route('https://fonts.example.test/**', (route) => route.fulfill({ contentType: 'text/css', body: '/* font */' }));
+    await page.locator('#cv-font-link').fill('<link href="https://fonts.example.test/css2?family=Fira+Sans:wght@400" rel="stylesheet">');
+    await page.locator('#cv-font-load').click();
+    await expect(page.locator('#kmwc-font-link')).toHaveAttribute('href', 'https://fonts.example.test/css2?family=Fira+Sans:wght@400');
+    await expect(page.locator('#cv-family')).toHaveValue("'Fira Sans', sans-serif");
+    expect(await getRootVariable('--cv-font-family')).toBe("'Fira Sans', sans-serif");
+    expect(await page.evaluate(() => (window as any).fontLinkLoads)).toEqual([{ url: 'https://fonts.example.test/css2?family=Fira+Sans:wght@400', fontFamily: "'Fira Sans', sans-serif" }]);
+  });
+
+  test('a value readout shows the property as JSON at first and after each event', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'dev', 'fixtures are not part of the built site');
+    await page.goto('/test/css-variables.html');
+    await page.waitForFunction(() => (window as any).isFixtureReady);
+    await expect(page.locator('#cv-value')).toHaveText('"first"');
+    await page.locator('#cv-source').fill('second');
+    await expect(page.locator('#cv-value')).toHaveText('"second"');
+  });
+
+  test('a value readout follows a component on the example page (WG12)', async ({ page }) => {
+    await page.goto('/examples-widgets.html');
+    const readout = page.locator('[data-kmwc-value-readout="wg-value-source"]');
+    await expect(readout).toHaveText('false');
+    await page.locator('#wg-value-source').click();
+    await expect(readout).toHaveText('true');
+  });
+
+  test('CSS-variable controls survive a reload through controls persistence', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'dev', 'fixtures are not part of the built site');
+    await page.goto('/test/css-variables.html');
+    await page.waitForFunction(() => (window as any).isFixtureReady);
+    await page.locator('#cv-gap').fill('24');
+    expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--cv-gap'))).toBe('24px');
+    await page.reload();
+    await page.waitForFunction(() => (window as any).isFixtureReady);
+    await expect(page.locator('#cv-gap')).toHaveValue('24');
+    expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--cv-gap'))).toBe('24px');
+    await expect(page.locator('#cv-gap-value')).toHaveText('24px');
+    await page.evaluate(() => (window as any).controlsPersistence.clear());
+  });
+
   test('a resize frame never starts wider than a phone screen', async ({ browser, baseURL }) => {
     const context = await browser.newContext({ viewport: { width: 320, height: 700 } });
     const page = await context.newPage();
