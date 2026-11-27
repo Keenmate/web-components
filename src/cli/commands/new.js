@@ -31,9 +31,9 @@
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import { getDevkitPackageJson, getUnscopedName, PACKAGE_FILES_EXCLUSIONS } from '../../config.js';
+import { getDevkitPackageJson, getUnscopedName } from '../../config.js';
 import { DEVKIT_ROOT } from '../../devkit-root.js';
-import { DEVKIT_PACKAGE_NAME, KEENMATE_GITHUB_URL, REGISTRY_KINDS } from '../../constants.js';
+import { DEVKIT_PACKAGE_NAME, KEENMATE_GITHUB_URL, PACKAGE_FILES_EXCLUSIONS, REGISTRY_KINDS } from '../../constants.js';
 import { addRegistryEntry, getNextPortBlock, getPortsForBlock, getRegistry, getRegistryEntry, PORT_BLOCK_SIZE } from '../../registry.js';
 import { DEFAULT_RULEBOOK_PATH } from '../../rulebook.js';
 import { renderTemplate } from '../../helpers/template.js';

@@ -22,40 +22,29 @@ import {
   CLAUDE_BLOCK_END,
   GENERATED_MARK,
 } from '../src/cli/sync-plan.js';
-import { checkManifestVariables } from '../src/cli/commands/check-vars.js';
+import { checkManifestVariables } from '../src/cli/checks/variable-manifest.js';
 import { checkVersionForTag } from '../src/cli/commands/check-release.js';
-import { getSuiteFailures, getPackageLeaks, getRulebookSuites, RULEBOOK_SUITES } from '../src/cli/commands/doctor.js';
+import { parseSuiteFailures, getRulebookSuites, RULEBOOK_SUITES } from '../src/cli/checks/rulebook-suites.js';
+import { getPackageLeaks } from '../src/cli/checks/package-contents.js';
 import { checkPrefix, generatePackageJson, generatePrefix, getReservedPrefixes } from '../src/cli/commands/new.js';
 import { renderCatalogue } from '../src/cli/commands/readme.js';
 import { createExamplesPlugin } from '../src/vite/index.js';
 import { parseArgs } from '../src/cli/args.js';
+import { parseAcceptedCheckIds } from '../src/cli/checks/validation-notes.js';
+import { getLibraryOutputPaths, getLibraryOutputMismatches, parseLegacyGlobalName } from '../src/cli/checks/library-output.js';
 import {
-  getAcceptedCheckIds,
-  getLibraryOutputPaths,
-  getLibraryOutputMismatches,
-  getLegacyGlobalName,
   getScriptPortMismatches,
-  getMentionedPorts,
-  loadSiblingPortCollisions,
-  loadRegistryPortStrays,
-  loadStalePortMentions,
+  parseMentionedPorts,
+  getSiblingPortCollisions,
+  getRegistryPortStrays,
+  getStalePortMentions,
   OTHER_PORTS_MARKER,
-  loadPlausibleSiteId,
-  loadSharedPlausibleSiteIds,
-  loadKitClassNames,
-  getKitDuplicates,
-  checkIsHardcodedColor,
-  getHardcodedColors,
-  getCopiedDemoSnippets,
-  getUnhighlightedCodeBlocks,
-  SNIPPET_ATTRIBUTE,
-  getCoreLoaderSeparator,
-  getStyledLoaderClasses,
-  loadCoreLoader,
-  loadStyledLoaderClasses,
-  getLoaderClassVerdict,
-} from '../src/cli/repo-checks.js';
-import { parseWidths, getPageProblems, getSelectorSubject, loadPageRules, DEFAULT_WIDTHS } from '../src/cli/commands/check-pages.js';
+} from '../src/cli/checks/ports.js';
+import { getPlausibleSiteId, getSharedPlausibleSiteIds } from '../src/cli/checks/analytics.js';
+import { getKitClassNames, getKitDuplicates, isHardcodedColor, getHardcodedColors } from '../src/cli/checks/page-css.js';
+import { getCopiedDemoSnippets, getUnhighlightedCodeBlocks, SNIPPET_ATTRIBUTE } from '../src/cli/checks/page-code.js';
+import { parseCoreLoaderSeparator, parseStyledLoaderClasses, getCoreLoader, getStyledLoaderClasses, getLoaderClassVerdict } from '../src/cli/checks/core-loader.js';
+import { parseWidths, getPageProblems, getSelectorSubject, getPageRules, DEFAULT_WIDTHS } from '../src/cli/commands/check-pages.js';
 import { CHAPTER_NAV_CLASSES, COPY_LINK_CLASSES, DEMO_CLASSES, INDEX_PAGE_CLASSES, LOG_LINE_CLASSES, LOG_LINE_VARIANT_CLASSES, SPOTLIGHT_CLASSES, THEME_SWITCH_CLASSES } from '../src/examples/constants.js';
 import { appendLogLine } from '../src/examples/log-line.js';
 import { generateChapterIndex, getPageChapters, getHeadingText } from '../src/vite/chapter-index.js';
@@ -254,7 +243,7 @@ test('new --minimal: the overlay only replaces scaffold files, never adds new on
 
 test('doctor: rulebook suite output is parsed into failures', () => {
   const suiteOutput = '\x1b[32m✅ PASS\x1b[0m C-CSS-1 ok\n\x1b[31m❌ FAIL\x1b[0m C-CSS-7 — 2 class(es) not BEM\n⏭  SKIP C-CSS-9 — n/a';
-  assert.deepEqual(getSuiteFailures(suiteOutput), [{ checkId: 'C-CSS-7', reason: '2 class(es) not BEM' }]);
+  assert.deepEqual(parseSuiteFailures(suiteOutput), [{ checkId: 'C-CSS-7', reason: '2 class(es) not BEM' }]);
   assert.ok(RULEBOOK_SUITES.some((suite) => suite.name === 'publish-command'));
   assert.ok(RULEBOOK_SUITES.some((suite) => suite.name === 'example-pages'));
 });
@@ -948,8 +937,8 @@ test('doctor: a library runs only the suites that apply to it', () => {
 
 test('doctor: VALIDATION-NOTES.md headings accept check ids; prose mentions do not', () => {
   const notes = '# Validation notes\n\n## C-CST-4 / C-CST-10 — Namespace split\nSee also C-NC-3 in prose.\n\n## C-CSS-1 — Lean strategy\n';
-  assert.deepEqual([...getAcceptedCheckIds(notes)].sort(), ['C-CSS-1', 'C-CST-10', 'C-CST-4']);
-  assert.equal(getAcceptedCheckIds(null).size, 0);
+  assert.deepEqual([...parseAcceptedCheckIds(notes)].sort(), ['C-CSS-1', 'C-CST-10', 'C-CST-4']);
+  assert.equal(parseAcceptedCheckIds(null).size, 0);
 });
 
 test('doctor: package.json targets must match the library build outputs', () => {
@@ -965,15 +954,15 @@ test('doctor: package.json targets must match the library build outputs', () => 
   // Types from the repo's own tsc step: .d.ts targets aren't checked.
   assert.deepEqual(getLibraryOutputMismatches({ types: './dist/web-sample.d.ts' }, library).map(({ field }) => field), ['types']);
   assert.deepEqual(getLibraryOutputMismatches({ types: './dist/web-sample.d.ts' }, { ...library, shouldEmitTypes: false }), []);
-  assert.equal(getLegacyGlobalName("build: { lib: { entry: 'src/index.ts', name: 'WebTreeView', formats: ['es'] } }"), 'WebTreeView');
-  assert.equal(getLegacyGlobalName('export default defineComponentConfig();'), null);
+  assert.equal(parseLegacyGlobalName("build: { lib: { entry: 'src/index.ts', name: 'WebTreeView', formats: ['es'] } }"), 'WebTreeView');
+  assert.equal(parseLegacyGlobalName('export default defineComponentConfig();'), null);
 });
 
 test('doctor: ports — script flags, mentions, sibling collisions, shared Plausible ids', () => {
   assert.deepEqual(getScriptPortMismatches({ dev: 'vite --port 21111', preview: 'vite preview' }, { dev: 12300, preview: 12301 }), [
     { scriptName: 'dev', port: 21111, expectedPort: 12300 },
   ]);
-  assert.deepEqual(getMentionedPorts('npm run dev # port 21111, open http://localhost:12300; IMAGE_PORT ?= 12210; server: { port: 5173 }'), [5173, 12210, 12300, 21111]);
+  assert.deepEqual(parseMentionedPorts('npm run dev # port 21111, open http://localhost:12300; IMAGE_PORT ?= 12210; server: { port: 5173 }'), [5173, 12210, 12300, 21111]);
   assert.deepEqual(getPortBlockRange(12300), [12300, 12399]);
 
   const workspaceRoot = mkdtempSync(join(tmpdir(), 'kmwc-siblings-'));
@@ -995,14 +984,14 @@ test('doctor: ports — script flags, mentions, sibling collisions, shared Plaus
       ],
     };
     const config = { id: 'web-own', root: join(workspaceRoot, 'web-own') };
-    assert.deepEqual(loadSiblingPortCollisions(config, registry), [{ id: 'web-other', port: 12300, file: 'vite.config.ts' }]);
-    assert.deepEqual(loadStalePortMentions(config.root, 12300), [{ file: 'README.md', port: 21111 }]);
+    assert.deepEqual(getSiblingPortCollisions(config, registry), [{ id: 'web-other', port: 12300, file: 'vite.config.ts' }]);
+    assert.deepEqual(getStalePortMentions(config.root, 12300), [{ file: 'README.md', port: 21111 }]);
     mkdirSync(join(config.root, 'docs'));
     writeFileSync(join(config.root, 'docs', 'review-plan.md'), `<!-- ${OTHER_PORTS_MARKER}: a dated cross-repo plan -->\nweb-other ran on port 12200.`);
-    assert.deepEqual(loadStalePortMentions(config.root, 12300), [{ file: 'README.md', port: 21111 }]);
-    assert.equal(loadPlausibleSiteId(config.root), 'pa-shared');
-    assert.deepEqual(loadSharedPlausibleSiteIds(config, registry, 'pa-shared'), ['web-other']);
-    assert.deepEqual(loadSharedPlausibleSiteIds(config, registry, null), []);
+    assert.deepEqual(getStalePortMentions(config.root, 12300), [{ file: 'README.md', port: 21111 }]);
+    assert.equal(getPlausibleSiteId(config.root), 'pa-shared');
+    assert.deepEqual(getSharedPlausibleSiteIds(config, registry, 'pa-shared'), ['web-other']);
+    assert.deepEqual(getSharedPlausibleSiteIds(config, registry, null), []);
   } finally {
     rmSync(workspaceRoot, { recursive: true, force: true });
   }
@@ -1031,7 +1020,7 @@ test('ports: every checked-out registry repo keeps to its block — strays, coll
         { id: 'web-playground', port: 17300, path: 'playground' },
       ],
     };
-    assert.deepEqual(loadRegistryPortStrays(registry, join(workspaceRoot, 'web-components')), [
+    assert.deepEqual(getRegistryPortStrays(registry, join(workspaceRoot, 'web-components')), [
       { id: 'web-grid', port: 12200, file: 'playwright.config.ts', ownerId: 'web-other' },
       { id: 'showcase', port: 5174, file: 'package.json#scripts.dev', ownerId: null },
     ]);
@@ -1041,7 +1030,7 @@ test('ports: every checked-out registry repo keeps to its block — strays, coll
 });
 
 test('doctor: page CSS the kit already covers', () => {
-  const kitClassNames = loadKitClassNames();
+  const kitClassNames = getKitClassNames();
   assert.ok(kitClassNames.has('pill') && kitClassNames.has('card') && !kitClassNames.has('kmwc-spotlight'));
   const page = `<style>
       .kbd { padding: 2px; }
@@ -1066,16 +1055,16 @@ test('doctor: page CSS the kit already covers', () => {
 });
 
 test('doctor: hard-coded page colours — literals warn, var() fallbacks / light-dark() / fixed-colour blocks pass', () => {
-  assert.equal(checkIsHardcodedColor('background', '#fff'), true);
-  assert.equal(checkIsHardcodedColor('border', '1px solid rgb(0 0 0 / 0.1)'), true);
-  assert.equal(checkIsHardcodedColor('color', 'white'), true);
-  assert.equal(checkIsHardcodedColor('color', 'var(--kmwc-text-color, #333)'), false);
-  assert.equal(checkIsHardcodedColor('color', 'var(--a, var(--b, #333))'), false);
-  assert.equal(checkIsHardcodedColor('color', 'light-dark(#333, #eee)'), false);
-  assert.equal(checkIsHardcodedColor('background-color', 'rgb(from var(--wtv-glow) r g b / 0.2)'), false);
-  assert.equal(checkIsHardcodedColor('--demo-color', '#f00'), false);
-  assert.equal(checkIsHardcodedColor('width', '120px'), false);
-  assert.equal(checkIsHardcodedColor('font-family', '"Red Hat Text"'), false);
+  assert.equal(isHardcodedColor('background', '#fff'), true);
+  assert.equal(isHardcodedColor('border', '1px solid rgb(0 0 0 / 0.1)'), true);
+  assert.equal(isHardcodedColor('color', 'white'), true);
+  assert.equal(isHardcodedColor('color', 'var(--kmwc-text-color, #333)'), false);
+  assert.equal(isHardcodedColor('color', 'var(--a, var(--b, #333))'), false);
+  assert.equal(isHardcodedColor('color', 'light-dark(#333, #eee)'), false);
+  assert.equal(isHardcodedColor('background-color', 'rgb(from var(--wtv-glow) r g b / 0.2)'), false);
+  assert.equal(isHardcodedColor('--demo-color', '#f00'), false);
+  assert.equal(isHardcodedColor('width', '120px'), false);
+  assert.equal(isHardcodedColor('font-family', '"Red Hat Text"'), false);
   const page = `<style>
       /* .old { color: #000; } */
       .search-bar,
@@ -1167,14 +1156,16 @@ test('doctor: a data-language code block the composer cannot highlight (markup i
 });
 
 test('doctor: the loader class the installed core draws vs the one the CSS styles', () => {
-  assert.equal(getCoreLoaderSeparator('span.className = `${prefix}__loader`;'), '__');
-  assert.equal(getCoreLoaderSeparator('span.className = `${prefix}-loader`; // `${prefix}-loader-spin`'), '-');
-  assert.equal(getCoreLoaderSeparator('a.className=e+"__loader"'), '__');
-  assert.equal(getCoreLoaderSeparator('no loader here'), null);
+  assert.equal(parseCoreLoaderSeparator('span.className = `${prefix}__loader`;'), '__');
+  assert.equal(parseCoreLoaderSeparator('span.className = `${prefix}-loader`; // `${prefix}-loader-spin`'), '-');
+  assert.equal(parseCoreLoaderSeparator('a.className=e+"__loader"'), '__');
+  assert.equal(parseCoreLoaderSeparator('no loader here'), null);
   assert.deepEqual(
-    getStyledLoaderClasses('/* .wtv__loader */ .wtv-loader { width: var(--wtv-loader-size); } .wtv__loading-overlay .wtv-loader {} .wtv__loader-overlay {}', 'wtv'),
+    parseStyledLoaderClasses('/* .wtv__loader */ .wtv-loader { width: var(--wtv-loader-size); } .wtv__loading-overlay .wtv-loader {} .wtv__loader-overlay {}', 'wtv'),
     [{ className: 'wtv-loader', separator: '-' }]
   );
+  // The class token itself: another prefix ending in `ms`, a longer class and a dot-less name don't count.
+  assert.deepEqual(parseStyledLoaderClasses('.cms-loader {} .ms__loaders {} xms__loader {} div.ms__loader:hover {}', 'ms'), [{ className: 'ms__loader', separator: '__' }]);
   const workspaceRoot = mkdtempSync(join(tmpdir(), 'kmwc-loader-'));
   try {
     const coreRoot = join(workspaceRoot, 'node_modules', '@keenmate', 'web-components-core');
@@ -1184,8 +1175,8 @@ test('doctor: the loader class the installed core draws vs the one the CSS style
     const componentRoot = join(workspaceRoot, 'web-x');
     mkdirSync(join(componentRoot, 'src', 'css'), { recursive: true });
     writeFileSync(join(componentRoot, 'src', 'css', 'loading.css'), '.x-loader { inline-size: 1em; }');
-    assert.deepEqual(loadCoreLoader(componentRoot), { version: '1.0.0-rc19', separator: '__' });
-    assert.deepEqual(loadStyledLoaderClasses(componentRoot, 'x'), [{ file: 'src/css/loading.css', className: 'x-loader', separator: '-' }]);
+    assert.deepEqual(getCoreLoader(componentRoot), { version: '1.0.0-rc19', separator: '__' });
+    assert.deepEqual(getStyledLoaderClasses(componentRoot, 'x'), [{ file: 'src/css/loading.css', className: 'x-loader', separator: '-' }]);
     const oldClass = { file: 'a.css', className: 'x-loader', separator: '-' };
     const newClass = { file: 'b.css', className: 'x__loader', separator: '__' };
     // Core draws __, the CSS still styles - → a rename to finish.
@@ -1226,7 +1217,7 @@ test('check-pages: page rules and the element each one styles (for the shadow-ro
   try {
     writeFileSync(join(workspaceRoot, 'examples-a.html'), '<style>.row .badge { color: red; } :root { --x: 1; } @media (width < 600px) { .badge { gap: 0; } }</style><p>x</p>');
     writeFileSync(join(workspaceRoot, 'examples-local.css'), '.shared:hover { color: red; }');
-    assert.deepEqual(loadPageRules(workspaceRoot, join(workspaceRoot, 'examples-a.html')), [
+    assert.deepEqual(getPageRules(workspaceRoot, join(workspaceRoot, 'examples-a.html')), [
       { selector: '.row .badge', subject: '.badge' },
       { selector: '.badge', subject: '.badge' },
       { selector: '.shared:hover', subject: '.shared' },

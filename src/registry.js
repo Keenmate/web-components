@@ -8,6 +8,7 @@
  * numbered by 100 in registry order, so a new component lands next to the
  * other components.
  */
+import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { DEVKIT_ROOT } from './devkit-root.js';
 import { REGISTRY_KINDS } from './constants.js';
@@ -50,6 +51,18 @@ export function getRegistryAccent(id, registry = getRegistry()) {
  */
 export function getRegistryEntryRoot(entry, registryRoot = DEVKIT_ROOT) {
   return resolve(registryRoot, entry.path || `../${entry.id}`);
+}
+
+/**
+ * A sibling's checkout next to the repo at `root`, or null: registry paths are relative to the
+ * devkit checkout, which sits beside the components, so `../<id>` resolves from any component
+ * root too. Entries inside the devkit (`.`, `playground`), the repo itself and a sibling that
+ * isn't checked out (no package.json) give null.
+ */
+export function getSiblingCheckoutRoot(root, entry) {
+  if (!entry.path?.startsWith('../')) return null;
+  const siblingRoot = getRegistryEntryRoot(entry, root);
+  return siblingRoot !== resolve(root) && existsSync(join(siblingRoot, 'package.json')) ? siblingRoot : null;
 }
 
 /** Insert `entry` after the last entry of its kind (registry order is port order) and save components.json. */

@@ -30,6 +30,9 @@
   checkout still wins; the hard-coded fallback is only for `--offline`).
 - **`attachControlsPersistence().clear()` threw where storage is blocked.** Every other storage
   call already degraded to "nothing saved"; `clear()` now does too.
+- **Doctor's loader-class check matched the wrong classes.** Its pattern was built in a template
+  literal, so `\.` and `\w` lost their backslashes: any character before the prefix counted
+  (`.cms-loader` read as prefix `ms`'s) and `.ms__loaders` counted as the loader.
 
 ### Internal
 
@@ -49,6 +52,18 @@
   table (`REGISTRY_KINDS`) instead of ~20 string literals, and one `PORT_BLOCK_SIZE` replaces the
   copy doctor kept. A unit test walks the kit's import graph: nothing the browser loads may import
   a Node built-in.
+- **Doctor split into checks.** `src/cli/repo-checks.js` (560 lines, eight concerns) and doctor's
+  240-line `checkComponent` became one module per area under `src/cli/checks/` (repo setup, page
+  CSS, page code, ports, library output, workspace, core loader, variable manifest, analytics,
+  package contents, rulebook suites, validation notes), each with its pure `parse*` / `get*`
+  functions and its doctor step. Doctor is the manager: it reads every page once (it read each
+  five times), runs the steps and prints. A findings model replaces the `{ addPass, addWarning,
+  addError }` triple, and an accepted rulebook deviation carries `isAcceptedDeviation` instead of
+  being recognised by its message text. `kmwc check-vars` and doctor share the manifest verdict
+  from `checks/variable-manifest.js` (doctor imported it from the other command). Synchronous
+  file reads are `get*` (they were `load*`, the rulebook's async verb); their pure text halves
+  are `parse*`. Doctor's findings on web-multiselect, web-grid, web-components-core and
+  web-treeview are identical before and after.
 
 ## [1.0.0-rc15] - 2026-11-27 [PUBLISHED]
 

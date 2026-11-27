@@ -1,0 +1,43 @@
+/**
+ * Analytics: each example site counts its own traffic — no two repos share a
+ * Plausible site id.
+ */
+import { join } from 'node:path';
+import { getSiblingCheckoutRoot } from '../../registry.js';
+import { getFileTextOrNull, getJsonFileOrNull } from '../../helpers/file-system.js';
+
+/** The snippet repos carried before kmwc.analytics existed. */
+const PLAUSIBLE_SNIPPET_FILE = 'plausible-snippet.html';
+const SNIPPET_SITE_ID_PATTERN = /\/js\/(pa-[\w-]+)\.js/;
+
+/** A repo's Plausible site id: kmwc.analytics.plausibleSiteId, else the legacy snippet's `pa-…` script, else null. */
+export function getPlausibleSiteId(repoRoot) {
+  const packageJson = getJsonFileOrNull(join(repoRoot, 'package.json')) || {};
+  if (packageJson.kmwc?.analytics?.plausibleSiteId) return packageJson.kmwc.analytics.plausibleSiteId;
+  return getFileTextOrNull(join(repoRoot, PLAUSIBLE_SNIPPET_FILE))?.match(SNIPPET_SITE_ID_PATTERN)?.[1] || null;
+}
+
+/** Siblings using the same Plausible site id (their traffic would be counted as this site's) → [id]. */
+export function getSharedPlausibleSiteIds(config, registry, siteId) {
+  if (!siteId) return [];
+  return registry.components
+    .filter((entry) => entry.id !== config.id)
+    .filter((entry) => {
+      const siblingRoot = getSiblingCheckoutRoot(config.root, entry);
+      return siblingRoot && getPlausibleSiteId(siblingRoot) === siteId;
+    })
+    .map((entry) => entry.id);
+}
+
+/** Doctor step: this repo's site id is its own. */
+export function checkAnalytics({ config, registry }, { addPass, addError }) {
+  const plausibleSiteId = getPlausibleSiteId(config.root);
+  const sharingRepoIds = getSharedPlausibleSiteIds(config, registry, plausibleSiteId);
+  if (sharingRepoIds.length) {
+    addError(
+      'analytics',
+      `Plausible site id ${plausibleSiteId} is also used by ${sharingRepoIds.join(', ')} — one site's traffic is counted as the other's`,
+      "set kmwc.analytics.plausibleSiteId to this site's own id"
+    );
+  } else if (plausibleSiteId) addPass('analytics', `Plausible site id ${plausibleSiteId} is this repo's own`);
+}

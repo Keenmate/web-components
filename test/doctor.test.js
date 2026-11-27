@@ -15,7 +15,8 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { getKmwcConfig, mapKmwcConfig, MANIFEST_SCHEMA_URL } from '../src/config.js';
 import { getSyncPlan, getScriptsPlan } from '../src/cli/sync-plan.js';
-import { checkComponent, getBashPath, run } from '../src/cli/commands/doctor.js';
+import { checkComponent, run } from '../src/cli/commands/doctor.js';
+import { getBashPath } from '../src/cli/checks/rulebook-suites.js';
 
 const FIXTURE_ID = 'web-doctor-fixture';
 const SIBLING_ID = 'web-doctor-sibling';
@@ -452,13 +453,13 @@ test('doctor e2e: monorepo — an unlisted workspace package warns, a listed pat
 
 test("doctor: the rulebook runs on Git for Windows' bash, never a bare `bash` that may be WSL's", () => {
   const gitBash = join('C:\\Program Files\\Git', 'bin', 'bash.exe');
-  const checkExists = (path) => path === gitBash;
+  const isExistingFile = (path) => path === gitBash;
   // Found from Git's PATH entry, even when WSL's System32 bash comes first.
-  assert.equal(getBashPath({ platform: 'win32', env: { PATH: 'C:\\Windows\\system32;C:\\Program Files\\Git\\cmd' }, checkExists }), gitBash);
+  assert.equal(getBashPath({ platform: 'win32', env: { PATH: 'C:\\Windows\\system32;C:\\Program Files\\Git\\cmd' }, isExistingFile }), gitBash);
   // Found from the install root when PATH has no Git entry.
-  assert.equal(getBashPath({ platform: 'win32', env: { PATH: 'C:\\Windows\\system32', ProgramFiles: 'C:\\Program Files' }, checkExists }), gitBash);
+  assert.equal(getBashPath({ platform: 'win32', env: { PATH: 'C:\\Windows\\system32', ProgramFiles: 'C:\\Program Files' }, isExistingFile }), gitBash);
   // KMWC_BASH wins; elsewhere, and with no Git found, plain bash.
-  assert.equal(getBashPath({ platform: 'win32', env: { KMWC_BASH: 'D:\\tools\\bash.exe', PATH: 'C:\\Program Files\\Git\\cmd' }, checkExists }), 'D:\\tools\\bash.exe');
-  assert.equal(getBashPath({ platform: 'linux', env: { PATH: '/usr/bin' }, checkExists }), 'bash');
-  assert.equal(getBashPath({ platform: 'win32', env: { PATH: 'C:\\Windows\\system32' }, checkExists: () => false }), 'bash');
+  assert.equal(getBashPath({ platform: 'win32', env: { KMWC_BASH: 'D:\\tools\\bash.exe', PATH: 'C:\\Program Files\\Git\\cmd' }, isExistingFile }), 'D:\\tools\\bash.exe');
+  assert.equal(getBashPath({ platform: 'linux', env: { PATH: '/usr/bin' }, isExistingFile }), 'bash');
+  assert.equal(getBashPath({ platform: 'win32', env: { PATH: 'C:\\Windows\\system32' }, isExistingFile: () => false }), 'bash');
 });

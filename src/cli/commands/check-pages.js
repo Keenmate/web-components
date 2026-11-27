@@ -57,7 +57,7 @@ export function getSelectorSubject(selector) {
 }
 
 /** A page's own CSS rules (its `<style>` blocks + examples-local.css) → [{ selector, subject }]. */
-export function loadPageRules(root, pagePath) {
+export function getPageRules(root, pagePath) {
   const styleText = [
     ...getStyleElements(readFileSync(pagePath, 'utf8')).map(({ cssText }) => cssText),
     getFileTextOrNull(join(root, LOCAL_STYLESHEET_FILE)) ?? '',
@@ -234,7 +234,7 @@ export async function run(args) {
     console.log(`kmwc check-pages — ${pageFiles.length} page(s) × ${widths.join(' / ')}px on ${baseUrl}\n`);
     for (const [pageIndex, pageFile] of pageFiles.entries()) {
       const pageProblems = [];
-      const pageRules = loadPageRules(config.root, pagePaths[pageIndex]);
+      const pageRules = getPageRules(config.root, pagePaths[pageIndex]);
       for (const [widthIndex, width] of widths.entries()) {
         // Shadow-only rules don't depend on the width: check them on the first load only.
         const report = await loadPageReport(browser, `${baseUrl}/${pageFile}`, width, widthIndex === 0 ? pageRules : []);

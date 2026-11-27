@@ -8,14 +8,14 @@
  * flags, vite / playwright configs and Makefiles (the same scan as doctor).
  * Exit 1 on any port outside its block.
  */
-import { loadRegistryPortStrays } from '../repo-checks.js';
+import { getRegistryPortStrays } from '../checks/ports.js';
 import { getPortBlockRange, getRegistry } from '../../registry.js';
 
 const renderBlockRange = (portBlock) => getPortBlockRange(portBlock).join('–');
 
 export async function run() {
   const registry = getRegistry();
-  const strays = loadRegistryPortStrays(registry);
+  const strays = getRegistryPortStrays(registry);
   if (!strays.length) {
     console.log('✓ every checked-out registry repo keeps to its port block');
     return 0;

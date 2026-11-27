@@ -18,6 +18,15 @@ export function getRuleSelectors(cssText) {
     .filter(Boolean);
 }
 
+/** `color: red; background: url(a:b)` → [{ property: 'color', value: 'red' }, …] — empty values skipped. */
+export function parseDeclarations(declarationsText) {
+  return declarationsText.split(';').flatMap((declaration) => {
+    const [property, ...valueParts] = declaration.split(':');
+    const value = valueParts.join(':').trim();
+    return value ? [{ property: property.trim(), value }] : [];
+  });
+}
+
 /** A page's `<style>` elements → [{ attributeText, cssText }]. */
 export function getStyleElements(html) {
   return [...html.matchAll(STYLE_ELEMENT_PATTERN)].map(([, attributeText, cssText]) => ({ attributeText, cssText }));

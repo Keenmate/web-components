@@ -16,7 +16,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { getKmwcConfig } from '../src/config.js';
-import { getLibraryOutputPaths, getLibraryOutputMismatches } from '../src/cli/repo-checks.js';
+import { getLibraryOutputPaths, getLibraryOutputMismatches } from '../src/cli/checks/library-output.js';
 
 const PLAYGROUND_ROOT = fileURLToPath(new URL('../playground', import.meta.url));
 

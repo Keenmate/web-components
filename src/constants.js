@@ -32,3 +32,35 @@ export const NON_PAGE_HTML_FILES = ['plausible-snippet.html'];
 
 /** Keenmate's GitHub organisation — every component repo lives under it. */
 export const KEENMATE_GITHUB_URL = 'https://github.com/keenmate';
+
+/** Files the devkit now owns — finding one of these in a component is a doctor error. */
+export const LEGACY_FILES = [
+  'examples-chapter-nav.js',
+  'examples-copy-link.js',
+  'examples-controls-store.js',
+  'examples-shared.css',
+  'plausible-snippet.html',
+  'scripts/check-variable-manifest.mjs',
+];
+
+/**
+ * Files that must never reach a consumer's node_modules (`kmwc doctor` checks
+ * the `npm pack` file list). AI-assistant guidance (CLAUDE.md / .claude/)
+ * slips in whenever a `files` entry is a directory glob like `src/css`, so the
+ * scaffold's allowlist excludes it with PACKAGE_FILES_EXCLUSIONS.
+ */
+export const PACKAGE_LEAK_RULES = [
+  { pattern: /(^|\/)CLAUDE\.md$/i, label: 'CLAUDE.md (AI-assistant guidance)' },
+  { pattern: /(^|\/)\.claude\//, label: '.claude/ (AI-assistant commands)' },
+  { pattern: /^(test|tests|e2e)\//, label: 'test / e2e sources' },
+  { pattern: /\.(spec|test)\.[cm]?[jt]sx?$/, label: '*.spec / *.test files' },
+  { pattern: /^(examples-[^/]*\.html|index\.html|partials\/)/, label: 'example pages' },
+  { pattern: /^(dist-examples|test-results|playwright-report)\//, label: 'build / test output' },
+  { pattern: /(^|\/)(\.makefile\.env|Makefile\.local)$/, label: 'local make config' },
+];
+
+/** Negated `files` entries the scaffold adds (npm applies them after the globs). */
+export const PACKAGE_FILES_EXCLUSIONS = ['!**/CLAUDE.md', '!**/.claude'];
+
+/** The variable manifest's `$schema` (Keenmate/schemas, served by schemas.keenmate.dev). */
+export const MANIFEST_SCHEMA_URL = 'https://schemas.keenmate.dev/component-variables/v1.schema.json';
