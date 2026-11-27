@@ -18,6 +18,7 @@ export { copyText } from './clipboard.js';
 export { renderVersionBadges, getVersionLabel } from './version-badge.js';
 export { attachDemoCopyButtons } from './demo-code.js';
 export { attachStackedTables } from './table-stack.js';
+export { attachWidthReadouts } from './resize-frame.js';
 export { mountPageFooter, renderFooterLineHtml } from './page-footer.js';
 export { appendLogLine } from './log-line.js';
 export { mountThemeSwitch, setTheme, getSavedTheme } from './theme-switch.js';

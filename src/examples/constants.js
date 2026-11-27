@@ -129,6 +129,21 @@ export const LOG_LINE_VARIANT_CLASSES = {
   danger: 'log-line--err',
 };
 
+/**
+ * attachWidthReadouts() (resize-frame.js, css/resize-frame.css). Like the log line, page
+ * vocabulary the kit writes to: the page authors the `.resize-frame` and the
+ * `.width-readout`; the kit keeps the readout's width and its narrow modifier current.
+ */
+export const RESIZE_FRAME_CLASSES = {
+  frame: 'resize-frame',
+  readout: 'width-readout',
+  readoutNarrow: 'width-readout--narrow',
+};
+/** On a readout: the id of the element it measures (empty → the `.resize-frame` it sits in). */
+export const WIDTH_READOUT_ATTRIBUTE = 'data-kmwc-width-readout';
+/** On a readout: below this many px the readout turns `--narrow` (the component's own threshold). */
+export const NARROW_BELOW_ATTRIBUTE = 'data-kmwc-narrow-below';
+
 /** <kmwc-demo> output (rendered at build time by page-composer.js) + the kit's copy button. */
 export const DEMO_CLASSES = {
   root: 'kmwc-demo',

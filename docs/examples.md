@@ -125,6 +125,22 @@ request), so pages load no highlighter; its colours are kit tokens
   log; `data-empty` shows while a panel is empty. Also `.mono`, `.check-list`
   (options one per line), `td.is-highlight`, `.display-sliders` and
   `.css-readout`. The playground's `examples-widgets.html` shows them all.
+- **Resize frame:** a container-responsive demo goes in a `.resize-frame` — a dashed box
+  the reader drags narrower or wider by its bottom-right handle, so the component reacts
+  to *its* box while the window stays the same. It starts at
+  `--kmwc-resize-frame-width` (default 520px, never wider than the space available, so a
+  phone isn't pushed sideways); `--kmwc-resize-frame-min-width` defaults to 200px. A
+  `.width-readout` with `data-kmwc-width-readout="<id>"` shows the live border-box width
+  of that element (empty: of the frame it sits in) in its `<strong>`;
+  `data-kmwc-narrow-below="360"` turns it to the warning tone under the component's own
+  threshold. No page script: the kit observes it (`attachWidthReadouts()`).
+
+  ```html
+  <div class="width-readout" data-kmwc-width-readout="picker" data-kmwc-narrow-below="360">picker box: <strong>—</strong></div>
+  <div class="resize-frame" style="--kmwc-resize-frame-width: 640px">
+      <web-multiselect id="picker" collapse-badges-below="360"></web-multiselect>
+  </div>
+  ```
 - **Theme switch** (top right) cycles light → dark → auto
   ([theming.md](theming.md#dark-mode)).
 - **Chapter nav and copy-link** share one section/slug algorithm, so the

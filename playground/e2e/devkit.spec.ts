@@ -777,6 +777,36 @@ test.describe('examples kit', () => {
     }
   });
 
+  test('a resize frame drags horizontally; its width readout follows the measured box and turns narrow below the threshold', async ({ page }) => {
+    await page.goto('/examples-widgets.html');
+    const frame = page.locator('#wg-resize-frame');
+    const target = page.locator('#wg-resize-target');
+    const readout = page.locator('[data-kmwc-width-readout="wg-resize-target"]');
+    await expect(frame).toHaveCSS('resize', 'horizontal');
+    await expect(frame).toHaveCSS('border-top-style', 'dashed');
+    const getTargetWidth = () => target.evaluate((element) => Math.round(element.getBoundingClientRect().width));
+
+    await expect(readout.locator('strong')).toHaveText(`${await getTargetWidth()}px`);
+    await expect(readout).not.toHaveClass(/width-readout--narrow/);
+
+    await frame.evaluate((element) => { element.style.width = '300px'; });
+    await expect(readout.locator('strong')).toHaveText(`${await getTargetWidth()}px`);
+    await expect(readout).toHaveClass(/width-readout--narrow/);
+
+    await frame.evaluate((element) => { element.style.width = '700px'; });
+    await expect(readout.locator('strong')).toHaveText(`${await getTargetWidth()}px`);
+    await expect(readout).not.toHaveClass(/width-readout--narrow/);
+  });
+
+  test('a resize frame never starts wider than a phone screen', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ viewport: { width: 320, height: 700 } });
+    const page = await context.newPage();
+    await page.goto(`${baseURL}/examples-widgets.html`);
+    const isOverflowing = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(isOverflowing).toBe(false);
+    await context.close();
+  });
+
   test('the control height leaves the kit copy buttons small', async ({ page }) => {
     await page.goto('/examples-devkit.html');
     const copyLinkHeight = await page.locator('.kmwc-copy-link').first().evaluate((element) => element.getBoundingClientRect().height);

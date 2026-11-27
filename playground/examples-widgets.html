@@ -236,3 +236,18 @@
         </div>
     </kmwc-demo>
 </div>
+
+<div class="card">
+    <h2>WG11 · A resize frame and its width readout</h2>
+    <p>A <code>.resize-frame</code> is a box the reader drags narrower or wider by its bottom-right
+        handle, so a component shows how it reacts to <em>its</em> box while the window stays the same.
+        <code>--kmwc-resize-frame-width</code> sets where it starts. A <code>.width-readout</code> with
+        <code>data-kmwc-width-readout</code> shows the live width of the element it names, or of the frame
+        it sits in; <code>data-kmwc-narrow-below</code> turns it to the warning tone under a threshold.</p>
+    <kmwc-demo>
+        <div class="width-readout" data-kmwc-width-readout="wg-resize-target" data-kmwc-narrow-below="360">box: <strong>—</strong></div>
+        <div class="resize-frame" id="wg-resize-frame" style="--kmwc-resize-frame-width: 480px">
+            <div id="wg-resize-target" class="demo-area">Drag the corner of the dashed frame.</div>
+        </div>
+    </kmwc-demo>
+</div>

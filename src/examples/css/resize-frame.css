@@ -1,0 +1,52 @@
+/* ==============================================================================
+   EXAMPLES KIT — RESIZE FRAME + WIDTH READOUT
+   ==============================================================================
+   A container-responsive demo: the reader drags the frame's bottom-right
+   handle and the component inside reacts to ITS box, not the window.
+
+     <div class="width-readout" data-kmwc-width-readout="picker" data-kmwc-narrow-below="360">
+       picker box: <strong>—</strong></div>
+     <div class="resize-frame" style="--kmwc-resize-frame-width: 640px">
+       <web-multiselect id="picker" …></web-multiselect>
+     </div>
+
+   Page vocabulary (unprefixed, written by the page); resize-frame.js keeps the
+   readout's <strong> on the measured width and sets `width-readout--narrow`.
+   The start width is capped to the space available, so a phone isn't pushed
+   wider than its screen; dragging then sets an explicit width. */
+@layer kmwc {
+    .resize-frame {
+        resize: horizontal;
+        overflow: auto;
+        width: min(var(--kmwc-resize-frame-width, 520px), 100%);
+        min-width: min(var(--kmwc-resize-frame-min-width, 200px), 100%);
+        max-width: 100%;
+        padding: 1rem;
+        border: 2px dashed var(--kmwc-border-color-strong);
+        border-radius: var(--kmwc-radius-md);
+        background: var(--kmwc-main-bg);
+    }
+
+    .width-readout {
+        --kmwc-status-color: var(--kmwc-accent-text-color);
+        display: inline-flex;
+        align-items: baseline;
+        gap: 0.4rem;
+        margin-bottom: 0.75rem;
+        padding: 0.25rem 0.6rem;
+        border-radius: 999px;
+        font-family: var(--kmwc-mono-font-family);
+        font-size: 0.85rem;
+        background: color-mix(in srgb, var(--kmwc-status-color) 14%, transparent);
+        color: var(--kmwc-status-color);
+    }
+
+    .width-readout strong {
+        font-size: 1rem;
+    }
+
+    /* Under the readout's data-kmwc-narrow-below: the box crossed the component's threshold. */
+    .width-readout--narrow {
+        --kmwc-status-color: var(--kmwc-warning-color);
+    }
+}

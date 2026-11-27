@@ -7,6 +7,7 @@ import { mountThemeSwitch } from './theme-switch.js';
 import { attachDemoCopyButtons } from './demo-code.js';
 import { mountPageFooter } from './page-footer.js';
 import { attachStackedTables } from './table-stack.js';
+import { attachWidthReadouts } from './resize-frame.js';
 import { INDEX_PAGE_CLASSES } from './constants.js';
 
 /**
@@ -28,6 +29,7 @@ export function mountExamplesKit() {
   renderVersionBadges();
   attachDemoCopyButtons();
   attachStackedTables();
+  attachWidthReadouts();
   mountThemeSwitch();
   mountPageFooter();
 }

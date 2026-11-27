@@ -108,6 +108,8 @@ export function renderVersionBadges(root?: ParentNode): void;
 export function attachDemoCopyButtons(root?: ParentNode): void;
 /** Label every cell of a stacking table (`.reference-table`, `.table-stack`) with its column header, and add table ARIA roles. Each table is watched, so rows written later are labelled too. */
 export function attachStackedTables(root?: ParentNode): void;
+/** Keep every `[data-kmwc-width-readout]` showing the live width of what it measures (the element it names, else its `.resize-frame`); `--narrow` below `data-kmwc-narrow-below`. */
+export function attachWidthReadouts(root?: ParentNode): void;
 export function getVersionLabel(pageConfig?: KmwcPageConfig): string;
 
 /** Append the footer (Keenmate | GitHub | devkit version) to an example page; none on the index. */
@@ -147,6 +149,9 @@ export const INDEX_PAGE_CLASSES: Record<string, string>;
 export const PAGE_FOOTER_CLASSES: { root: string; devkit: string };
 export const LOG_LINE_CLASSES: { root: string; time: string; name: string };
 export const LOG_LINE_VARIANT_CLASSES: Record<'info' | 'success' | 'warning' | 'danger', string>;
+export const RESIZE_FRAME_CLASSES: { frame: string; readout: string; readoutNarrow: string };
+export const WIDTH_READOUT_ATTRIBUTE: string;
+export const NARROW_BELOW_ATTRIBUTE: string;
 export const THEME_SWITCH_CLASSES: Record<string, string>;
 export const DEMO_CLASSES: Record<string, string>;
 export const THEMES: Theme[];

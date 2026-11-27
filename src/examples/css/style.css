@@ -25,6 +25,7 @@
 @import './content.css';
 @import './tables.css';
 @import './widgets.css';
+@import './resize-frame.css';
 @import './demo.css';
 @import './copy-link.css';
 @import './chapter-nav.css';

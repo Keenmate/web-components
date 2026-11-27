@@ -2,15 +2,16 @@
 
 ## [1.0.0-rc16] - 2026-11-27
 
-### Changed
-
-- **`renderExamplesIndex({ containerElement })`.** The option that places the index page was
-  `containerEl`; the naming rules spell out `Element`. `containerEl` is still read.
-- **`checkMatchesAny()` is now `hasMatchingField()`** (`/examples`). A predicate is `is*` / `has*`;
-  `check*` returns a verdict. No component calls it (the spotlight is its only user), so there is
-  no alias.
-
 ### Added
+
+- **Examples kit — `.resize-frame` and `.width-readout`.** Four repos had their own draggable
+  box for container-responsive demos (web-multiselect, web-treeview, web-components-core,
+  web-daterangepicker): page CSS, inline styles (one with a hard-coded colour) and a page
+  `ResizeObserver` for the width chip. The kit now has the frame — a dashed box with a
+  horizontal drag handle, starting at `--kmwc-resize-frame-width` and never wider than the
+  screen — and the readout: `data-kmwc-width-readout="<id>"` shows that element's live width,
+  `data-kmwc-narrow-below` turns it to the warning tone. `attachWidthReadouts()` is mounted with
+  the kit; playground WG11 shows both.
 
 - **`docs/` — the devkit's manual, out of the README.** The 700-line README is now a 273-line
   landing page in the rulebook's shape (What is it, What's New, Catalogue, Demos & docs,
@@ -21,6 +22,14 @@
   kit); `docs/theming.md` (tokens over `--base-*`, repo colours, dark mode, code colours, focus
   and layers) and `docs/accessibility.md` (keyboard, ARIA, focus and motion of the kit's
   controls) are new. `docs/` is published, and doctor's hints point at these pages.
+
+### Changed
+
+- **`renderExamplesIndex({ containerElement })`.** The option that places the index page was
+  `containerEl`; the naming rules spell out `Element`. `containerEl` is still read.
+- **`checkMatchesAny()` is now `hasMatchingField()`** (`/examples`). A predicate is `is*` / `has*`;
+  `check*` returns a verdict. No component calls it (the spotlight is its only user), so there is
+  no alias.
 
 ### Fixed
 
