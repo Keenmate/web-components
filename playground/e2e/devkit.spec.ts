@@ -142,12 +142,12 @@ test.describe('examples kit', () => {
     await expect(container).toBeVisible();
     await expect(input).toBeFocused();
     await expect(page.locator('.kmwc-spotlight__home-heading').first()).toHaveText('Basic Usage · this page');
-    await expect(items).toHaveCount(43);
+    await expect(items).toHaveCount(45);
     expect(await page.evaluate(() => document.body.style.overflow)).toBe('hidden'); // body scroll locked
 
     // wcp keys: ↑ wraps to the end, PgDn steps 8, Home back to the top.
     await page.keyboard.press('ArrowUp');
-    await expect(activeItem).toHaveAttribute('data-index', '42');
+    await expect(activeItem).toHaveAttribute('data-index', '44');
     await page.keyboard.press('Home');
     await page.keyboard.press('PageDown');
     await expect(activeItem).toHaveAttribute('data-index', '8');
@@ -335,9 +335,16 @@ test.describe('examples kit', () => {
     await expect(page.locator('.card').nth(3).locator('input:checked:not(:disabled)')).toHaveCSS('background-color', 'rgb(120, 113, 108)');
     await expect(page.locator('#fc-indeterminate')).toHaveCSS('background-color', 'rgb(120, 113, 108)');
     await expect(page.locator('input[role="switch"]:checked')).toHaveCSS('background-color', 'rgb(120, 113, 108)');
-    // Focus: accent border.
+    // Focus: the accent's text tone (--kmwc-accent-text-color: readable on the page, not the raw fill).
+    const accentTextColor = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('span'));
+      probe.style.color = 'var(--kmwc-accent-text-color)';
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    });
     await page.locator('#fc-text').focus();
-    await expect(page.locator('#fc-text')).toHaveCSS('border-top-color', 'rgb(120, 113, 108)');
+    await expect(page.locator('#fc-text')).toHaveCSS('border-top-color', accentTextColor);
     // .kmwc-native keeps the browser's controls.
     await expect(page.locator('.kmwc-native input[type="checkbox"]')).toHaveCSS('appearance', 'auto');
     await expect(page.locator('.kmwc-native select')).not.toHaveCSS('height', '36px');
