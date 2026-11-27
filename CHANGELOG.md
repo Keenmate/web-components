@@ -6,6 +6,9 @@
 
 - **`renderExamplesIndex({ containerElement })`.** The option that places the index page was
   `containerEl`; the naming rules spell out `Element`. `containerEl` is still read.
+- **`checkMatchesAny()` is now `hasMatchingField()`** (`/examples`). A predicate is `is*` / `has*`;
+  `check*` returns a verdict. No component calls it (the spotlight is its only user), so there is
+  no alias.
 
 ### Fixed
 
@@ -72,6 +75,16 @@
   `search-normalize.js` (core `normalize.ts`), so `spotlight-mirror.json` maps sources to files
   one to one. The kit's mirrored `isTypingTarget` is gone: wcp gates only its `g <letter>`
   sequences on it, which the kit doesn't mirror, and nothing called it.
+- **Names follow the verb registry.** Predicates are `is*` / `has*` (`isFragment`,
+  `isHelpRequested`, `isPortInRange`, `isHardcodedColor`, `isApple`, `isModChord`, `isImeEnter`;
+  `checkIs*` mixed the verb and the predicate). Verbs outside the registry are gone:
+  `composePage` → `renderPage`, `resolveIncludes` → `renderIncludes`, `getPageMeta` →
+  `parsePageMeta`, `inspectPage` → `getPageLayout`, `activateChapter` → `setActiveChapter`,
+  `labelStackedTable` → `reconcileStackedTableLabels`, `openChapter` → `commitChapter`,
+  `writeScaffoldFiles` → `generateScaffoldFiles`; the spotlight's mirrored wcp names
+  (`animateClose`, `completeClosingNow`) stay until wcp renames them. Abbreviations in the flag
+  parser are spelled out, values say what they hold (`logicClassName`, not `logicClass`), and the
+  kit's buttons share one `--kmwc-focus-ring` token.
 
 ## [1.0.0-rc15] - 2026-11-27 [PUBLISHED]
 

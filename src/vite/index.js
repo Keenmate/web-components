@@ -25,7 +25,7 @@ import { loadPeerModule } from '../helpers/peer-modules.js';
 import { isAbsoluteUrl, mapToPathWithoutLeadingSlash, mapToPosixPath, mapToUrlWithoutTrailingSlash } from '../helpers/url.js';
 import { PAGE_CONFIG_GLOBAL } from '../examples/constants.js';
 import { renderThemeBootstrapScript } from '../examples/theme-switch.js';
-import { composePage, insertIntoHead, insertBeforeBodyEnd } from './page-composer.js';
+import { renderPage, insertIntoHead, insertBeforeBodyEnd } from './page-composer.js';
 import { loadCodeHighlighter } from './code-highlighter.js';
 import { generateChapterIndex } from './chapter-index.js';
 
@@ -129,7 +129,7 @@ export function createExamplesPlugin(pluginConfig = {}) {
         // Includes, demos, highlighted code and — for fragment pages — the shared
         // layout (page-composer.js). Full documents keep their own head and body.
         const highlightCode = await loadCodeHighlighter();
-        html = composePage(html, { config, pagePath: context.path, highlightCode });
+        html = renderPage(html, { config, pagePath: context.path, highlightCode });
 
         const isBuild = command === 'build';
         const pageConfig = {

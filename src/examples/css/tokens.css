@@ -83,6 +83,8 @@
         --kmwc-focused-bg: var(--base-focused-bg, transparent);
         --kmwc-focused-text-color: var(--base-focused-text-color, currentColor);
         --kmwc-focused-outline: var(--base-focused-outline, var(--kmwc-outline-width) solid var(--kmwc-accent-color));
+        /* The keyboard focus ring of the kit's own buttons (chrome, page buttons): stronger than a list's focused row. */
+        --kmwc-focus-ring: 2px solid var(--kmwc-accent-color);
 
         /* ======================================================================
            COLORS — INPUTS & CODE

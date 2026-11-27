@@ -16,15 +16,15 @@ const observedTables = new WeakSet();
 
 export function attachStackedTables(root = document) {
   for (const table of root.querySelectorAll(STACKED_TABLE_SELECTOR)) {
-    labelStackedTable(table);
+    reconcileStackedTableLabels(table);
     if (observedTables.has(table)) continue;
     observedTables.add(table);
     // childList only: the attributes set here never re-trigger it.
-    new MutationObserver(() => labelStackedTable(table)).observe(table, { childList: true, subtree: true });
+    new MutationObserver(() => reconcileStackedTableLabels(table)).observe(table, { childList: true, subtree: true });
   }
 }
 
-function labelStackedTable(table) {
+function reconcileStackedTableLabels(table) {
   const labels = getColumnLabels(table);
   for (const row of table.rows) {
     for (const [columnIndex, cell] of getCellsByColumn(row)) {

@@ -13,7 +13,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
-import { composePage } from './page-composer.js';
+import { renderPage } from './page-composer.js';
 import { generateSlug, generateUniqueId, getChapterCode, getChapterTitle } from '../examples/sections.js';
 import { mapToPlainText } from '../helpers/html.js';
 
@@ -79,7 +79,7 @@ export function generateChapterIndex(config, pages, readFile = (path) => readFil
     .flatMap(([, pagePath]) => {
       const pageHref = basename(pagePath);
       try {
-        const composedHtml = composePage(readFile(pagePath), { config, pagePath: `/${pageHref}` });
+        const composedHtml = renderPage(readFile(pagePath), { config, pagePath: `/${pageHref}` });
         return getPageChapters(composedHtml, { pageHref });
       } catch {
         return []; // a broken page reports its own error when served — never break the index

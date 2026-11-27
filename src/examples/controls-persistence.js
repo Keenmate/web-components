@@ -30,7 +30,7 @@ export function getControlsStorageKey(pageId, storagePrefix = getPageConfig().st
 }
 
 
-function saveControlsState(storageKey, controls) {
+function setStoredControlsState(storageKey, controls) {
   const controlsState = {};
   for (const control of controls) {
     if (control.type === 'radio') {
@@ -84,7 +84,7 @@ export function attachControlsPersistence(pageId, root = document) {
 
   // 3) Save on every subsequent change.
   const handleControlChange = (event) => {
-    if (event.target?.closest?.(CONTROLS_PANEL_SELECTOR)) saveControlsState(storageKey, controls);
+    if (event.target?.closest?.(CONTROLS_PANEL_SELECTOR)) setStoredControlsState(storageKey, controls);
   };
   root.addEventListener('change', handleControlChange);
   root.addEventListener('input', handleControlChange);

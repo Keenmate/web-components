@@ -48,11 +48,11 @@ import { parseWidths, getPageProblems, getSelectorSubject, getPageRules, DEFAULT
 import { CHAPTER_NAV_CLASSES, COPY_LINK_CLASSES, DEMO_CLASSES, INDEX_PAGE_CLASSES, LOG_LINE_CLASSES, LOG_LINE_VARIANT_CLASSES, SPOTLIGHT_CLASSES, THEME_SWITCH_CLASSES } from '../src/examples/constants.js';
 import { appendLogLine } from '../src/examples/log-line.js';
 import { generateChapterIndex, getPageChapters, getHeadingText } from '../src/vite/chapter-index.js';
-import { searchChapters, checkMatchesAny, renderHighlightedText } from '../src/examples/chapter-search.js';
+import { searchChapters, hasMatchingField, renderHighlightedText } from '../src/examples/chapter-search.js';
 import { getMovedIndex } from '../src/examples/spotlight.js';
 import { findSectionByHash, getChapterCode, mapToCodeKey } from '../src/examples/sections.js';
 import { getExamplePages } from '../src/vite/index.js';
-import { composePage, resolveIncludes, renderDemos, renderLanguageCodeBlocks, getLanguageCodeBlocks, checkIsFragment, insertBeforeBodyEnd, getSocialImageUrl } from '../src/vite/page-composer.js';
+import { renderPage, renderIncludes, renderDemos, renderLanguageCodeBlocks, getLanguageCodeBlocks, isFragment, insertBeforeBodyEnd, getSocialImageUrl } from '../src/vite/page-composer.js';
 import { loadCodeHighlighter } from '../src/vite/code-highlighter.js';
 import { mapToEscapedHtml, mapToDecodedHtml, mapToPlainText } from '../src/helpers/html.js';
 import { mapToDedentedText, replaceMarkedBlock, getLineNumber, mapToBlankedText } from '../src/helpers/text.js';
@@ -462,11 +462,11 @@ test('composer: includes — parameters, content, nesting, comments, cycles', ()
     'partials/title.html': '<h2>{{text}}</h2>',
     'partials/loop.html': '<kmwc-include src="partials/loop.html"></kmwc-include>',
   });
-  const html = resolveIncludes('<kmwc-include src="partials/card.html" card-id="c1" heading="Hello">body</kmwc-include>', { root: '/x', readFile });
+  const html = renderIncludes('<kmwc-include src="partials/card.html" card-id="c1" heading="Hello">body</kmwc-include>', { root: '/x', readFile });
   assert.match(html, /<div class="card" id="c1"><h2>Hello<\/h2>body \{\{unknown\}\}<\/div>/);
   assert.match(html, /<!-- usage: <kmwc-include src="partials\/card.html"> -->/, 'includes inside comments are left alone');
-  assert.throws(() => resolveIncludes('<kmwc-include src="partials/loop.html"/>', { root: '/x', readFile }), /include cycle/);
-  assert.throws(() => resolveIncludes('<kmwc-include></kmwc-include>', { root: '/x', readFile }), /without src/);
+  assert.throws(() => renderIncludes('<kmwc-include src="partials/loop.html"/>', { root: '/x', readFile }), /include cycle/);
+  assert.throws(() => renderIncludes('<kmwc-include></kmwc-include>', { root: '/x', readFile }), /without src/);
 });
 
 test('composer: demos render live markup + escaped, dedented code', () => {
@@ -528,8 +528,8 @@ test('composer: a highlighted page shows exactly the code text it would without 
   let codeBlockCount = 0;
   for (const page of pages) {
     const pageHtml = readFileSync(join(PLAYGROUND_ROOT, page), 'utf8');
-    const plainTexts = getCodeTexts(composePage(pageHtml, { config, pagePath: page }));
-    const highlightedHtml = composePage(pageHtml, { config, pagePath: page, highlightCode });
+    const plainTexts = getCodeTexts(renderPage(pageHtml, { config, pagePath: page }));
+    const highlightedHtml = renderPage(pageHtml, { config, pagePath: page, highlightCode });
     assert.deepEqual(getCodeTexts(highlightedHtml), plainTexts, page);
     codeBlockCount += plainTexts.length;
   }
@@ -562,7 +562,7 @@ test('composer: hand-written code blocks are highlighted only when they name a l
 
 test('composer: fragments get the layout, full documents pass through', () => {
   const config = mapKmwcConfig(createPackageJson({ title: 'Web Sample' }), '/x');
-  const pageHtml = composePage(
+  const pageHtml = renderPage(
     '<meta name="kmwc:title" content="Basics">\n<meta name="kmwc:subtitle" content="Sub">\n<meta name="kmwc:body-class" content="dark-output">\n<link rel="stylesheet" href="local.css">\n<div class="card">x</div>',
     { config, pagePath: '/examples-basics.html' }
   );
@@ -573,7 +573,7 @@ test('composer: fragments get the layout, full documents pass through', () => {
   assert.ok(!pageHtml.includes('kmwc:title'));
 
   // A <style> inside a script is a string (shadow-DOM styles, an SVG's own <style>) — it stays put.
-  const scriptStyleHtml = composePage(
+  const scriptStyleHtml = renderPage(
     '<meta name="kmwc:title" content="X">\n<style>.page{}</style>\n<script>el.innerHTML = `<style>.shadow{}</style><span></span>`;</script>',
     { config, pagePath: '/examples-x.html' }
   );
@@ -581,7 +581,7 @@ test('composer: fragments get the layout, full documents pass through', () => {
   assert.match(scriptStyleHtml, /<\/head>[\s\S]*<script>el\.innerHTML = `<style>\.shadow\{\}<\/style><span><\/span>`;<\/script>/);
 
   // `<link>` as text in an attribute value (a tooltip) is part of its tag, not an element to move.
-  const attributeTextHtml = composePage(
+  const attributeTextHtml = renderPage(
     '<meta name="kmwc:title" content="X">\n<link rel="stylesheet" href="a.css">\n<span title="put the <link> in <head>">tip</span>',
     { config, pagePath: '/examples-x.html' }
   );
@@ -590,7 +590,7 @@ test('composer: fragments get the layout, full documents pass through', () => {
   assert.ok(attributeTextHtml.includes('<span title="put the <link> in <head>">tip</span>'));
 
   // The other shapes: single quotes, <style> as attribute text, and a `>` before the real end of a tag.
-  const attributeShapesHtml = composePage(
+  const attributeShapesHtml = renderPage(
     [
       '<meta name="kmwc:title" content="X">',
       `<abbr title='a <link rel="x"> tag'>single</abbr>`,
@@ -609,22 +609,22 @@ test('composer: fragments get the layout, full documents pass through', () => {
   assert.match(headHtml, /<style>\.page\{\}<\/style>/);
   assert.ok(bodyHtml.includes('<div data-rule="a > b"></div>'));
 
-  const bareHtml = composePage('<meta name="kmwc:layout" content="bare">\n<meta name="kmwc:entry" content="none">\n<p>index</p>', { config, pagePath: '/index.html' });
+  const bareHtml = renderPage('<meta name="kmwc:layout" content="bare">\n<meta name="kmwc:entry" content="none">\n<p>index</p>', { config, pagePath: '/index.html' });
   assert.ok(!bareHtml.includes('<header>') && !bareHtml.includes('src="/src/index.ts"'));
-  assert.throws(() => composePage('<p>no title</p>', { config, pagePath: '/x.html' }), /needs <meta name="kmwc:title"/);
+  assert.throws(() => renderPage('<p>no title</p>', { config, pagePath: '/x.html' }), /needs <meta name="kmwc:title"/);
 
   const fullDocument = '<!DOCTYPE html><html><head><title>Legacy</title></head><body><p>legacy</p></body></html>';
-  const composedFullDocument = composePage(fullDocument, { config, pagePath: '/legacy.html' });
+  const composedFullDocument = renderPage(fullDocument, { config, pagePath: '/legacy.html' });
   assert.match(composedFullDocument, /<meta property="og:title" content="Legacy">/, 'a full document gets link-preview tags');
   assert.equal(composedFullDocument.replace(/\s*<(meta|link) [^>]*>\s*/g, ''), fullDocument, 'and nothing else changes');
   const ownPreviewDocument = '<!DOCTYPE html><html><head><meta property="og:title" content="Own"></head><body></body></html>';
-  assert.equal(composePage(ownPreviewDocument, { config, pagePath: '/own.html' }), ownPreviewDocument, 'its own og:title wins');
-  assert.ok(checkIsFragment('<!-- <html> in a comment --><p>x</p>'));
+  assert.equal(renderPage(ownPreviewDocument, { config, pagePath: '/own.html' }), ownPreviewDocument, 'its own og:title wins');
+  assert.ok(isFragment('<!-- <html> in a comment --><p>x</p>'));
   // Only a document START counts: `<html>` mentioned in a script or a code sample is still a fragment.
-  assert.ok(checkIsFragment('<meta name="kmwc:title" content="X">\n<script>// `dir` on any ancestor / <html> mirrors it</script>'));
-  assert.ok(checkIsFragment('<pre><code>&lt;html&gt;</code></pre><template><html></html></template>'));
-  assert.ok(!checkIsFragment('\ufeff<!-- header -->\n<html lang="en"><body></body></html>'));
-  assert.ok(!checkIsFragment('  <!doctype html>\n<p>x</p>'));
+  assert.ok(isFragment('<meta name="kmwc:title" content="X">\n<script>// `dir` on any ancestor / <html> mirrors it</script>'));
+  assert.ok(isFragment('<pre><code>&lt;html&gt;</code></pre><template><html></html></template>'));
+  assert.ok(!isFragment('\ufeff<!-- header -->\n<html lang="en"><body></body></html>'));
+  assert.ok(!isFragment('  <!doctype html>\n<p>x</p>'));
 });
 
 test('helpers/html: one escaper and one decoder for the plugin, the CLI and the kit', () => {
@@ -687,7 +687,7 @@ test('composer: every page gets link-preview tags (Open Graph, Twitter card, can
   const getContent = (html, key) => html.match(new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)">`))?.[1];
   const config = mapKmwcConfig(createPackageJson({ title: 'Web Sample', examples: { canonicalOrigin: 'https://examples.web-sample.dev/', socialImage: '/social.png' } }), '/x');
 
-  const pageHead = getHead(composePage('<meta name="kmwc:title" content="Basics &amp; <em>more</em>">\n<meta name="kmwc:subtitle" content="Labels, <code>is-active</code> state">\n<p>x</p>', { config, pagePath: '/examples-basics.html' }));
+  const pageHead = getHead(renderPage('<meta name="kmwc:title" content="Basics &amp; <em>more</em>">\n<meta name="kmwc:subtitle" content="Labels, <code>is-active</code> state">\n<p>x</p>', { config, pagePath: '/examples-basics.html' }));
   assert.equal(getContent(pageHead, 'og:title'), 'Basics &amp; more', 'plain text: tags dropped, entities kept once');
   assert.equal(getContent(pageHead, 'og:site_name'), 'Web Sample');
   assert.equal(getContent(pageHead, 'og:description'), 'Labels, is-active state', 'the subtitle describes the page');
@@ -699,19 +699,19 @@ test('composer: every page gets link-preview tags (Open Graph, Twitter card, can
   assert.equal(getContent(pageHead, 'twitter:title'), 'Basics &amp; more');
 
   // kmwc:description beats the subtitle; no subtitle → the package tagline. The index is the site root.
-  const describedHead = getHead(composePage('<meta name="kmwc:title" content="X">\n<meta name="kmwc:subtitle" content="Sub">\n<meta name="kmwc:description" content="Own words">', { config, pagePath: '/examples-x.html' }));
+  const describedHead = getHead(renderPage('<meta name="kmwc:title" content="X">\n<meta name="kmwc:subtitle" content="Sub">\n<meta name="kmwc:description" content="Own words">', { config, pagePath: '/examples-x.html' }));
   assert.equal(getContent(describedHead, 'og:description'), 'Own words');
   // A typographic entity reaches the card as its character (web-treeview's subtitles showed a literal "&mdash;").
-  const entityHead = getHead(composePage('<meta name="kmwc:title" content="Drag &amp; drop">\n<meta name="kmwc:subtitle" content="Drag &mdash; a full workbench &hellip;">', { config, pagePath: '/examples-x.html' }));
+  const entityHead = getHead(renderPage('<meta name="kmwc:title" content="Drag &amp; drop">\n<meta name="kmwc:subtitle" content="Drag &mdash; a full workbench &hellip;">', { config, pagePath: '/examples-x.html' }));
   assert.equal(getContent(entityHead, 'og:description'), 'Drag — a full workbench …');
   assert.equal(getContent(entityHead, 'og:title'), 'Drag &amp; drop');
-  const indexHead = getHead(composePage('<meta name="kmwc:layout" content="bare">\n<meta name="kmwc:title" content="Web Sample">\n<p>index</p>', { config, pagePath: '/index.html' }));
+  const indexHead = getHead(renderPage('<meta name="kmwc:layout" content="bare">\n<meta name="kmwc:title" content="Web Sample">\n<p>index</p>', { config, pagePath: '/index.html' }));
   assert.equal(getContent(indexHead, 'og:description'), 'A sample');
   assert.equal(getContent(indexHead, 'og:url'), 'https://examples.web-sample.dev/');
 
   // No origin: no URL tags (a preview URL must be absolute), a relative image is dropped, a summary card.
   const noOriginConfig = mapKmwcConfig(createPackageJson({ title: 'Web Sample', examples: { socialImage: 'social.png' } }), '/x');
-  const noOriginHead = getHead(composePage('<meta name="kmwc:title" content="X">', { config: noOriginConfig, pagePath: '/examples-x.html' }));
+  const noOriginHead = getHead(renderPage('<meta name="kmwc:title" content="X">', { config: noOriginConfig, pagePath: '/examples-x.html' }));
   assert.equal(getContent(noOriginHead, 'og:title'), 'X');
   assert.ok(!/og:url|og:image|rel="canonical"/.test(noOriginHead));
   assert.equal(getContent(noOriginHead, 'twitter:card'), 'summary');
@@ -726,7 +726,7 @@ test('composer: every scaffold page (full and --minimal) composes', () => {
     for (const pageFile of readdirSync(variantRoot).filter((fileName) => fileName.endsWith('.html'))) {
       const pageHtml = renderTemplate(readFileSync(join(variantRoot, pageFile), 'utf8'), templateVariables);
       const readFile = (absolutePath, displayPath) => renderTemplate(readFileSync(join(DEVKIT_ROOT, 'templates', 'new', displayPath), 'utf8'), templateVariables);
-      const composedHtml = composePage(pageHtml, { config, pagePath: `/${pageFile}`, readFile });
+      const composedHtml = renderPage(pageHtml, { config, pagePath: `/${pageFile}`, readFile });
       assert.match(composedHtml, /^<!DOCTYPE html>/, `${variantDirectory}/${pageFile} did not compose to a document`);
       assert.ok(!/<kmwc-(include|demo)\b/.test(composedHtml.replace(/<!--[\s\S]*?-->/g, '')), `${variantDirectory}/${pageFile} left a kmwc tag`);
     }
@@ -787,8 +787,8 @@ test('chapter search: code or title contains the query (wcp matchesAny); exact c
   assert.deepEqual(getLabels('data-theme'), ['TH07'], 'the whole query is one substring');
   assert.deepEqual(getLabels('theme api'), [], 'words are not split (wcp semantics)');
 
-  assert.ok(checkMatchesAny([null, 'Dark mode'], ' MODE '));
-  assert.ok(!checkMatchesAny(['Dark mode'], 'light'));
+  assert.ok(hasMatchingField([null, 'Dark mode'], ' MODE '));
+  assert.ok(!hasMatchingField(['Dark mode'], 'light'));
   assert.equal(renderHighlightedText('Per-instance <data>-Theme', 'theme'), 'Per-instance &lt;data&gt;-<mark>Theme</mark>');
   assert.equal(renderHighlightedText('aaaa', 'aa'), '<mark>aa</mark><mark>aa</mark>');
   assert.equal(renderHighlightedText('a & b', ' '), 'a &amp; b');

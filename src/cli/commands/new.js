@@ -92,7 +92,7 @@ export function checkPrefix(prefix, reservedPrefixes) {
 const isPackageNameTaken = (packageName) => getNpmViewField(packageName, 'name') === packageName;
 
 /** Render every template under `templateRoot` into `targetPath` (later calls overwrite earlier files). */
-function writeScaffoldFiles(templateRoot, targetPath, variables, featureName) {
+function generateScaffoldFiles(templateRoot, targetPath, variables, featureName) {
   for (const templateFile of getFilesRecursive(templateRoot)) {
     const relativePath = templateFile
       .replace(/__FEATURE__/g, featureName)
@@ -264,8 +264,8 @@ export async function run(args) {
 
   // ── scaffold files ───────────────────────────────────────────────────────
   const isMinimal = !!args.minimal;
-  writeScaffoldFiles(SCAFFOLD_ROOT, targetPath, variables, featureName);
-  if (isMinimal) writeScaffoldFiles(MINIMAL_OVERLAY_ROOT, targetPath, variables, featureName);
+  generateScaffoldFiles(SCAFFOLD_ROOT, targetPath, variables, featureName);
+  if (isMinimal) generateScaffoldFiles(MINIMAL_OVERLAY_ROOT, targetPath, variables, featureName);
 
   const packageJson = generatePackageJson({
     componentId,

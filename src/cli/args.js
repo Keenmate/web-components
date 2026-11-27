@@ -6,34 +6,38 @@
  *
  * @param {string[]} args
  * @param {{ booleans?: string[], values?: string[] }} [flagSpec]
+ * @returns {{ _: string[], [flag: string]: unknown }} positionals in `_`, each flag by name
  */
 export function parseArgs(args, flagSpec = {}) {
   const booleanFlags = new Set(flagSpec.booleans || []);
   const valueFlags = new Set(['root', ...(flagSpec.values || [])]);
-  const out = { _: [] };
-  for (let i = 0; i < args.length; i++) {
-    const arg = args[i];
+  const parsedArgs = { _: [] };
+  for (let argIndex = 0; argIndex < args.length; argIndex++) {
+    const arg = args[argIndex];
     if (!arg.startsWith('-') || arg === '-') {
-      out._.push(arg);
+      parsedArgs._.push(arg);
       continue;
     }
     if (!arg.startsWith('--')) throw new Error(`unknown option "${arg}"`);
-    const [key, inline] = arg.slice(2).split(/=(.*)/s);
-    if (booleanFlags.has(key)) {
-      if (inline !== undefined) throw new Error(`--${key} takes no value`);
-      out[key] = true;
-    } else if (valueFlags.has(key)) {
-      if (inline !== undefined) out[key] = inline;
-      else if (args[i + 1] !== undefined && !args[i + 1].startsWith('--')) out[key] = args[++i];
-      else throw new Error(`--${key} needs a value`);
+    const [flagName, inlineValue] = arg.slice(2).split(/=(.*)/s);
+    if (booleanFlags.has(flagName)) {
+      if (inlineValue !== undefined) throw new Error(`--${flagName} takes no value`);
+      parsedArgs[flagName] = true;
+    } else if (valueFlags.has(flagName)) {
+      const nextArg = args[argIndex + 1];
+      if (inlineValue !== undefined) parsedArgs[flagName] = inlineValue;
+      else if (nextArg !== undefined && !nextArg.startsWith('--')) {
+        parsedArgs[flagName] = nextArg;
+        argIndex++;
+      } else throw new Error(`--${flagName} needs a value`);
     } else {
-      throw new Error(`unknown option "--${key}"`);
+      throw new Error(`unknown option "--${flagName}"`);
     }
   }
-  return out;
+  return parsedArgs;
 }
 
-/** True when the arguments ask for help (`--help` or `-h` anywhere). */
-export function checkIsHelpRequested(args) {
+/** Do the arguments ask for help (`--help` or `-h` anywhere)? */
+export function isHelpRequested(args) {
   return args.some((arg) => arg === '--help' || arg === '-h');
 }

@@ -93,7 +93,7 @@ export function mountChapterNav(navConfig = {}) {
     itemLink.href = chapter.href;
     itemLink.textContent = chapter.label;
     itemLink.addEventListener('click', () => {
-      if (chapter.id) activateChapter(chapter.id);
+      if (chapter.id) setActiveChapter(chapter.id);
       closePanel();
     });
     listItem.appendChild(itemLink);
@@ -156,7 +156,7 @@ export function mountChapterNav(navConfig = {}) {
     panelElement.style.top = `${Math.max(8, Math.min(toggleRect.top, window.innerHeight - panelElement.offsetHeight - 8))}px`;
   }
 
-  function stopPanelPositioning() {
+  function detachPanelPositioning() {
     positioningRequestId++;
     if (stopAutoUpdateHandler) {
       stopAutoUpdateHandler();
@@ -176,7 +176,7 @@ export function mountChapterNav(navConfig = {}) {
     isPanelOpen = false;
     rootElement.classList.remove(CHAPTER_NAV_CLASSES.rootOpen);
     toggleButton.setAttribute('aria-expanded', 'false');
-    stopPanelPositioning();
+    detachPanelPositioning();
   }
   toggleButton.addEventListener('click', () => (isPanelOpen ? closePanel() : openPanel()));
 
@@ -194,7 +194,7 @@ export function mountChapterNav(navConfig = {}) {
 
   // ── scroll-spy (in-page chapters only) ───────────────────────────────────
   let activeChapterId = null;
-  function activateChapter(chapterId) {
+  function setActiveChapter(chapterId) {
     if (chapterId === activeChapterId) return;
     itemElementsById[activeChapterId]?.classList.remove(CHAPTER_NAV_CLASSES.itemActive);
     activeChapterId = chapterId;
@@ -208,13 +208,13 @@ export function mountChapterNav(navConfig = {}) {
     // At the bottom of the page the last chapters may never reach the top
     // threshold (short page / short trailing sections) — the last one wins.
     const isAtPageBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
-    if (isAtPageBottom && window.scrollY > 0) return activateChapter(chapters[chapters.length - 1].id);
+    if (isAtPageBottom && window.scrollY > 0) return setActiveChapter(chapters[chapters.length - 1].id);
     let currentChapterId = chapters[0].id;
     for (const chapter of chapters) {
       if (chapter.section.getBoundingClientRect().top <= ACTIVE_CHAPTER_OFFSET_PX) currentChapterId = chapter.id;
       else break;
     }
-    activateChapter(currentChapterId);
+    setActiveChapter(currentChapterId);
   }
   let isFrameScheduled = false;
   const handleScroll = () => {
@@ -233,7 +233,7 @@ export function mountChapterNav(navConfig = {}) {
 
   mountedChapterNav = {
     unmount() {
-      stopPanelPositioning();
+      detachPanelPositioning();
       document.removeEventListener('keydown', handleDocumentKeydown);
       document.removeEventListener('click', handleDocumentClick);
       window.removeEventListener('scroll', handleScroll);

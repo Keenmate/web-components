@@ -37,7 +37,7 @@
     }
 
     .kmwc-spotlight__trigger:focus-visible {
-        outline: 2px solid var(--kmwc-accent-color);
+        outline: var(--kmwc-focus-ring);
         outline-offset: 2px;
     }
 

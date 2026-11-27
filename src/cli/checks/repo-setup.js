@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { DEVKIT_PACKAGE_NAME, LEGACY_FILES, PLAYWRIGHT_CONFIG_FILES, REGISTRY_KINDS, VITE_CONFIG_FILES } from '../../constants.js';
 import { getPortsForBlock } from '../../registry.js';
 import { getFirstExistingFile } from '../../helpers/file-system.js';
-import { checkIsFragment } from '../../vite/page-composer.js';
+import { isFragment } from '../../vite/page-composer.js';
 import { CLAUDE_BLOCK_START, getScriptsPlan, getSyncPlan } from '../sync-plan.js';
 import { parseLegacyGlobalName } from './library-output.js';
 
@@ -110,7 +110,7 @@ export function checkLegacyFiles({ config, pages }, { addPass, addWarning, addEr
   if (pages.length && !legacyPageCount) addPass('pages', `${pages.length} page(s), none reference legacy helpers`);
 
   // Pages still carrying their own <head> + header chrome — the copy-paste that fragment pages (shared layout) remove.
-  const boilerplatePageFiles = pages.filter(({ text }) => !checkIsFragment(text) && BOILERPLATE_HEADER_PATTERN.test(text)).map(({ file }) => file);
+  const boilerplatePageFiles = pages.filter(({ text }) => !isFragment(text) && BOILERPLATE_HEADER_PATTERN.test(text)).map(({ file }) => file);
   if (boilerplatePageFiles.length) {
     addWarning(
       'pages',

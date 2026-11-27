@@ -75,7 +75,7 @@ export function findShadowOnlyRules(rules) {
   const getShadowRoots = (root) =>
     [...root.querySelectorAll('*')].filter((element) => element.shadowRoot).flatMap((element) => [element.shadowRoot, ...getShadowRoots(element.shadowRoot)]);
   const shadowRoots = getShadowRoots(document);
-  const safeQuery = (root, selector) => {
+  const querySelectorOrNull = (root, selector) => {
     try {
       return root.querySelector(selector);
     } catch {
@@ -83,8 +83,8 @@ export function findShadowOnlyRules(rules) {
     }
   };
   return rules.flatMap(({ selector, subject }) => {
-    if (safeQuery(document, subject)) return [];
-    const shadowRoot = shadowRoots.find((root) => safeQuery(root, subject));
+    if (querySelectorOrNull(document, subject)) return [];
+    const shadowRoot = shadowRoots.find((root) => querySelectorOrNull(root, subject));
     return shadowRoot ? [{ selector, host: shadowRoot.host.localName }] : [];
   });
 }
@@ -113,17 +113,17 @@ export function getPageProblems(pageReport) {
  * layers (a closed nav panel, a toast), which don't widen the page. Undefined elements
  * carrying `undefinedAttribute` are left undefined on purpose and don't count.
  */
-function inspectPage({ maxOffenders, undefinedAttribute }) {
+function getPageLayout({ maxOffenders, undefinedAttribute }) {
   const viewportWidth = document.documentElement.clientWidth;
   // Shadow roots count: a component's own internals can widen the page too.
   const getParent = (element) => element.parentElement || element.getRootNode().host || null;
-  const describeOne = (element) => `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ''}${[...element.classList].slice(0, 2).map((name) => `.${name}`).join('')}`;
-  const describe = (element) => {
+  const getElementLabel = (element) => `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ''}${[...element.classList].slice(0, 2).map((name) => `.${name}`).join('')}`;
+  const getElementPath = (element) => {
     const host = element.getRootNode().host;
-    return host ? `${describe(host)} › ${describeOne(element)}` : describeOne(element);
+    return host ? `${getElementPath(host)} › ${getElementLabel(element)}` : getElementLabel(element);
   };
   const getAllElements = (root) => [...root.querySelectorAll('*')].flatMap((element) => (element.shadowRoot ? [element, ...getAllElements(element.shadowRoot)] : [element]));
-  const checkIsContained = (element) => {
+  const isContained = (element) => {
     for (let current = element; current && current !== document.body; current = getParent(current)) {
       const style = getComputedStyle(current);
       if (style.position === 'fixed' || style.visibility === 'hidden' || style.display === 'none') return true;
@@ -134,13 +134,13 @@ function inspectPage({ maxOffenders, undefinedAttribute }) {
   const allElements = getAllElements(document.body);
   const pastEdge = allElements.filter((element) => {
     const box = element.getBoundingClientRect();
-    return box.width > 0 && box.right > viewportWidth + 1 && !checkIsContained(element);
+    return box.width > 0 && box.right > viewportWidth + 1 && !isContained(element);
   });
-  const checkContainsDeep = (element, other) => {
+  const isInsideOrSelf = (element, other) => {
     for (let current = other; current; current = getParent(current)) if (current === element) return true;
     return false;
   };
-  const offenders = pastEdge.filter((element) => !pastEdge.some((other) => other !== element && checkContainsDeep(element, other))).map(describe);
+  const offenders = pastEdge.filter((element) => !pastEdge.some((other) => other !== element && isInsideOrSelf(element, other))).map(getElementPath);
   // Text past the edge inside a box that fits: a long word with no break opportunity.
   const textRoots = [document.body, ...allElements.filter((element) => element.shadowRoot).map((element) => element.shadowRoot)];
   const textNodes = textRoots.flatMap((root) => {
@@ -156,8 +156,8 @@ function inspectPage({ maxOffenders, undefinedAttribute }) {
     range.selectNodeContents(textNode);
     const box = range.getBoundingClientRect();
     const parentStyle = getComputedStyle(parent);
-    if (box.right > viewportWidth + 1 && !['hidden', 'clip', 'auto', 'scroll'].includes(parentStyle.overflowX) && !checkIsContained(parent)) {
-      offenders.push(`${describe(parent)} "${textNode.textContent.trim().slice(0, 40)}"`);
+    if (box.right > viewportWidth + 1 && !['hidden', 'clip', 'auto', 'scroll'].includes(parentStyle.overflowX) && !isContained(parent)) {
+      offenders.push(`${getElementPath(parent)} "${textNode.textContent.trim().slice(0, 40)}"`);
     }
   }
   const undefinedElements = [...new Set([...document.querySelectorAll(`:not(:defined):not([${undefinedAttribute}])`)].map((element) => element.localName).filter((name) => name.includes('-')))];
@@ -185,7 +185,7 @@ async function loadPageReport(browser, pageUrl, width, pageRules = []) {
   try {
     await page.goto(pageUrl, { waitUntil: 'networkidle', timeout: 30_000 });
     await page.waitForTimeout(SETTLE_MS);
-    const inspection = await page.evaluate(inspectPage, { maxOffenders: MAX_OFFENDERS, undefinedAttribute: UNDEFINED_ON_PURPOSE_ATTRIBUTE });
+    const inspection = await page.evaluate(getPageLayout, { maxOffenders: MAX_OFFENDERS, undefinedAttribute: UNDEFINED_ON_PURPOSE_ATTRIBUTE });
     const shadowOnlyRules = pageRules.length ? await page.evaluate(findShadowOnlyRules, pageRules) : [];
     return { width, errors: [...new Set(errors)], ...inspection, shadowOnlyRules };
   } catch (error) {

@@ -168,12 +168,12 @@ export function mountSpotlight() {
     }
     if (activeIndex >= 0) input.setAttribute('aria-activedescendant', getItemId(activeIndex));
     else input.removeAttribute('aria-activedescendant');
-    if (nextItem) revealInResults(nextItem);
+    if (nextItem) scrollItemIntoResults(nextItem);
   }
 
   /** Scroll the results list (never the page) so `item` shows: the nearest edge, like `block: 'nearest'`. */
   // mirrors web-components-core dom/scroll-container.ts scrollIntoContainer() (vertical, container = the list)
-  function revealInResults(item) {
+  function scrollItemIntoResults(item) {
     const listTop = results.getBoundingClientRect().top + results.clientTop;
     const listBottom = listTop + results.clientHeight;
     const itemBox = item.getBoundingClientRect();
@@ -188,7 +188,7 @@ export function mountSpotlight() {
   }
 
   // ── commit (spotlight only: rows are links) ──────────────────────────────
-  function openChapter(chapter, isNewTab) {
+  function commitChapter(chapter, isNewTab) {
     if (!chapter) return;
     if (isNewTab) {
       window.open(chapter.href, '_blank', 'noopener');
@@ -293,7 +293,7 @@ export function mountSpotlight() {
       setActiveIndex(getMovedIndex(activeIndex, shownChapters.length, direction));
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      openChapter(shownChapters[activeIndex], event.ctrlKey || event.metaKey);
+      commitChapter(shownChapters[activeIndex], event.ctrlKey || event.metaKey);
     } else if (event.key === 'Tab') {
       event.preventDefault(); // wcp: Tab selects one wizard step — a jump list has none; keep focus here
     } else if (event.key === 'Escape') {
@@ -315,7 +315,7 @@ export function mountSpotlight() {
     // Modified clicks (new tab / window) are the browser's.
     if (!itemElement || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    openChapter(shownChapters[Number(itemElement.dataset.index)], false);
+    commitChapter(shownChapters[Number(itemElement.dataset.index)], false);
   });
 
   backdrop.addEventListener('click', close);

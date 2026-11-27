@@ -17,7 +17,7 @@
  * unknown option is an error (exit 2), never ignored.
  */
 import { argv, exit } from 'node:process';
-import { parseArgs, checkIsHelpRequested } from './args.js';
+import { parseArgs, isHelpRequested } from './args.js';
 
 /** Every command: its module, the flags it takes and its usage text. */
 const COMMANDS = {
@@ -108,7 +108,7 @@ async function main() {
     return 2;
   }
   // Help never runs the command (`kmwc sync --help` once overwrote a Makefile).
-  if (checkIsHelpRequested(commandArgs)) {
+  if (isHelpRequested(commandArgs)) {
     renderUsage(commandName);
     return 0;
   }

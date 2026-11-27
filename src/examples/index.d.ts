@@ -93,7 +93,7 @@ export function scrollToChapterHash(hash?: string): boolean;
 /** Chapters whose code or title contains the query; exact code (`th7` = TH07) first, then code prefix, then the rest. */
 export function searchChapters<T extends Pick<Chapter, 'code' | 'title'>>(chapters: T[], query: string): T[];
 /** Substring match of `needle` against any field (web-commandpalette matchesAny). */
-export function checkMatchesAny(fields: readonly unknown[], needle: string): boolean;
+export function hasMatchingField(fields: readonly unknown[], needle: string): boolean;
 /** Escaped `text` with the occurrences of `needle` in <mark> (web-commandpalette highlight). */
 export function renderHighlightedText(text: string, needle: string): string;
 /** Escape `& < > " '` for HTML text and attribute values — use it whenever a page builds markup from data. */

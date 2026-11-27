@@ -11,7 +11,7 @@ export { mountExamplesKit } from './kit.js';
 export { mountChapterNav } from './chapter-nav.js';
 export { mountSpotlight } from './spotlight.js';
 export { attachChapterLinks, scrollToChapterHash } from './chapter-links.js';
-export { searchChapters, checkMatchesAny, renderHighlightedText } from './chapter-search.js';
+export { searchChapters, hasMatchingField, renderHighlightedText } from './chapter-search.js';
 export { mapToEscapedHtml } from '../helpers/html.js';
 export { attachCopyLinks, getSectionUrl } from './copy-link.js';
 export { copyText } from './clipboard.js';

@@ -23,7 +23,7 @@ const RANK_TEXT = 2;
 
 /** Substring match of `needle` against any of `fields`. Empty needle matches all. */
 // mirrors web-commandpalette src/helpers/filter.ts matchesAny()
-export function checkMatchesAny(fields, needle) {
+export function hasMatchingField(fields, needle) {
   const query = mapToNormalizedText(needle).trim();
   if (!query) return true;
   return fields.some((field) => mapToNormalizedText(field).includes(query));
@@ -48,7 +48,7 @@ export function searchChapters(chapters, query) {
   chapters.forEach((chapter, chapterIndex) => {
     const code = mapToNormalizedText(chapter.code);
     const isExactCode = code !== '' && mapToCodeKey(code) === queryCodeKey;
-    if (!isExactCode && !checkMatchesAny(getChapterFields(chapter), needle)) return;
+    if (!isExactCode && !hasMatchingField(getChapterFields(chapter), needle)) return;
     const rank = isExactCode ? RANK_EXACT_CODE : code.startsWith(needle) ? RANK_CODE_PREFIX : RANK_TEXT;
     rankedChapters.push({ chapter, rank, chapterIndex });
   });

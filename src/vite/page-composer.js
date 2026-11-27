@@ -127,7 +127,7 @@ export function getAttributes(attributeText) {
  * (the tag's inner HTML). Unknown {{placeholders}} are left untouched — a
  * partial may legitimately show template syntax.
  */
-export function resolveIncludes(html, { root, includeChain = [], readFile = defaultReadFile }) {
+export function renderIncludes(html, { root, includeChain = [], readFile = getIncludedFileText }) {
   if (includeChain.length > MAX_INCLUDE_DEPTH) throw new Error(`kmwc: includes nested deeper than ${MAX_INCLUDE_DEPTH}: ${includeChain.join(' → ')}`);
   return mapOutsideComments(html, (text) =>
     text.replace(INCLUDE_PATTERN, (includeTag, attributeText, innerHtml = '') => {
@@ -137,12 +137,12 @@ export function resolveIncludes(html, { root, includeChain = [], readFile = defa
       const partialHtml = readFile(resolve(root, partialPath), partialPath);
       const variables = { ...parameters, content: innerHtml.trim() };
       const filledHtml = partialHtml.replace(/\{\{\s*([a-zA-Z][\w]*)\s*\}\}/g, (placeholder, name) => (name in variables ? variables[name] : placeholder));
-      return resolveIncludes(filledHtml, { root, includeChain: [...includeChain, partialPath], readFile });
+      return renderIncludes(filledHtml, { root, includeChain: [...includeChain, partialPath], readFile });
     })
   );
 }
 
-function defaultReadFile(absolutePath, displayPath) {
+function getIncludedFileText(absolutePath, displayPath) {
   if (!existsSync(absolutePath)) throw new Error(`kmwc: <kmwc-include src="${displayPath}"> — file not found (${absolutePath})`);
   return readFileSync(absolutePath, 'utf8');
 }
@@ -248,7 +248,7 @@ export function renderLanguageCodeBlocks(html, { pagePath = 'page', highlightCod
 }
 
 /** Read and remove the page's <meta name="kmwc:…"> tags (`kmwc:body-class` → `bodyClass`). */
-export function getPageMeta(html) {
+export function parsePageMeta(html) {
   const pageMeta = {};
   const htmlWithoutMeta = mapOutsideComments(html, (text) =>
     text.replace(PAGE_META_PATTERN, (metaTag, name, content) => {
@@ -259,11 +259,11 @@ export function getPageMeta(html) {
   return { pageMeta, htmlWithoutMeta };
 }
 
-export const checkIsFragment = (html) => !DOCUMENT_START_PATTERN.test(html);
+export const isFragment = (html) => !DOCUMENT_START_PATTERN.test(html);
 
 /** Wrap a fragment page in the devkit layout. */
 export function renderLayout(fragmentHtml, { config, pagePath }) {
-  const { pageMeta, htmlWithoutMeta } = getPageMeta(fragmentHtml);
+  const { pageMeta, htmlWithoutMeta } = parsePageMeta(fragmentHtml);
   const layout = pageMeta.layout || DEFAULT_LAYOUT;
   if (!LAYOUTS.includes(layout)) throw new Error(`kmwc: ${pagePath}: unknown kmwc:layout "${layout}" (${LAYOUTS.join(' | ')})`);
   if (layout === 'page' && !pageMeta.title) throw new Error(`kmwc: ${pagePath}: a fragment page needs <meta name="kmwc:title" content="…">`);
@@ -319,11 +319,11 @@ export function renderLayout(fragmentHtml, { config, pagePath }) {
 }
 
 /** The whole pipeline: includes → demos → layout (fragments only). */
-export function composePage(html, { config, pagePath, readFile, highlightCode }) {
-  let composedHtml = resolveIncludes(html, { root: config.root, readFile });
+export function renderPage(html, { config, pagePath, readFile, highlightCode }) {
+  let composedHtml = renderIncludes(html, { root: config.root, readFile });
   composedHtml = renderDemos(composedHtml, { pagePath, highlightCode });
   composedHtml = renderLanguageCodeBlocks(composedHtml, { pagePath, highlightCode });
-  if (checkIsFragment(composedHtml)) return renderLayout(composedHtml, { config, pagePath });
+  if (isFragment(composedHtml)) return renderLayout(composedHtml, { config, pagePath });
   if (OPEN_GRAPH_TITLE_PATTERN.test(composedHtml)) return composedHtml;
   return insertIntoHead(
     composedHtml,
