@@ -126,7 +126,7 @@ export function checkPageCode({ pages }, { addPass, addWarning }) {
     addWarning(
       'pages',
       `${file} line(s) ${copiedSnippets.map(({ line }) => line).join(', ')}: ${copiedSnippets.length} hand-copied snippet(s) of a live demo (first: ${copiedSnippets[0].reason})`,
-      `wrap the demo in <kmwc-demo> (see README › Fragment pages); a reference snippet that mirrors no demo on purpose: ${SNIPPET_ATTRIBUTE} on the block`
+      `wrap the demo in <kmwc-demo> (devkit docs/examples.md › Fragment pages); a reference snippet that mirrors no demo on purpose: ${SNIPPET_ATTRIBUTE} on the block`
     );
   }
   if (!copiedSnippetSources.length) addPass('pages', 'no hand-copied snippets of a live demo');

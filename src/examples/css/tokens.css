@@ -18,8 +18,9 @@
    tokens DO live on :root — the page is the scope here. Feature files read
    only --kmwc-* tokens; colour literals live in this file alone.
 
-   Re-theme a component's example site via package.json#kmwc.theme (injected
-   as --kmwc-accent-color / --kmwc-accent-end-color) — never by copying CSS. */
+   A repo's colours come from its `accent` pair in the devkit's components.json
+   (injected as --kmwc-accent-color / --kmwc-accent-end-color; package.json#kmwc.theme
+   still overrides it) — never by copying CSS. */
 @layer kmwc {
     /* ==========================================================================
        COLOR SCHEME — driven by <html data-theme> (theme switch)

@@ -136,7 +136,7 @@ export function checkPageCss({ pages, localStylesheet }, { addPass, addWarning }
     .filter((source) => source.duplicates.length);
   for (const { file, duplicates } of kitDuplicateSources) {
     const shownDuplicates = renderFirstItems(duplicates, (duplicate) => `${duplicate.found} → ${duplicate.advice}`);
-    addWarning('pages', `${file}: ${duplicates.length} rule(s) / style(s) the kit already covers — ${shownDuplicates}`, 'use the kit (devkit README "Examples kit")');
+    addWarning('pages', `${file}: ${duplicates.length} rule(s) / style(s) the kit already covers — ${shownDuplicates}`, 'use the kit (devkit docs/examples.md)');
   }
   if (pages.length && !kitDuplicateSources.length) addPass('pages', 'no page CSS re-implements the kit');
 

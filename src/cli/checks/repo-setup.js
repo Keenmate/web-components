@@ -29,7 +29,7 @@ function getMajorVersion(versionRange) {
 /** Doctor step: the kmwc section, and what link previews of the example site need. */
 export function checkPackageConfig({ config }, { addPass, addWarning, addError }) {
   if (!config.hasPackageConfig) {
-    addError('config', 'package.json has no "kmwc" section', 'add { "kmwc": { "title", "prefix", "ports", … } } — see the devkit README');
+    addError('config', 'package.json has no "kmwc" section', 'add { "kmwc": { "title", "prefix", "ports", … } } — see the devkit docs/usage.md');
     return;
   }
   addPass('config', 'package.json#kmwc present');
@@ -45,7 +45,7 @@ export function checkPackageConfig({ config }, { addPass, addWarning, addError }
     !config.tagline && 'description (kmwc.tagline or package.json description)',
     !config.examples.socialImage && 'image (run `kmwc social-image`, commit social.png)',
   ].filter(Boolean);
-  if (missingPreviewParts.length) addWarning('config', `link previews of the example site have no ${missingPreviewParts.join(' and no ')}`, 'devkit README "Link previews"');
+  if (missingPreviewParts.length) addWarning('config', `link previews of the example site have no ${missingPreviewParts.join(' and no ')}`, 'devkit docs/examples.md "Link previews"');
   else addPass('config', 'link previews: title, description, URL, image');
 }
 
@@ -115,7 +115,7 @@ export function checkLegacyFiles({ config, pages }, { addPass, addWarning, addEr
     addWarning(
       'pages',
       `${boilerplatePageFiles.length} page(s) repeat the head/header boilerplate: ${boilerplatePageFiles.join(', ')}`,
-      'make them fragment pages — <meta name="kmwc:title">, no <html>/<head>/<header> (see the devkit README "Fragment pages")'
+      'make them fragment pages — <meta name="kmwc:title">, no <html>/<head>/<header> (devkit docs/examples.md "Fragment pages")'
     );
   }
 }

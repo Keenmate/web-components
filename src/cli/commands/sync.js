@@ -14,7 +14,7 @@ export async function run(args) {
   const config = getKmwcConfig(args.root);
   const isCheckOnly = !!args.check;
   if (!config.hasPackageConfig) {
-    console.error('kmwc sync: package.json has no "kmwc" section — add one first (see the devkit README).');
+    console.error('kmwc sync: package.json has no "kmwc" section — add one first (see the devkit docs/usage.md).');
     return 1;
   }
 

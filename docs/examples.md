@@ -1,0 +1,159 @@
+# Examples kit
+
+What the devkit puts on every example page, and the page vocabulary it styles. How it
+looks — the tokens, the repo colours, dark mode — is in [theming.md](theming.md); its
+keyboard and screen-reader behaviour in [accessibility.md](accessibility.md); what a page
+script can import in [usage.md](usage.md).
+
+The plugin injects the kit into every **root-level** `*.html` page. Pages under
+`test/` (Playwright fixtures) are left alone, and any page can opt out with
+`<html data-kmwc="off">`.
+
+## Fragment pages — no copied boilerplate
+
+A page without `<html>` is a **fragment**: it carries only its own content,
+and the plugin wraps it in the devkit layout (head, entry script, header with
+back link / title / subtitle, container). The whole file:
+
+```html
+<meta name="kmwc:title" content="Tree of Options">
+<meta name="kmwc:subtitle" content="Hierarchical options via a materialized path-member…">
+<link rel="stylesheet" href="examples-local.css">   <!-- moved into <head> -->
+
+<kmwc-include src="partials/no-collapse-note.html" title="No collapse"></kmwc-include>
+
+<div class="card">                                   <!-- each h2 = a chapter -->
+    <h2>TR01 · Basic tree</h2>
+    <kmwc-demo>
+        <web-multiselect id="tree" path-member="path"></web-multiselect>
+        <script type="module" data-kmwc-show>
+            document.getElementById('tree').options = [{ value: 'fruit', label: 'Fruit', path: '1' }];
+        </script>
+    </kmwc-demo>
+</div>
+
+<script type="module">
+    import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples';
+    attachControlsPersistence('tree');
+</script>
+```
+
+| Construct | Does |
+|---|---|
+| `<meta name="kmwc:title">` (required), `kmwc:subtitle`, `kmwc:body-class` | header + `<title>`, body classes |
+| `<meta name="kmwc:description">` | the page's link-preview text (default: the subtitle, else `kmwc.tagline`) |
+| `<meta name="kmwc:layout" content="bare">` | head only, no header/container (the index page) |
+| `<meta name="kmwc:entry" content="none">` | skip the component entry script (default `/<kmwc.library.entry>`, loaded in `<head>` so the element is defined before page scripts run) |
+| `<link>` / `<style>` anywhere in a fragment | moved into `<head>` |
+| `<kmwc-include src="partials/x.html" some-param="v">inner</kmwc-include>` | the partial with `{{someParam}}` and `{{content}}` filled in; nests; cycles are an error; unknown `{{…}}` stay as written |
+| `<kmwc-demo>markup</kmwc-demo>` | the markup live **and** as a code block of exactly that markup (copy button included) — a snippet can't drift from its demo. `<script data-kmwc-show>` inside runs and is shown too. Attributes: `preview-class`, `markup-hidden`, `code-hidden`. The code is syntax-highlighted at build time |
+| `<div class="code-block" data-language="svelte"><pre><code>…</code></pre></div>` | a hand-written block highlighted like a demo's code, when its code is plain escaped text: `html`, `js`, `ts`, `css`, `json`, `svelte`, `sh` (and their aliases); another language fails the page. It gets the demo's Copy button too, unless it has a button of its own. Without `data-language` a block stays as written, with no button (it may be an output a script fills) |
+| `data-kmwc-snippet` on a hand-written `<details>` / `.code-block` (or its `<pre>`) | a reference snippet that mirrors no demo on purpose (an API listing that happens to name a live id) — doctor's hand-copied-snippet check skips it |
+
+Tags inside HTML comments are never expanded; a comment *inside* a
+`<kmwc-demo>` stays in its live markup and shown code. A `<kmwc-demo>` without
+its own `</kmwc-demo>` (or nested in another) fails the page. Partials live in the repo's
+`partials/` folder (a change reloads the dev server page); shared demo data
+belongs in `examples-data/*.js` modules imported by pages. Full documents
+(`<html>…`) pass through untouched, so pages migrate one at a time — `kmwc
+doctor` lists the ones still repeating the head/header boilerplate, and warns
+about every hand-written code block that copies a live demo on its page (wrap
+the demo in `<kmwc-demo>` instead).
+
+**Link previews.** Every page — fragment or full document — gets the tags a chat app,
+Slack, Teams, X or LinkedIn reads when a link is pasted, so it shows a card instead of a
+bare title: `description`, Open Graph (`og:title` = the page title, `og:site_name` =
+`kmwc.title`, `og:description`, `og:url`, `og:image`), a Twitter card and
+`<link rel="canonical">`. The description is the page's `kmwc:description`, else its
+subtitle, else `kmwc.tagline`. URLs need `kmwc.examples.canonicalOrigin` (a preview URL
+must be absolute). The image is `social.png` in the repo root, drawn by `kmwc
+social-image`: the title, tag and tagline (three lines at most) on the repo's colours with
+the official Keenmate logo for dark backgrounds on a translucent dark plate, 1200×630.
+Commit it; the config picks it up as `kmwc.examples.socialImage` and the examples build
+copies it next to the pages (`socialImage` may also be any URL). A full document that
+already has `og:title` keeps its own tags. `kmwc doctor` warns when the origin, the
+description or the image is missing; `kmwc new` sets the origin to
+`https://examples.<id>.keenmate.dev`.
+
+Highlighting is [Shiki](https://shiki.style) at build time (and on each dev
+request), so pages load no highlighter; its colours are kit tokens
+([theming.md](theming.md#code-colours)).
+
+## What the kit does on a page
+
+- **Styles** live in `@layer kmwc`, so any unlayered rule beats them
+  regardless of order (and the layered reset can never clobber a component);
+  their tokens are in [theming.md](theming.md). The page vocabulary is
+  unchanged from the old shared CSS — `.card`, `.example-section`, `.controls`,
+  `.demo-area`, `.demo-card`, `.code-block`, `.note(.info|.success|.warning|.danger)`,
+  `.grid`/`.card-grid`, `.reference-table` (+ `.table-*` modifiers), `.log-panel`, `.pill`,
+  `.status-dot`, `.control-group`, the theming control panel (`.controls-header`, `.control-section`, `.section-desc`), buttons (`.btn-secondary`, `.btn-outline`,
+  `.btn-danger`), `<kbd>` keys and `<mark>` search matches (the spotlight's look),
+  `.push-end` (to the end of a flex row) — while everything the kit **generates** is prefixed BEM
+  (`kmwc-chapter-nav__item--active`, `kmwc-copy-link--copied`, …).
+- **Form controls** look the same on every page without a class: text fields,
+  selects and list boxes (`multiple` / `size`), textareas, checkboxes, radios,
+  switches (`<input type="checkbox" role="switch">`), ranges, colour and file
+  inputs, fieldsets — modelled on pure-admin's forms and read through the
+  `--base-input-*` / `--base-checkbox-*` / `--base-icon-check` contract. Inputs,
+  selects and buttons share `--kmwc-control-height`, so a row of them lines up
+  in any container, not only `.controls`. The rules are zero-specificity
+  (`:where()`); `kmwc-native` on an element or an ancestor keeps the browser's
+  own controls (a light-DOM component that draws its own inputs). A number field
+  is 7rem wide; `.w-xs` / `.w-sm` / `.w-md` / `.w-lg` (4 / 6 / 9 / 12rem) size a
+  short field without an inline style. The
+  playground's `examples-forms.html` shows them all.
+- **Tables:** any `<table>` gets a header fill, row lines and a hover tint;
+  `.reference-table` is the full-width, fully bordered API table; the `<code>` names
+  in its first column don't wrap. Modifiers
+  combine — `.table-full`, `.table-bordered`, `.table-striped`, `.table-compact`
+  (tighter cells; the controls in it shrink via `--kmwc-control-height`) — plus
+  `tr.is-highlight` and a `.num` cell (right-aligned, tabular figures). On a phone
+  a `.reference-table` stacks into cards (each cell under its column's header — the
+  kit sets the `data-label`s, also on rows a script writes later), `.table-stack` stacks any other table, `.table-scroll`
+  keeps a reference table a grid; any other wide table scrolls inside its card. See the playground's `examples-tables.html`.
+- **Widgets:** `.log-panel` (light, following the theme; `--dark` for a console
+  stream; the legacy `.event-log` / `.event-entry` markup renders the same). Lines keep their indentation; a
+  `.log-line` takes one tone — `--ok`, `--info`, `--warn`, `--err`, `--muted`,
+  the same five as `.pill` / `.status-dot` — and `--action` marks a "you clicked
+  X" line. Timeline cells (`.log-line__seq`, `__time`, `__source`, `__name`)
+  turn a line into aligned columns. **Write event-log lines with
+  `appendLogLine(panel, { name, detail, variant })`** (`/examples`): one timeline
+  line (time, name, detail — anything that isn't text is pretty-printed JSON),
+  `variant` = `info` | `success` | `warning` | `danger`. Don't build entries with
+  `innerHTML` templates. A `<pre class="log-panel">` is a text-fed
+  log; `data-empty` shows while a panel is empty. Also `.mono`, `.check-list`
+  (options one per line), `td.is-highlight`, `.display-sliders` and
+  `.css-readout`. The playground's `examples-widgets.html` shows them all.
+- **Theme switch** (top right) cycles light → dark → auto
+  ([theming.md](theming.md#dark-mode)).
+- **Chapter nav and copy-link** share one section/slug algorithm, so the
+  jump-list hashes and copied links always match. Floating UI is bundled (no
+  CDN). At the bottom of a short page, the last chapter gets highlighted.
+- **Spotlight (Ctrl/⌘+K)** searches every chapter of every example page: a
+  chapter matches when its section code or heading text contains the query
+  (`th7` finds `TH07`; uncoded `Summary` / reference sections are found by
+  title), results are grouped by page with the current page first, ↑↓ / PgUp
+  / PgDn / Home / End pick, Enter jumps, Ctrl/⌘+Enter opens a new tab. The
+  Vite plugin builds the index from every page's `<h2>`s (includes resolved)
+  as `virtual:kmwc-chapters`; the current page's chapters are read live, so
+  script-rendered sections count too. Off with
+  `kmwc.examples.isSpotlightEnabled: false` (a component that owns Ctrl+K
+  itself; a page handler calling `preventDefault()` also keeps the key). It
+  **mirrors** [web-commandpalette](https://github.com/keenmate/web-commandpalette)
+  — markup, matching, keyboard map, open/close, CSS — without depending on it;
+  see *Developing the devkit* in the [README](../README.md#developing-the-devkit).
+- **Short chapter links**: `examples-theming.html#th07` (or `#th7`, or the
+  slug of an uncoded heading, `#summary`) scrolls to that chapter on arrival
+  — the codes from the rulebook's `example-pages.md` work as URLs.
+- **Version badge**: any `[data-kmwc-version]` (or legacy `#version-badge`)
+  shows `v1.2.3`, or `v1.2.3 (built …)` in a built site.
+- **Landing page**: `renderExamplesIndex({ pages })` renders the header, cards,
+  footer and cross-page nav from the registry plus `kmwc` config.
+- **Page footer**: every other example page ends with the same line as the
+  index footer — Keenmate, the repo's GitHub link, the devkit version — inside
+  the layout's container (`.kmwc-page-footer`).
+- **Late content**: the kit mounts one task after DOM-ready. Pages that render
+  sections after a fetch call `mountExamplesKit()`.
+- **Analytics**: the Plausible snippet goes into **built** pages only, and only
+  when `kmwc.analytics.plausibleSiteId` is set.

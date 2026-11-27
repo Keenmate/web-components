@@ -172,7 +172,7 @@ Run `npm pack --dry-run` and confirm the file list includes:
 - `src/` — `config.js`, `template.js`, `vite/`, `playwright/`, `examples/` (including `examples/css/`), `cli/`, and every `.d.ts`
 - `templates/` — the `.tmpl` files, `claude-block.md`, `examples-layout.html`, `templates/new/` and `templates/new-minimal/`. **`templates/new/.claude/commands/publish.md` and `templates/new/_gitignore` are intentional** — they are scaffold templates, not this repo's own files.
 - `components.json`
-- `README.md`, `CHANGELOG.md`, `LICENSE`, `package.json`
+- `README.md`, `docs/` (usage, cli, examples, theming, accessibility), `CHANGELOG.md`, `LICENSE`, `package.json`
 
 If anything user-facing is missing or anything private leaked in (e.g. `playground/`, `test/`, `node_modules/`, the root `CLAUDE.md` or root `.claude/`, `*.test.js`), stop and report — the `files` field in `package.json` controls this and the leak needs fixing before publish.
 

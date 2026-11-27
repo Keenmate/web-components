@@ -10,6 +10,18 @@
   `check*` returns a verdict. No component calls it (the spotlight is its only user), so there is
   no alias.
 
+### Added
+
+- **`docs/` — the devkit's manual, out of the README.** The 700-line README is now a 273-line
+  landing page in the rulebook's shape (What is it, What's New, Catalogue, Demos & docs,
+  Install, Quick start, Developing the devkit — with the code layout —, About, Built with
+  BlissFramework, License), and every `readme-structure` auto check passes. The reference moved
+  verbatim into `docs/usage.md` (`package.json#kmwc`, the presets, the `/examples` API),
+  `docs/cli.md` (every command, doctor, scaffolding, migrating) and `docs/examples.md` (the
+  kit); `docs/theming.md` (tokens over `--base-*`, repo colours, dark mode, code colours, focus
+  and layers) and `docs/accessibility.md` (keyboard, ARIA, focus and motion of the kit's
+  controls) are new. `docs/` is published, and doctor's hints point at these pages.
+
 ### Fixed
 
 - **The registry still gave web-editor the CSS prefix `km`.** The editor renamed its prefix to `we`
