@@ -1,0 +1,309 @@
+// Doctor's providers (src/cli/checks/) one by one; test/doctor.test.js covers the wiring end to end.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { mapKmwcConfig, PACKAGE_FILES_EXCLUSIONS } from '../src/config.js';
+import { DEVKIT_ROOT } from '../src/devkit-root.js';
+import { getRegistryKind, getPortBlockRange } from '../src/registry.js';
+import { parseSuiteFailures, getRulebookSuites, RULEBOOK_SUITES } from '../src/cli/checks/rulebook-suites.js';
+import { getPackageLeaks } from '../src/cli/checks/package-contents.js';
+import { generatePackageJson } from '../src/cli/commands/new.js';
+import { parseAcceptedCheckIds } from '../src/cli/checks/validation-notes.js';
+import { getLibraryOutputPaths, getLibraryOutputMismatches, parseLegacyGlobalName } from '../src/cli/checks/library-output.js';
+import { getScriptPortMismatches, parseMentionedPorts, getSiblingPortCollisions, getRegistryPortStrays, getStalePortMentions, OTHER_PORTS_MARKER } from '../src/cli/checks/ports.js';
+import { getPlausibleSiteId, getSharedPlausibleSiteIds } from '../src/cli/checks/analytics.js';
+import { getKitClassNames, getKitDuplicates, isHardcodedColor, getHardcodedColors } from '../src/cli/checks/page-css.js';
+import { getCopiedDemoSnippets, getUnhighlightedCodeBlocks, SNIPPET_ATTRIBUTE } from '../src/cli/checks/page-code.js';
+import { parseCoreLoaderSeparator, parseStyledLoaderClasses, getCoreLoader, getStyledLoaderClasses, getLoaderClassVerdict } from '../src/cli/checks/core-loader.js';
+import { renderLanguageCodeBlocks } from '../src/vite/page-composer.js';
+import { PLAYGROUND_ROOT, createPackageJson } from './fixtures.js';
+
+test('doctor: rulebook suite output is parsed into failures', () => {
+  const suiteOutput = '\x1b[32m✅ PASS\x1b[0m C-CSS-1 ok\n\x1b[31m❌ FAIL\x1b[0m C-CSS-7 — 2 class(es) not BEM\n⏭  SKIP C-CSS-9 — n/a';
+  assert.deepEqual(parseSuiteFailures(suiteOutput), [{ checkId: 'C-CSS-7', reason: '2 class(es) not BEM' }]);
+  assert.ok(RULEBOOK_SUITES.some((suite) => suite.name === 'publish-command'));
+  assert.ok(RULEBOOK_SUITES.some((suite) => suite.name === 'example-pages'));
+});
+
+test('doctor: packed dev-only files are leaks; the scaffold excludes AI guidance', () => {
+  const packedPaths = [
+    'package/dist/web-sample.js', 'src/css/main.css', 'src/css/CLAUDE.md', 'CLAUDE.md', '.claude/commands/publish.md',
+    'e2e/smoke.spec.ts', 'test/fixture.html', 'src/web-component.test.ts', 'examples-basic.html', 'partials/note.html',
+    'docs/usage.md', 'README.md', 'LICENSE', 'component-variables.manifest.json', 'custom-elements.json',
+  ];
+  assert.deepEqual(
+    getPackageLeaks(packedPaths).map((packageLeak) => packageLeak.path),
+    ['src/css/CLAUDE.md', 'CLAUDE.md', '.claude/commands/publish.md', 'e2e/smoke.spec.ts', 'test/fixture.html', 'src/web-component.test.ts', 'examples-basic.html', 'partials/note.html']
+  );
+  const scaffoldFiles = generatePackageJson({ componentId: 'web-sample', packageName: '@keenmate/web-sample', tag: 'web-sample', prefix: 'ws', title: 'Web Sample', devPort: 12900 }).files;
+  for (const exclusion of PACKAGE_FILES_EXCLUSIONS) assert.ok(scaffoldFiles.includes(exclusion), `scaffold "files" lacks ${exclusion}`);
+  for (const exclusion of PACKAGE_FILES_EXCLUSIONS) assert.ok(JSON.parse(readFileSync(join(PLAYGROUND_ROOT, 'package.json'), 'utf8')).files.includes(exclusion));
+});
+
+test('doctor: a library runs only the suites that apply to it', () => {
+  assert.equal(getRegistryKind('web-components-core'), 'library');
+  assert.equal(getRegistryKind('web-multiselect'), 'component');
+  assert.equal(getRegistryKind('web-not-registered'), 'component');
+  assert.equal(mapKmwcConfig(createPackageJson({ kind: 'library' })).kind, 'library');
+  assert.deepEqual(getRulebookSuites('component'), RULEBOOK_SUITES);
+  const librarySuiteNames = getRulebookSuites('library').map((suite) => suite.name);
+  assert.deepEqual(librarySuiteNames, ['naming-conventions', 'readme-structure', 'release-notes', 'publish-command', 'example-pages']);
+});
+
+test('doctor: VALIDATION-NOTES.md headings accept check ids; prose mentions do not', () => {
+  const notes = '# Validation notes\n\n## C-CST-4 / C-CST-10 — Namespace split\nSee also C-NC-3 in prose.\n\n## C-CSS-1 — Lean strategy\n';
+  assert.deepEqual([...parseAcceptedCheckIds(notes)].sort(), ['C-CSS-1', 'C-CST-10', 'C-CST-4']);
+  assert.equal(parseAcceptedCheckIds(null).size, 0);
+});
+
+test('doctor: package.json targets must match the library build outputs', () => {
+  const library = mapKmwcConfig(createPackageJson({ library: { fileName: 'web-sample' } }), DEVKIT_ROOT).library;
+  assert.deepEqual(getLibraryOutputPaths(library), ['dist/web-sample.js', 'dist/web-sample.umd.js', 'dist/style.css', 'dist/index.d.ts']);
+  const packageJson = {
+    main: './dist/web-sample.umd.js',
+    style: './dist/web-sample.css',
+    exports: { '.': { types: './dist/index.d.ts', import: './dist/web-sample.js' }, './style.css': './dist/web-sample.css', './dist/*': './dist/*' },
+  };
+  assert.deepEqual(getLibraryOutputMismatches(packageJson, library).map(({ field }) => field), ['style', 'exports["./style.css"]']);
+  assert.deepEqual(getLibraryOutputMismatches(packageJson, { ...library, cssFileName: 'web-sample' }), []);
+  // Types from the repo's own tsc step: .d.ts targets aren't checked.
+  assert.deepEqual(getLibraryOutputMismatches({ types: './dist/web-sample.d.ts' }, library).map(({ field }) => field), ['types']);
+  assert.deepEqual(getLibraryOutputMismatches({ types: './dist/web-sample.d.ts' }, { ...library, shouldEmitTypes: false }), []);
+  assert.equal(parseLegacyGlobalName("build: { lib: { entry: 'src/index.ts', name: 'WebTreeView', formats: ['es'] } }"), 'WebTreeView');
+  assert.equal(parseLegacyGlobalName('export default defineComponentConfig();'), null);
+});
+
+test('doctor: ports — script flags, mentions, sibling collisions, shared Plausible ids', () => {
+  assert.deepEqual(getScriptPortMismatches({ dev: 'vite --port 21111', preview: 'vite preview' }, { dev: 12300, preview: 12301 }), [
+    { scriptName: 'dev', port: 21111, expectedPort: 12300 },
+  ]);
+  assert.deepEqual(parseMentionedPorts('npm run dev # port 21111, open http://localhost:12300; IMAGE_PORT ?= 12210; server: { port: 5173 }'), [5173, 12210, 12300, 21111]);
+  assert.deepEqual(getPortBlockRange(12300), [12300, 12399]);
+
+  const workspaceRoot = mkdtempSync(join(tmpdir(), 'kmwc-siblings-'));
+  try {
+    const writeRepo = (id, packageJson, files = {}) => {
+      mkdirSync(join(workspaceRoot, id), { recursive: true });
+      writeFileSync(join(workspaceRoot, id, 'package.json'), JSON.stringify({ name: `@keenmate/${id}`, ...packageJson }));
+      for (const [fileName, text] of Object.entries(files)) writeFileSync(join(workspaceRoot, id, fileName), text);
+    };
+    writeRepo('web-own', { kmwc: { ports: { dev: 12300, image: 12310 }, analytics: { plausibleSiteId: 'pa-shared' } } }, { 'README.md': 'Dev server on port 21111.' });
+    writeRepo('web-other', { scripts: { dev: 'vite' } }, { 'vite.config.ts': 'server: { port: 12300 }', 'plausible-snippet.html': '<script src="https://stats.keenmate.services/js/pa-shared.js"></script>' });
+    writeRepo('web-clean', { kmwc: { ports: { dev: 12400, image: 12410 } } });
+    const registry = {
+      components: [
+        { id: 'web-own', port: 12300, path: '../web-own' },
+        { id: 'web-other', port: 12200, path: '../web-other' },
+        { id: 'web-clean', port: 12400, path: '../web-clean' },
+        { id: 'web-components', port: 15900, path: '.' },
+      ],
+    };
+    const config = { id: 'web-own', root: join(workspaceRoot, 'web-own') };
+    assert.deepEqual(getSiblingPortCollisions(config, registry), [{ id: 'web-other', port: 12300, file: 'vite.config.ts' }]);
+    assert.deepEqual(getStalePortMentions(config.root, 12300), [{ file: 'README.md', port: 21111 }]);
+    mkdirSync(join(config.root, 'docs'));
+    writeFileSync(join(config.root, 'docs', 'review-plan.md'), `<!-- ${OTHER_PORTS_MARKER}: a dated cross-repo plan -->\nweb-other ran on port 12200.`);
+    assert.deepEqual(getStalePortMentions(config.root, 12300), [{ file: 'README.md', port: 21111 }]);
+    assert.equal(getPlausibleSiteId(config.root), 'pa-shared');
+    assert.deepEqual(getSharedPlausibleSiteIds(config, registry, 'pa-shared'), ['web-other']);
+    assert.deepEqual(getSharedPlausibleSiteIds(config, registry, null), []);
+  } finally {
+    rmSync(workspaceRoot, { recursive: true, force: true });
+  }
+});
+
+test('ports: every checked-out registry repo keeps to its block — strays, collisions, nested entries', () => {
+  const workspaceRoot = mkdtempSync(join(tmpdir(), 'kmwc-registry-ports-'));
+  try {
+    const writeRepo = (path, packageJson, files = {}) => {
+      mkdirSync(join(workspaceRoot, path), { recursive: true });
+      writeFileSync(join(workspaceRoot, path, 'package.json'), JSON.stringify(packageJson));
+      for (const [fileName, text] of Object.entries(files)) writeFileSync(join(workspaceRoot, path, fileName), text);
+    };
+    writeRepo('web-components', {}, { Makefile: 'dev:\n\t@echo http://localhost:17300' });
+    writeRepo('web-components/playground', { kmwc: { ports: { dev: 17300, image: 17310 } } });
+    writeRepo('web-clean', { kmwc: { ports: { dev: 12100, image: 12110 } } });
+    writeRepo('web-grid', {}, { 'playwright.config.ts': "baseURL: 'http://localhost:12200'" });
+    writeRepo('showcase', { scripts: { dev: 'vite --port 5174' } });
+    const registry = {
+      components: [
+        { id: 'web-clean', port: 12100, path: '../web-clean' },
+        { id: 'web-other', port: 12200, path: '../web-other' },
+        { id: 'web-grid', port: 12300, path: '../web-grid' },
+        { id: 'web-components', port: 15100, path: '.' },
+        { id: 'showcase', port: 16000, path: '../showcase' },
+        { id: 'web-playground', port: 17300, path: 'playground' },
+      ],
+    };
+    assert.deepEqual(getRegistryPortStrays(registry, join(workspaceRoot, 'web-components')), [
+      { id: 'web-grid', port: 12200, file: 'playwright.config.ts', ownerId: 'web-other' },
+      { id: 'showcase', port: 5174, file: 'package.json#scripts.dev', ownerId: null },
+    ]);
+  } finally {
+    rmSync(workspaceRoot, { recursive: true, force: true });
+  }
+});
+
+test('doctor: page CSS the kit already covers', () => {
+  const kitClassNames = getKitClassNames();
+  assert.ok(kitClassNames.has('pill') && kitClassNames.has('card') && !kitClassNames.has('kmwc-spotlight'));
+  const page = `<style>
+      .kbd { padding: 2px; }
+      .pill { color: red; }
+      .my-demo .pill, .tree-container { border: 0; }
+      @media (max-width: 600px) { mark { color: blue; } }
+    </style>
+    <input type="number" style="width:5rem"> <span style="margin-left: auto"></span>
+    <div style="margin-top:1rem"></div> <div style="margin-top:1rem; color: red"></div> <input style="width: 90px">`;
+  const duplicates = getKitDuplicates(page, kitClassNames);
+  assert.deepEqual(duplicates.map(({ found }) => found), [
+    '.kbd { … }',
+    '.pill { … }',
+    'mark { … }',
+    '<input style="width:5rem">',
+    'style="margin-left: auto"',
+    'style="margin-top:1rem"',
+    '<input style="width: 90px">',
+  ]);
+  assert.deepEqual(duplicates.filter(({ found }) => found.startsWith('<input')).map(({ advice }) => advice), ['class="w-xs"', 'class="w-sm"']);
+  assert.deepEqual(getKitDuplicates('.tree-container { padding: 1rem; } .card { gap: 0; }', kitClassNames, { isStylesheet: true }).map(({ found }) => found), ['.card { … }']);
+});
+
+test('doctor: hard-coded page colours — literals warn, var() fallbacks / light-dark() / fixed-colour blocks pass', () => {
+  assert.equal(isHardcodedColor('background', '#fff'), true);
+  assert.equal(isHardcodedColor('border', '1px solid rgb(0 0 0 / 0.1)'), true);
+  assert.equal(isHardcodedColor('color', 'white'), true);
+  assert.equal(isHardcodedColor('color', 'var(--kmwc-text-color, #333)'), false);
+  assert.equal(isHardcodedColor('color', 'var(--a, var(--b, #333))'), false);
+  assert.equal(isHardcodedColor('color', 'light-dark(#333, #eee)'), false);
+  assert.equal(isHardcodedColor('background-color', 'rgb(from var(--wtv-glow) r g b / 0.2)'), false);
+  assert.equal(isHardcodedColor('--demo-color', '#f00'), false);
+  assert.equal(isHardcodedColor('width', '120px'), false);
+  assert.equal(isHardcodedColor('font-family', '"Red Hat Text"'), false);
+  const page = `<style>
+      /* .old { color: #000; } */
+      .search-bar,
+      .status-bar { background: #f8fafc; border: 1px solid var(--kmwc-border-color); }
+      @media (max-width: 600px) { .hint { color: #64748b; } }
+    </style>
+    <style data-kmwc-fixed-colors>.neon { background: #000; }</style>
+    <span style="color: #fc8181">x</span> <span style="padding: 0">y</span>
+    <b class="chip" data-kmwc-fixed-colors style="color: white; background: \${role.color}">\${count}</b>`;
+  assert.deepEqual(getHardcodedColors(page).map(({ found }) => found), [
+    '.search-bar, .status-bar { background: #f8fafc }',
+    '.hint { color: #64748b }',
+    'style="color: #fc8181"',
+  ]);
+  assert.deepEqual(getHardcodedColors('.swatch { color: #fff; }', { isStylesheet: true }).map(({ found }) => found), ['.swatch { color: #fff }']);
+  const markedStylesheet = '/* plain */ .a { color: #111; } /* kmwc-fixed-colors: fixture */ .b { color: #222; } .c { color: #333; }';
+  assert.deepEqual(getHardcodedColors(markedStylesheet, { isStylesheet: true }).map(({ found }) => found), ['.a { color: #111 }', '.c { color: #333 }']);
+});
+
+test('doctor: a hand-written code block that copies a live demo — id, tag, shared lines; reference snippets and opt-outs pass', () => {
+  const linesOf = (page) => getCopiedDemoSnippets(page).map(({ line }) => line);
+
+  // A copy of the demo element (by id), and a script that reaches it (by id).
+  const idPage = [
+    '<web-x id="picker" mode="single"></web-x>',
+    '<details><summary>Show code</summary>',
+    '<pre><code>&lt;web-x id="picker" mode="single"&gt;&lt;/web-x&gt;</code></pre>',
+    '</details>',
+    '<div class="code-block"><button class="copy-button">Copy</button>',
+    "<pre>const el = document.querySelector('#picker');\nel.open();</pre></div>",
+  ].join('\n');
+  assert.deepEqual(getCopiedDemoSnippets(idPage), [
+    { line: 2, reason: '<web-x id="picker"> is live on the page' },
+    { line: 5, reason: 'targets the live #picker' },
+  ]);
+
+  // The demo's element with the id stripped: ≥ 2 valued attributes all on a live tag. A bare boolean doesn't count.
+  const tagPage = '<web-x id="a" mode="range" locale="cs"></web-x>\n<web-x id="b" multiple></web-x>\n<div class="code-block"><pre>&lt;web-x mode="range" locale="cs"&gt;</pre></div>\n<div class="code-block"><pre>&lt;web-x id="other" multiple&gt;</pre></div>';
+  assert.deepEqual(linesOf(tagPage), [3]);
+
+  // Lines the page's own script repeats (comments, quotes, whitespace and `;` don't matter).
+  const script = "<script type=\"module\">\n  const tree = document.querySelector('web-tree');\n  tree.nodes = [\n    { id: 1, path: '1', name: 'Root' },\n    { id: 2, path: '1.1', name: 'Child' },\n  ];\n</script>";
+  const linesPage = `<web-tree></web-tree>\n<div class="code-block"><pre>tree.nodes = [\n  { id: 1, path: "1", name: "Root" },   // the root\n  { id: 2, path: "1.1", name: "Child" }\n];</pre></div>\n${script}`;
+  assert.deepEqual(linesOf(linesPage), [2]);
+
+  // A reference snippet: a data shape / API listing that mirrors no demo.
+  const referencePage = `<web-tree></web-tree>\n<details><summary>Show code</summary><pre><code>el.open();\nel.scrollToValue('redis', { block: 'center' });\nel.clearSearch();</code></pre></details>\n${script}`;
+  assert.deepEqual(linesOf(referencePage), []);
+  // A long API listing that shares one or two option lines with a demo stays quiet too.
+  const listing = Array.from({ length: 8 }, (_, index) => `  optionNumber${index}: true,`).join('\n');
+  const listingPage = `<script>\nconst a = { optionNumber0: true, };\nfoo({\n  optionNumber0: true,\n  optionNumber1: true,\n});\n</script>\n<div class="code-block"><pre>create({\n${listing}\n});</pre></div>`;
+  assert.deepEqual(linesOf(listingPage), []);
+
+  // Opt-outs: the attribute on the container or the <pre>; a block inside a comment is never read.
+  const optOutPage = [
+    '<web-x id="picker"></web-x>',
+    `<details ${SNIPPET_ATTRIBUTE}><pre>&lt;web-x id="picker"&gt;</pre></details>`,
+    `<div class="code-block"><pre ${SNIPPET_ATTRIBUTE}>document.getElementById('picker')</pre></div>`,
+    '<!-- <div class="code-block"><pre>&lt;web-x id="picker"&gt;</pre></div> -->',
+  ].join('\n');
+  assert.deepEqual(linesOf(optOutPage), []);
+
+  // The legacy <pre class="code-block"> form (no wrapping div) is a code block too.
+  assert.deepEqual(linesOf(`<web-x id="picker"></web-x>\n<pre class="code-block"><code>document.getElementById('picker').open();</code></pre>`), [2]);
+  assert.deepEqual(linesOf(`<web-x id="picker"></web-x>\n<pre class="code-block" ${SNIPPET_ATTRIBUTE}>document.getElementById('picker')</pre>`), []);
+
+  // A <kmwc-demo> page: the composer draws the code block at build time — the source has none.
+  const demoPage = "<kmwc-demo>\n  <web-x id=\"picker\" mode=\"single\"></web-x>\n  <script type=\"module\" data-kmwc-show>document.getElementById('picker').open();</script>\n</kmwc-demo>";
+  assert.deepEqual(linesOf(demoPage), []);
+});
+
+test('doctor: a data-language code block the composer cannot highlight (markup in its code) is reported', () => {
+  const page = [
+    '<div class="code-block" data-language="js"><pre><code>const a = 1 &lt; 2;</code></pre></div>',
+    '<div class="code-block" data-language="js"><pre><code>// Promise<false></code></pre></div>',
+    '<div class="code-block mt-1" data-language="html"><pre><span class="tag">&lt;b&gt;</span></pre></div>',
+    '<div class="code-block"><pre><span class="tag">no language — left as written</span></pre></div>',
+    '<!-- <div class="code-block" data-language="js"><pre><b>x</b></pre></div> -->',
+    "<script>el.innerHTML = '<div class=\"code-block\" data-language=\"js\"><pre><b>x</b></pre></div>';</script>",
+    '<div class="code-block" data-language="sh">npm i</div>',
+  ].join('\n');
+  assert.deepEqual(getUnhighlightedCodeBlocks(page), [{ line: 2, language: 'js' }, { line: 3, language: 'html' }]);
+  // What the composer highlights, the check passes — and the other way round.
+  for (const { line } of getUnhighlightedCodeBlocks(page)) {
+    const blockHtml = page.split('\n')[line - 1];
+    assert.equal(renderLanguageCodeBlocks(blockHtml, { highlightCode: () => 'HIGHLIGHTED' }), blockHtml);
+  }
+  assert.match(renderLanguageCodeBlocks(page.split('\n')[0], { highlightCode: () => 'HIGHLIGHTED' }), /HIGHLIGHTED/);
+});
+
+test('doctor: the loader class the installed core draws vs the one the CSS styles', () => {
+  assert.equal(parseCoreLoaderSeparator('span.className = `${prefix}__loader`;'), '__');
+  assert.equal(parseCoreLoaderSeparator('span.className = `${prefix}-loader`; // `${prefix}-loader-spin`'), '-');
+  assert.equal(parseCoreLoaderSeparator('a.className=e+"__loader"'), '__');
+  assert.equal(parseCoreLoaderSeparator('no loader here'), null);
+  assert.deepEqual(
+    parseStyledLoaderClasses('/* .wtv__loader */ .wtv-loader { width: var(--wtv-loader-size); } .wtv__loading-overlay .wtv-loader {} .wtv__loader-overlay {}', 'wtv'),
+    [{ className: 'wtv-loader', separator: '-' }]
+  );
+  // The class token itself: another prefix ending in `ms`, a longer class and a dot-less name don't count.
+  assert.deepEqual(parseStyledLoaderClasses('.cms-loader {} .ms__loaders {} xms__loader {} div.ms__loader:hover {}', 'ms'), [{ className: 'ms__loader', separator: '__' }]);
+  const workspaceRoot = mkdtempSync(join(tmpdir(), 'kmwc-loader-'));
+  try {
+    const coreRoot = join(workspaceRoot, 'node_modules', '@keenmate', 'web-components-core');
+    mkdirSync(join(coreRoot, 'dist', 'dom'), { recursive: true });
+    writeFileSync(join(coreRoot, 'package.json'), JSON.stringify({ version: '1.0.0-rc19' }));
+    writeFileSync(join(coreRoot, 'dist', 'dom', 'render-loader.js'), 'span.className = `${prefix}__loader`;');
+    const componentRoot = join(workspaceRoot, 'web-x');
+    mkdirSync(join(componentRoot, 'src', 'css'), { recursive: true });
+    writeFileSync(join(componentRoot, 'src', 'css', 'loading.css'), '.x-loader { inline-size: 1em; }');
+    assert.deepEqual(getCoreLoader(componentRoot), { version: '1.0.0-rc19', separator: '__' });
+    assert.deepEqual(getStyledLoaderClasses(componentRoot, 'x'), [{ file: 'src/css/loading.css', className: 'x-loader', separator: '-' }]);
+    const oldClass = { file: 'a.css', className: 'x-loader', separator: '-' };
+    const newClass = { file: 'b.css', className: 'x__loader', separator: '__' };
+    // Core draws __, the CSS still styles - → a rename to finish.
+    assert.deepEqual(getLoaderClassVerdict('__', [oldClass]), { isCoreClassStyled: false, renamedClasses: [oldClass], collidingClasses: [] });
+    // Core draws -, the CSS only styles __ → renamed too early.
+    assert.deepEqual(getLoaderClassVerdict('-', [newClass]), { isCoreClassStyled: false, renamedClasses: [newClass], collidingClasses: [] });
+    // Core draws -, the CSS styles both → the __loader is the component's own element: a collision ahead.
+    assert.deepEqual(getLoaderClassVerdict('-', [oldClass, newClass]), { isCoreClassStyled: true, renamedClasses: [], collidingClasses: [newClass] });
+    assert.deepEqual(getLoaderClassVerdict('__', [newClass]), { isCoreClassStyled: true, renamedClasses: [], collidingClasses: [] });
+  } finally {
+    rmSync(workspaceRoot, { recursive: true, force: true });
+  }
+});

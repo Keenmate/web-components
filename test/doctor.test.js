@@ -1,6 +1,6 @@
 /**
  * Doctor end to end: fixture repos on disk → checkComponent() / run(). The pure helpers have
- * their own tests in devkit.test.js; these cover the wiring — which finding each broken repo
+ * their own tests in checks.test.js; these cover the wiring — which finding each broken repo
  * produces, at which level, and that a healthy repo comes out clean.
  *
  * The fixture is web-doctor-fixture (prefix `dfx`, block 12100) in a test-only registry next to a

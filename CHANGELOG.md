@@ -85,6 +85,9 @@
   (`animateClose`, `completeClosingNow`) stay until wcp renames them. Abbreviations in the flag
   parser are spelled out, values say what they hold (`logicClassName`, not `logicClass`), and the
   kit's buttons share one `--kmwc-focus-ring` token.
+- **Unit tests per area.** The 1,200-line `test/devkit.test.js` is `config`, `sync`, `cli`,
+  `checks`, `kit`, `vite` and `helpers` `.test.js`, with the shared fixtures in `test/fixtures.js`;
+  the same 63 tests, now beside what they cover.
 
 ## [1.0.0-rc15] - 2026-11-27 [PUBLISHED]
 

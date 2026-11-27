@@ -1,0 +1,72 @@
+// What `kmwc sync` writes: the templates, the CLAUDE.md block, the sync plan.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { renderTemplate } from '../src/helpers/template.js';
+import { mapKmwcConfig } from '../src/config.js';
+import { DEVKIT_ROOT } from '../src/devkit-root.js';
+import { getSyncPlan, getTemplateVariables, updateClaudeBlock, CLAUDE_BLOCK_START, CLAUDE_BLOCK_END, GENERATED_MARK } from '../src/cli/sync-plan.js';
+import { createPackageJson, getPlaygroundConfig } from './fixtures.js';
+
+test('templates: every placeholder resolves, Makefile recipes use tabs, publish is gated', () => {
+  const variables = getTemplateVariables(mapKmwcConfig(createPackageJson({ ports: { dev: 14000 } }), '/x'));
+  for (const templateName of readdirSync(join(DEVKIT_ROOT, 'templates')).filter((fileName) => fileName.endsWith('.tmpl'))) {
+    const renderedText = renderTemplate(readFileSync(join(DEVKIT_ROOT, 'templates', templateName), 'utf8'), variables);
+    assert.ok(!/\{\{[A-Z_]+\}\}/.test(renderedText), `${templateName} has unresolved placeholders`);
+    assert.ok(renderedText.includes(GENERATED_MARK), `${templateName} lacks the generated header`);
+  }
+  const makefileText = renderTemplate(readFileSync(join(DEVKIT_ROOT, 'templates', 'Makefile.tmpl'), 'utf8'), variables);
+  assert.match(makefileText, /^help: .*\n\t@echo/m);
+  assert.ok(!/^ {2,}(npm|npx|@|\$\(|-@)/m.test(makefileText), 'a recipe line is indented with spaces');
+  assert.match(makefileText, /DEV_PORT\s+:= 14000/);
+  assert.match(makefileText, /^publish:.*\n\tnpx kmwc check-release --tag latest/m);
+  assert.match(makefileText, /^publish-rc:.*\n\tnpx kmwc check-release --tag rc/m);
+});
+
+test('templates: monorepo package.json paths copy into their directories', () => {
+  const config = mapKmwcConfig(createPackageJson({ image: { packageJsonPaths: ['package.json', 'packages/a/package.json'] } }), '/x');
+  assert.equal(getTemplateVariables(config).COPY_PACKAGE_JSONS, 'COPY package.json ./\nCOPY packages/a/package.json packages/a/');
+});
+
+test('CLAUDE.md block: inserted after the H1, replaced in place, idempotent', () => {
+  const originalText = '# CLAUDE.md\n\nExisting guidance.\n';
+  const updatedText = updateClaudeBlock(originalText);
+  assert.ok(updatedText.startsWith('# CLAUDE.md\n\n' + CLAUDE_BLOCK_START));
+  assert.ok(updatedText.includes('Existing guidance.'));
+  assert.equal(updateClaudeBlock(updatedText), updatedText);
+
+  const staleText = updatedText.replace(/Shared infrastructure/, 'OLD TEXT');
+  assert.equal(updateClaudeBlock(staleText), updatedText);
+  assert.ok(updateClaudeBlock(null).includes(CLAUDE_BLOCK_END));
+});
+
+test('sync plan: playground is in sync', () => {
+  const driftedPaths = getSyncPlan(getPlaygroundConfig())
+    .filter((planItem) => planItem.isChanged)
+    .map((planItem) => planItem.path);
+  assert.deepEqual(driftedPaths, []);
+});
+
+test('scaffold CSS never selects the host page: no universal or bare element selectors', () => {
+  // The component stylesheet also reaches the page (index.ts imports it for the
+  // FOUC rule), in a layer that beats @layer kmwc — an unscoped `*` or `input`
+  // rule restyles every page. Allowed: :host…, the component tag, prefixed classes.
+  const cssDirectories = ['templates/new/src/css', 'templates/new-minimal/src/css', 'playground/src/css'];
+  for (const directory of cssDirectories) {
+    for (const fileName of readdirSync(join(DEVKIT_ROOT, directory))) {
+      const cssText = readFileSync(join(DEVKIT_ROOT, directory, fileName), 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replaceAll('{{TAG}}', 'web-tag')
+        .replace(/\{\{[A-Z_]+\}\}/g, 'x');
+      for (const [, prelude] of cssText.matchAll(/([^{};]+)\{/g)) {
+        const selectorList = prelude.trim();
+        if (/^@|^(from|to|\d+%)/.test(selectorList)) continue;
+        for (const selector of selectorList.split(',').map((part) => part.trim())) {
+          const isPageWide = /^(\*|[a-z][a-z0-9]*)(?![-a-z0-9])/.test(selector);
+          assert.ok(!isPageWide, `${directory}/${fileName}: "${selector}" reaches the host page`);
+        }
+      }
+    }
+  }
+});

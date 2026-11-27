@@ -1,0 +1,51 @@
+// src/helpers/: the shared side layer.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { mapToEscapedHtml, mapToDecodedHtml, mapToPlainText } from '../src/helpers/html.js';
+import { replaceMarkedBlock, getLineNumber, mapToBlankedText } from '../src/helpers/text.js';
+import { isAbsoluteUrl, mapToHostText, mapToPosixPath } from '../src/helpers/url.js';
+import { writeJsonFile, getFilesRecursive } from '../src/helpers/file-system.js';
+
+test('helpers/html: one escaper and one decoder for the plugin, the CLI and the kit', () => {
+  assert.equal(mapToEscapedHtml(`<a title='x'>&"`), '&lt;a title=&#39;x&#39;&gt;&amp;&quot;');
+  assert.equal(mapToEscapedHtml(null), '');
+  assert.equal(mapToDecodedHtml('&lt;web-x id=&quot;a&quot;&gt; &amp;&#39;&#x41;&#X42;&unknown;'), '<web-x id="a"> &\'AB&unknown;');
+  assert.equal(mapToDecodedHtml('a &mdash; b &hellip; &copy; &rarr; &middot;'), 'a — b … © → ·', 'the typography pages write');
+  assert.equal(mapToDecodedHtml('&nbsp;'), String.fromCharCode(0xa0), 'nbsp is U+00A0, not a plain space');
+  assert.equal(mapToDecodedHtml('&#99999999; &#xZZ;'), '&#99999999; &#xZZ;', 'an invalid reference stays as written — never throws');
+  assert.equal(mapToPlainText('<b>Drag</b> &amp;\n  <em>drop</em> &mdash; x'), 'Drag & drop — x');
+});
+
+test('helpers: marked blocks, line numbers, URLs and paths', () => {
+  const markers = { startMarker: '<!-- a -->', endMarker: '<!-- b -->' };
+  assert.equal(replaceMarkedBlock('x<!-- a -->old<!-- b -->y', { ...markers, blockText: '\nnew\n' }), 'x<!-- a -->\nnew\n<!-- b -->y');
+  assert.equal(replaceMarkedBlock('<!-- b --> <!-- a -->', { ...markers, blockText: '' }), null, 'markers out of order');
+  assert.equal(getLineNumber('a\nb\nc', 4), 3);
+  assert.equal(mapToBlankedText('ab\ncd'), '  \n  ', 'newlines survive, so offsets and lines stay valid');
+  assert.equal(mapToHostText('https://examples.web-x.keenmate.dev/'), 'examples.web-x.keenmate.dev');
+  assert.ok(isAbsoluteUrl('http://a.dev/x.png') && !isAbsoluteUrl('/social.png'));
+  assert.equal(mapToPosixPath('C:\\Git\\x'), 'C:/Git/x');
+});
+
+test('helpers: a JSON file keeps its indentation; the recursive file list skips the named directories', () => {
+  const root = mkdtempSync(join(tmpdir(), 'kmwc-helpers-'));
+  try {
+    const tabbedPath = join(root, 'tabbed.json');
+    writeFileSync(tabbedPath, '{\n\t"name": "x"\n}\n');
+    writeJsonFile(tabbedPath, { name: 'x', version: '1.0.0' });
+    assert.equal(readFileSync(tabbedPath, 'utf8'), '{\n\t"name": "x",\n\t"version": "1.0.0"\n}\n', 'a tab-indented package.json stays tab-indented (web-grid)');
+    writeJsonFile(join(root, 'new.json'), { a: 1 });
+    assert.equal(readFileSync(join(root, 'new.json'), 'utf8'), '{\n  "a": 1\n}\n');
+    mkdirSync(join(root, 'src', 'css'), { recursive: true });
+    mkdirSync(join(root, 'src', 'node_modules'));
+    writeFileSync(join(root, 'src', 'css', 'a.css'), '');
+    writeFileSync(join(root, 'src', 'node_modules', 'b.css'), '');
+    assert.deepEqual(getFilesRecursive(join(root, 'src'), { skippedDirectoryNames: ['node_modules'] }), ['css/a.css']);
+    assert.deepEqual(getFilesRecursive(join(root, 'missing')), []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

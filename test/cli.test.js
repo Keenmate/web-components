@@ -1,0 +1,152 @@
+// The CLI commands' pure parts: argument parsing, help, check-vars, check-release, new, check-pages, social-image.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, writeFileSync, mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { renderSocialCardHtml } from '../src/cli/commands/social-image.js';
+import { mapKmwcConfig } from '../src/config.js';
+import { DEVKIT_ROOT } from '../src/devkit-root.js';
+import { checkManifestVariables } from '../src/cli/checks/variable-manifest.js';
+import { checkVersionForTag } from '../src/cli/commands/check-release.js';
+import { checkPrefix, generatePrefix, getReservedPrefixes } from '../src/cli/commands/new.js';
+import { parseArgs } from '../src/cli/args.js';
+import { parseWidths, getPageProblems, getSelectorSubject, getPageRules, DEFAULT_WIDTHS } from '../src/cli/commands/check-pages.js';
+import { createPackageJson } from './fixtures.js';
+
+test('check-vars: declared-or-read vs consumed modes, input variables, internals, comments ignored', () => {
+  const cssText = `
+    /* --ms-ghost: 1px; var(--base-ghost) */
+    :host { --ms-gap: 4px; --ms-internal-width: 0; color: var(--base-text-color, red); --_km-menu-bg: var(--ms-menu-bg); }
+    .x { padding: var(--ms-pad, 2px); }`;
+  const manifest = {
+    baseVariables: [{ name: 'base-text-color' }, { name: 'base-dead' }, { name: 'base-dropdown-bg', readBy: '@keenmate/web-components-core' }],
+    componentVariables: [{ name: 'ms-gap' }, { name: 'ms-gone' }, { name: 'ms-menu-bg', input: true }],
+  };
+  // Default: declared OR read. --ms-menu-bg is an input (read, never declared) → alive;
+  // --ms-pad is read with a fallback but undocumented; --base-dropdown-bg is read by core, not this CSS.
+  const declaredVerdict = checkManifestVariables({ cssText, manifest, prefix: 'ms', internalVariables: ['ms-internal-width'] });
+  assert.deepEqual(declaredVerdict.unusedBaseVariables, ['base-dead']);
+  assert.deepEqual(declaredVerdict.missingBaseVariables, []);
+  assert.deepEqual(declaredVerdict.unusedComponentVariables, ['ms-gone']);
+  assert.deepEqual(declaredVerdict.undocumentedComponentVariables, ['ms-pad']);
+
+  const consumedVerdict = checkManifestVariables({ cssText, manifest, prefix: 'ms', checkMode: 'consumed' });
+  assert.deepEqual(consumedVerdict.undocumentedComponentVariables, ['ms-pad']);
+  assert.deepEqual(consumedVerdict.unusedComponentVariables, ['ms-gap', 'ms-gone']);
+});
+
+test('check-release: version must fit the dist-tag', () => {
+  assert.equal(checkVersionForTag('1.2.0', 'latest'), null);
+  assert.equal(checkVersionForTag('1.2.0-rc03', 'rc'), null);
+  assert.match(checkVersionForTag('1.2.0-rc03', 'latest'), /pre-release/);
+  assert.match(checkVersionForTag('1.2.0', 'rc'), /not an -rcN/);
+  assert.match(checkVersionForTag('1.2.0-beta1', 'rc'), /not an -rcN/);
+});
+
+test('new: prefix intake — derivation, format, reservations', () => {
+  assert.equal(generatePrefix('web-date-range-picker'), 'drp');
+  assert.equal(generatePrefix('web-grid'), 'wg');
+  assert.equal(generatePrefix('web-colorpicker'), null, 'ambiguous word count needs --prefix');
+
+  const reservedPrefixes = getReservedPrefixes();
+  for (const reservedPrefix of ['ms', 'drp', 'wtv', 'wg', 'cp', 'dz', 'kmwc']) assert.ok(reservedPrefixes.has(reservedPrefix), `${reservedPrefix} not reserved`);
+  assert.match(checkPrefix('ms', reservedPrefixes), /already reserved/);
+  assert.match(checkPrefix('x', reservedPrefixes), /2–4 lowercase/);
+  assert.match(checkPrefix('Ab', reservedPrefixes), /2–4 lowercase/);
+  assert.equal(checkPrefix('cpk', reservedPrefixes), null);
+});
+
+test('new --minimal: the overlay only replaces scaffold files, never adds new ones', () => {
+  const getRelativeFiles = (root, directory = root) =>
+    readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory() ? getRelativeFiles(root, join(directory, entry.name)) : [join(directory, entry.name).slice(root.length + 1)]
+    );
+  const scaffoldFiles = new Set(getRelativeFiles(join(DEVKIT_ROOT, 'templates', 'new')));
+  for (const overlayFile of getRelativeFiles(join(DEVKIT_ROOT, 'templates', 'new-minimal'))) {
+    assert.ok(scaffoldFiles.has(overlayFile), `templates/new-minimal/${overlayFile} has no counterpart in templates/new`);
+  }
+});
+
+test('cli: argument parser', () => {
+  const newFlags = { booleans: ['register'], values: ['title', 'port'] };
+  assert.deepEqual(parseArgs(['web-x', '--title', 'X Y', '--register', '--port=13300'], newFlags), {
+    _: ['web-x'],
+    title: 'X Y',
+    register: true,
+    port: '13300',
+  });
+  // A boolean never swallows the next word; --root is global.
+  assert.deepEqual(parseArgs(['--register', 'web-x', '--root', '../y'], newFlags), { _: ['web-x'], register: true, root: '../y' });
+  assert.throws(() => parseArgs(['--chek'], newFlags), /unknown option "--chek"/);
+  assert.throws(() => parseArgs(['-x'], newFlags), /unknown option "-x"/);
+  assert.throws(() => parseArgs(['--title'], newFlags), /--title needs a value/);
+  assert.throws(() => parseArgs(['--register=yes'], newFlags), /takes no value/);
+});
+
+test('cli: <command> --help prints the usage and never runs the command', () => {
+  const temporaryRoot = mkdtempSync(join(tmpdir(), 'kmwc-help-'));
+  try {
+    writeFileSync(join(temporaryRoot, 'package.json'), JSON.stringify(createPackageJson({ ports: { dev: 14000 } })));
+    const runCli = (...cliArgs) => spawnSync(process.execPath, [join(DEVKIT_ROOT, 'src/cli/kmwc.js'), ...cliArgs, '--root', temporaryRoot], { encoding: 'utf8' });
+    for (const helpFlag of ['--help', '-h']) {
+      const result = runCli('sync', helpFlag);
+      assert.equal(result.status, 0);
+      assert.match(result.stdout, /Usage: kmwc sync/);
+    }
+    assert.equal(existsSync(join(temporaryRoot, 'Makefile')), false, 'sync --help wrote files');
+    const typoResult = runCli('sync', '--chek');
+    assert.equal(typoResult.status, 2);
+    assert.match(typoResult.stderr, /unknown option "--chek"/);
+    assert.equal(existsSync(join(temporaryRoot, 'Makefile')), false, 'sync with an unknown option wrote files');
+  } finally {
+    rmSync(temporaryRoot, { recursive: true, force: true });
+  }
+});
+
+test('check-pages: widths parse; a report turns into problems', () => {
+  assert.deepEqual(parseWidths(undefined), DEFAULT_WIDTHS);
+  assert.deepEqual(parseWidths('390, 320'), [390, 320]);
+  assert.throws(() => parseWidths('wide'), /pixel widths/);
+  const cleanReport = { width: 390, errors: [], undefinedElements: [], scrollWidth: 390, clientWidth: 390, offenders: [] };
+  assert.deepEqual(getPageProblems(cleanReport), []);
+  assert.deepEqual(
+    getPageProblems({ ...cleanReport, errors: ['page error: boom'], undefinedElements: ['web-sample'], scrollWidth: 460, offenders: ['div#phone.ios-phone'] }),
+    ['page error: boom', 'never defined: <web-sample> (left undefined on purpose? add data-kmwc-undefined)', 'page is 460px wide in a 390px viewport — widest: div#phone.ios-phone']
+  );
+});
+
+test('check-pages: page rules and the element each one styles (for the shadow-root check)', () => {
+  assert.equal(getSelectorSubject('.tree .badge:hover::after'), '.badge');
+  assert.equal(getSelectorSubject('.wtv-node > .my-badge'), '.my-badge');
+  assert.equal(getSelectorSubject('li:not(.x) .tag[data-a="b c"]'), '.tag[data-a="b c"]');
+  assert.equal(getSelectorSubject('#x.y'), '#x.y');
+  assert.equal(getSelectorSubject(':root'), null);
+  assert.equal(getSelectorSubject('div'), null);
+  assert.equal(getSelectorSubject('from'), null);
+  const cleanReport = { width: 1440, errors: [], undefinedElements: [], scrollWidth: 1440, clientWidth: 1440, offenders: [] };
+  assert.match(getPageProblems({ ...cleanReport, shadowOnlyRules: [{ selector: '.node-badge', host: 'web-treeview' }] })[0], /"\.node-badge" only matches inside <web-treeview>'s shadow root/);
+  const workspaceRoot = mkdtempSync(join(tmpdir(), 'kmwc-page-rules-'));
+  try {
+    writeFileSync(join(workspaceRoot, 'examples-a.html'), '<style>.row .badge { color: red; } :root { --x: 1; } @media (width < 600px) { .badge { gap: 0; } }</style><p>x</p>');
+    writeFileSync(join(workspaceRoot, 'examples-local.css'), '.shared:hover { color: red; }');
+    assert.deepEqual(getPageRules(workspaceRoot, join(workspaceRoot, 'examples-a.html')), [
+      { selector: '.row .badge', subject: '.badge' },
+      { selector: '.badge', subject: '.badge' },
+      { selector: '.shared:hover', subject: '.shared' },
+    ]);
+  } finally {
+    rmSync(workspaceRoot, { recursive: true, force: true });
+  }
+});
+
+test('social card: a component shows its <tag>, a library its package name (it has no element)', () => {
+  const renderCard = (packageJson) => renderSocialCardHtml(mapKmwcConfig(packageJson, '/x'), { logoSvg: '<svg></svg>' });
+  const componentCard = renderCard({ name: '@keenmate/web-multiselect', kmwc: { title: 'Web MultiSelect', tag: 'web-multiselect' } });
+  assert.match(componentCard, /&lt;web-multiselect&gt;/);
+  assert.match(componentCard, /linear-gradient\([^)]*#667eea/, 'the registry accent paints the card');
+  const libraryCard = renderCard({ name: '@keenmate/web-components-core', kmwc: { title: 'Web Components Core' } });
+  assert.match(libraryCard, />@keenmate\/web-components-core</);
+  assert.doesNotMatch(libraryCard, /&lt;web-components-core&gt;/);
+});
