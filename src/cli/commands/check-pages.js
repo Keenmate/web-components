@@ -16,11 +16,11 @@ import { join } from 'node:path';
 import { getKmwcConfig, getPeerModule, loadPeerModule } from '../../config.js';
 import { getExamplePages } from '../../vite/index.js';
 import { getRuleSelectors } from '../repo-checks.js';
+import { VITE_CONFIG_FILES } from '../../constants.js';
 
 export const DEFAULT_WIDTHS = [1440, 390, 320];
 const VIEWPORT_HEIGHT = 900;
 const SETTLE_MS = 600;
-const VITE_CONFIG_FILES = ['vite.config.ts', 'vite.config.mts', 'vite.config.mjs', 'vite.config.js'];
 const MAX_OFFENDERS = 3;
 const LOCAL_STYLESHEET_FILE = 'examples-local.css';
 // An element a demo leaves undefined on purpose (registered on a button press) opts out.

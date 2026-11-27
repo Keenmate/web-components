@@ -10,6 +10,16 @@
 - **`kmwc social-image` drew a library as an element.** The card's tag line is `<tag>`, and a
   library has no tag, so web-components-core's card read `<web-components-core>`. A component
   still shows its `<tag>`; a library, showcase or docs repo shows its npm package name.
+- **Link previews showed `&mdash;` as text.** The composer decoded only six entities, so a
+  subtitle like `drag &mdash; a full editing workbench` (web-treeview) reached `og:description`
+  as `&amp;mdash;`, and LinkedIn / Slack showed the literal entity. The spotlight's index had the
+  same gap with other entities (`&copy;`). The composer, the chapter index and the doctor now share
+  one decoder (`src/helpers/html.js`) that knows the typography pages write and every numeric
+  reference.
+- **Doctor checked pages the build skips, and missed `vite.config.mts`.** Doctor listed every root
+  `*.html`, ignoring `kmwc.examples.excludedPages`; it now checks the pages the examples build
+  builds. Its own list of Vite config names lacked `.mts` (a repo using it got "no vite.config.*");
+  doctor, `check-pages`, `sync` and the port scan now share one list in Vite's lookup order.
 
 ## [1.0.0-rc15] - 2026-11-27 [PUBLISHED]
 

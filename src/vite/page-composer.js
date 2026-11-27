@@ -33,6 +33,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { DEVKIT_ROOT } from '../config.js';
 import { renderTemplate } from '../template.js';
+import { mapToDecodedHtml, mapToPlainText } from '../helpers/html.js';
 
 const LAYOUT_TEMPLATE_PATH = join(DEVKIT_ROOT, 'templates', 'examples-layout.html');
 const MAX_INCLUDE_DEPTH = 10;
@@ -56,14 +57,11 @@ const ATTRIBUTE_PATTERN = /([a-zA-Z][\w-]*)(?:\s*=\s*"([^"]*)")?/g;
 // both or neither) is plain escaped text: group 1 the div's attributes, 2 the opening
 // tags, 3 the code. A block with markup of its own (hand-made <span>s) doesn't match.
 const LANGUAGE_CODE_BLOCK_PATTERN = /<div\b([^>]*)>(\s*(?:<pre\b[^>]*>)?\s*(?:<code\b[^>]*>)?)([^<]*)(?=(?:<\/code>)?\s*(?:<\/pre>)?\s*<\/div>)/g;
-const HTML_ENTITIES = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'", nbsp: '\u00a0' };
-const HTML_ENTITY_PATTERN = /&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi;
 
 const HTML_COMMENT_PATTERN = /<!--[\s\S]*?-->/g;
 const TITLE_PATTERN = /<title>([\s\S]*?)<\/title>/i;
 const DESCRIPTION_META_PATTERN = /<meta\s+name="description"\s+content="([^"]*)"/i;
 const OPEN_GRAPH_TITLE_PATTERN = /<meta\s+property="og:title"/i;
-const TAG_PATTERN = /<[^>]*>/g;
 const INDEX_PAGE_PATH = '/index.html';
 // Comments plus whole <script> elements: a <style> / <link> inside a script is a string
 // (shadow-DOM styles, an SVG's own <style>), never a page element to move into <head>.
@@ -216,10 +214,6 @@ function renderDemo(demoTag, attributeText, innerHtml, highlightCode) {
   );
 }
 
-const mapToUnescapedText = (html) => html.replace(HTML_ENTITY_PATTERN, (entity, decimal, hexadecimal, name) =>
-  decimal ? String.fromCodePoint(Number(decimal))
-    : hexadecimal ? String.fromCodePoint(parseInt(hexadecimal, 16))
-      : HTML_ENTITIES[name.toLowerCase()] ?? entity);
 
 /**
  * Highlight the page's own code blocks that name their language:
@@ -235,7 +229,7 @@ export function renderLanguageCodeBlocks(html, { pagePath = 'page', highlightCod
       const classes = className.split(/\s+/);
       if (!dataLanguage || !classes.includes('code-block') || classes.includes('kmwc-demo__code')) return block;
       try {
-        return `<div${attributeText}>${openingTags}${highlightCode(mapToUnescapedText(codeHtml), dataLanguage)}`;
+        return `<div${attributeText}>${openingTags}${highlightCode(mapToDecodedHtml(codeHtml), dataLanguage)}`;
       } catch (error) {
         throw new Error(`kmwc: ${pagePath}: ${error.message.replace(/^kmwc: /, '')}`);
       }
@@ -326,7 +320,7 @@ export function composePage(html, { config, pagePath, readFile, highlightCode })
     composedHtml,
     renderSocialMeta({
       title: mapToPlainText(composedHtml.match(TITLE_PATTERN)?.[1] ?? '') || config.title,
-      description: mapToUnescapedText(composedHtml.match(DESCRIPTION_META_PATTERN)?.[1] ?? '') || config.tagline,
+      description: mapToDecodedHtml(composedHtml.match(DESCRIPTION_META_PATTERN)?.[1] ?? '') || config.tagline,
       siteName: config.title,
       url: getCanonicalPageUrl(config.examples.canonicalOrigin, pagePath),
       imageUrl: getSocialImageUrl(config.examples.socialImage, config.examples.canonicalOrigin),
@@ -335,8 +329,6 @@ export function composePage(html, { config, pagePath, readFile, highlightCode })
   );
 }
 
-/** Text of an HTML snippet (a title or subtitle may hold markup / entities), whitespace collapsed. */
-const mapToPlainText = (html) => mapToUnescapedText(html.replace(TAG_PATTERN, '')).replace(/\s+/g, ' ').trim();
 
 /** The page's public URL, or '' without kmwc.examples.canonicalOrigin (a preview URL must be absolute). */
 export function getCanonicalPageUrl(canonicalOrigin, pagePath) {

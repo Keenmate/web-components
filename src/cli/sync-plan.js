@@ -8,6 +8,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { DEVKIT_ROOT } from '../config.js';
 import { renderTemplate } from '../template.js';
+import { PLAYWRIGHT_CONFIG_FILES } from '../constants.js';
 
 export { renderTemplate };
 
@@ -28,7 +29,6 @@ export const GENERATED_FILES = [
   { path: '.dockerignore', template: 'dockerignore.tmpl' },
 ];
 
-const PLAYWRIGHT_CONFIG_FILES = ['playwright.config.ts', 'playwright.config.js', 'playwright.config.mjs'];
 const CEM_CONFIG_FILE = 'custom-elements-manifest.config.mjs';
 
 export function getTemplate(templateName) {

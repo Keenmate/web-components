@@ -155,6 +155,11 @@ test('doctor e2e: configs off the presets — the old UMD global is named before
   withRepo({ files: { 'vite.config.ts': null } }, (repo) => {
     assert.ok(findLine(checkRepo(repo).errors, /^\[vite\] no vite\.config\.\*/));
   });
+  // Every config file name Vite itself reads counts (a .mts config was reported missing).
+  const presetConfig = "import { defineComponentConfig } from '@keenmate/web-components-devkit/vite';\nexport default defineComponentConfig();\n";
+  withRepo({ files: { 'vite.config.ts': null, 'vite.config.mts': presetConfig } }, (repo) => {
+    assert.ok(findLine(checkRepo(repo).passes, /^\[vite\] vite\.config\.mts uses the devkit preset/));
+  });
 });
 
 test('doctor e2e: legacy files and pages — helpers, boilerplate, kit duplicates, hard-coded colours', () => {
@@ -171,6 +176,10 @@ test('doctor e2e: legacy files and pages — helpers, boilerplate, kit duplicate
     assert.ok(findLine(warnings, /^\[pages\] examples-colours\.html: 1 rule\(s\) \/ style\(s\) the kit already covers — \.pill/));
     // Two literals warn; the element carrying data-kmwc-fixed-colors doesn't.
     assert.ok(findLine(warnings, /^\[pages\] examples-colours\.html: 2 hard-coded colour\(s\) that don't follow dark mode — \.panel \{ background: #fff \}; style="color: white"$/));
+  });
+  // A page the examples build leaves out (kmwc.examples.excludedPages) isn't an example page to check.
+  withRepo({ files: { 'examples-harness.html': files['examples-colours.html'] }, kmwc: { examples: { ...HEALTHY_PACKAGE_JSON.kmwc.examples, excludedPages: ['examples-harness.html'] } } }, (repo) => {
+    assert.ok(!checkRepo(repo).warnings.some((line) => line.includes('examples-harness.html')));
   });
 });
 

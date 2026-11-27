@@ -46,7 +46,6 @@ import {
   getHardcodedColors,
   getCopiedDemoSnippets,
   getUnhighlightedCodeBlocks,
-  mapToDecodedHtml,
   SNIPPET_ATTRIBUTE,
   getCoreLoaderSeparator,
   getStyledLoaderClasses,
@@ -64,6 +63,7 @@ import { findSectionByHash, getChapterCode, mapToCodeKey } from '../src/examples
 import { getExamplePages } from '../src/vite/index.js';
 import { composePage, resolveIncludes, renderDemos, renderLanguageCodeBlocks, mapToDedentedText, checkIsFragment, insertBeforeBodyEnd, getSocialImageUrl } from '../src/vite/page-composer.js';
 import { loadCodeHighlighter } from '../src/vite/code-highlighter.js';
+import { mapToEscapedHtml, mapToDecodedHtml, mapToPlainText } from '../src/helpers/html.js';
 
 const PLAYGROUND_ROOT = join(DEVKIT_ROOT, 'playground');
 const createPackageJson = (packageConfig = {}) => ({ name: '@keenmate/web-sample', version: '1.2.3', description: 'A sample', kmwc: packageConfig });
@@ -615,6 +615,16 @@ test('composer: fragments get the layout, full documents pass through', () => {
   assert.ok(!checkIsFragment('  <!doctype html>\n<p>x</p>'));
 });
 
+test('helpers/html: one escaper and one decoder for the plugin, the CLI and the kit', () => {
+  assert.equal(mapToEscapedHtml(`<a title='x'>&"`), '&lt;a title=&#39;x&#39;&gt;&amp;&quot;');
+  assert.equal(mapToEscapedHtml(null), '');
+  assert.equal(mapToDecodedHtml('&lt;web-x id=&quot;a&quot;&gt; &amp;&#39;&#x41;&#X42;&unknown;'), '<web-x id="a"> &\'AB&unknown;');
+  assert.equal(mapToDecodedHtml('a &mdash; b &hellip; &copy; &rarr; &middot;'), 'a — b … © → ·', 'the typography pages write');
+  assert.equal(mapToDecodedHtml('&nbsp;'), String.fromCharCode(0xa0), 'nbsp is U+00A0, not a plain space');
+  assert.equal(mapToDecodedHtml('&#99999999; &#xZZ;'), '&#99999999; &#xZZ;', 'an invalid reference stays as written — never throws');
+  assert.equal(mapToPlainText('<b>Drag</b> &amp;\n  <em>drop</em> &mdash; x'), 'Drag & drop — x');
+});
+
 test('composer: every page gets link-preview tags (Open Graph, Twitter card, canonical)', () => {
   const getHead = (html) => html.split('</head>')[0];
   const getContent = (html, key) => html.match(new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)">`))?.[1];
@@ -634,6 +644,10 @@ test('composer: every page gets link-preview tags (Open Graph, Twitter card, can
   // kmwc:description beats the subtitle; no subtitle → the package tagline. The index is the site root.
   const describedHead = getHead(composePage('<meta name="kmwc:title" content="X">\n<meta name="kmwc:subtitle" content="Sub">\n<meta name="kmwc:description" content="Own words">', { config, pagePath: '/examples-x.html' }));
   assert.equal(getContent(describedHead, 'og:description'), 'Own words');
+  // A typographic entity reaches the card as its character (web-treeview's subtitles showed a literal "&mdash;").
+  const entityHead = getHead(composePage('<meta name="kmwc:title" content="Drag &amp; drop">\n<meta name="kmwc:subtitle" content="Drag &mdash; a full workbench &hellip;">', { config, pagePath: '/examples-x.html' }));
+  assert.equal(getContent(entityHead, 'og:description'), 'Drag — a full workbench …');
+  assert.equal(getContent(entityHead, 'og:title'), 'Drag &amp; drop');
   const indexHead = getHead(composePage('<meta name="kmwc:layout" content="bare">\n<meta name="kmwc:title" content="Web Sample">\n<p>index</p>', { config, pagePath: '/index.html' }));
   assert.equal(getContent(indexHead, 'og:description'), 'A sample');
   assert.equal(getContent(indexHead, 'og:url'), 'https://examples.web-sample.dev/');
@@ -1014,7 +1028,6 @@ test('doctor: hard-coded page colours — literals warn, var() fallbacks / light
 });
 
 test('doctor: a hand-written code block that copies a live demo — id, tag, shared lines; reference snippets and opt-outs pass', () => {
-  assert.equal(mapToDecodedHtml('&lt;web-x id=&quot;a&quot;&gt; &amp;&#39;&#x41;&nbsp;&unknown;'), '<web-x id="a"> &\'A &unknown;');
   const linesOf = (page) => getCopiedDemoSnippets(page).map(({ line }) => line);
 
   // A copy of the demo element (by id), and a script that reaches it (by id).

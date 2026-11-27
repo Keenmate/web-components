@@ -14,11 +14,13 @@
  * Errors fail (exit 1); warnings don't.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { basename, join, relative, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { getKmwcConfig, getPortsForBlock, getRegistry, LEGACY_FILES, MANIFEST_SCHEMA_URL, NON_PAGE_HTML_FILES, PACKAGE_LEAK_RULES, PACKAGE_FILES_EXCLUSIONS } from '../../config.js';
+import { getKmwcConfig, getPortsForBlock, getRegistry, LEGACY_FILES, MANIFEST_SCHEMA_URL, PACKAGE_LEAK_RULES, PACKAGE_FILES_EXCLUSIONS } from '../../config.js';
 import { getSyncPlan, getScriptsPlan, CLAUDE_BLOCK_START } from '../sync-plan.js';
 import { checkIsFragment } from '../../vite/page-composer.js';
+import { getExamplePages } from '../../vite/index.js';
+import { VITE_CONFIG_FILES, PLAYWRIGHT_CONFIG_FILES } from '../../constants.js';
 import { loadManifestVerdict } from './check-vars.js';
 import {
   VALIDATION_NOTES_FILE,
@@ -50,8 +52,6 @@ import {
 const DEVKIT_PACKAGE_NAME = '@keenmate/web-components-devkit';
 const LOCAL_STYLESHEET_FILE = 'examples-local.css';
 const LEGACY_PAGE_REFERENCES = ['examples-shared.css', 'examples-chapter-nav.js', 'examples-copy-link.js', 'examples-controls-store.js'];
-const VITE_CONFIG_FILES = ['vite.config.ts', 'vite.config.mjs', 'vite.config.js'];
-const PLAYWRIGHT_CONFIG_FILES = ['playwright.config.ts', 'playwright.config.mjs', 'playwright.config.js'];
 
 /**
  * Rulebook suites in the rulebook's canonical reading order; the prefix is
@@ -200,7 +200,8 @@ export function checkComponent(config, doctorConfig = {}) {
   for (const legacyFile of legacyFiles) addError('legacy', `${legacyFile} is a local copy of a devkit-owned file`, 'delete it — the devkit provides it');
   if (!legacyFiles.length) addPass('legacy', 'no local copies of devkit-owned files');
 
-  const pageFiles = readdirSync(config.root).filter((fileName) => fileName.endsWith('.html') && !NON_PAGE_HTML_FILES.includes(fileName));
+  // The pages the examples build builds (excludedPages and fragments like plausible-snippet.html left out).
+  const pageFiles = Object.values(getExamplePages(config)).map((pagePath) => basename(pagePath));
   let legacyPageCount = 0;
   for (const pageFile of pageFiles) {
     const pageHtml = readFileSync(join(config.root, pageFile), 'utf8');

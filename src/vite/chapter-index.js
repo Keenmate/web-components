@@ -16,6 +16,7 @@ import { basename } from 'node:path';
 import { composePage } from './page-composer.js';
 import { generateSlug, getChapterCode } from '../examples/sections.js';
 import { CHAPTER_CODE_PATTERN } from '../examples/constants.js';
+import { mapToPlainText } from '../helpers/html.js';
 
 /** Pages that are not part of the chapter index (the landing page has cards, not chapters). */
 export const UNINDEXED_PAGE_NAMES = ['index'];
@@ -26,24 +27,10 @@ const PAGE_HEADING_PATTERN = /<h1\b[^>]*>([\s\S]*?)<\/h1>/i;
 const DOCUMENT_TITLE_PATTERN = /<title\b[^>]*>([\s\S]*?)<\/title>/i;
 // The chips sections.js strips from a label (HEADING_CHIP_SELECTOR: `.badge`).
 const BADGE_PATTERN = /<span\b[^>]*\bclass="[^"]*\bbadge\b[^"]*"[^>]*>[\s\S]*?<\/span>/gi;
-const TAG_PATTERN = /<[^>]+>/g;
-
-const NAMED_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', middot: '·', mdash: '—', ndash: '–', hellip: '…', rarr: '→', larr: '←' };
-
-export function mapToDecodedText(html) {
-  return html.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity, name) => {
-    if (name[0] === '#') {
-      const codePoint = name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
-      return Number.isFinite(codePoint) ? String.fromCodePoint(codePoint) : entity;
-    }
-    return NAMED_ENTITIES[name.toLowerCase()] ?? entity;
-  });
-}
 
 /** Heading HTML → the label the kit shows (badges dropped, tags stripped, entities decoded). */
 export function getHeadingText(headingHtml) {
-  const text = mapToDecodedText(headingHtml.replace(BADGE_PATTERN, '').replace(TAG_PATTERN, ''));
-  return text.replace(/\s+/g, ' ').trim();
+  return mapToPlainText(headingHtml.replace(BADGE_PATTERN, ''));
 }
 
 /**

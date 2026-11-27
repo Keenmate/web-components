@@ -8,13 +8,15 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { DEVKIT_ROOT } from '../config.js';
+import { mapToDecodedHtml } from '../helpers/html.js';
+import { VITE_CONFIG_FILES, PLAYWRIGHT_CONFIG_FILES } from '../constants.js';
 
 export const VALIDATION_NOTES_FILE = 'VALIDATION-NOTES.md';
 const PORT_BLOCK_SIZE = 100;
 const PLAUSIBLE_SNIPPET_FILE = 'plausible-snippet.html';
 const DOC_FILES = ['README.md', 'CLAUDE.md'];
 const DOCS_DIR = 'docs';
-const SIBLING_PORT_FILES = ['vite.config.ts', 'vite.config.mjs', 'vite.config.js', 'playwright.config.ts', 'playwright.config.mjs', 'playwright.config.js', 'Makefile', 'make.bat'];
+const SIBLING_PORT_FILES = [...VITE_CONFIG_FILES, ...PLAYWRIGHT_CONFIG_FILES, 'Makefile', 'make.bat'];
 const PORTED_SCRIPTS = { dev: 'dev', preview: 'preview', 'preview:examples': 'preview' };
 const CHECK_ID_PATTERN = /\bC-[A-Z]+-\d+\b/g;
 
@@ -371,15 +373,6 @@ const MIN_SHARED_LINES = 2;
 const STRONG_SHARED_LINES = 3;
 const MIN_SHARED_LINE_RATIO = 0.3;
 const MIN_MATCHED_ATTRIBUTES = 2;
-
-const HTML_ENTITIES = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'", nbsp: ' ' };
-/** `&lt;web-x id=&quot;a&quot;&gt;` → `<web-x id="a">`. Pure. */
-export function mapToDecodedHtml(text) {
-  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity, name) => {
-    if (name[0] === '#') return String.fromCodePoint(name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : Number(name.slice(1)));
-    return HTML_ENTITIES[name.toLowerCase()] ?? entity;
-  });
-}
 
 /** Start tags in `html` → [{ tagName, attributes: Map(name → value | '') }]. */
 function getStartTags(html) {
