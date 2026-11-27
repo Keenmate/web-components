@@ -305,10 +305,11 @@
         font-size: 0.875rem;
     }
 
+    /* Unlike wcp (`transition: background-color` over --cp-transition-fast), no fade: the
+       active row follows the pointer and the arrow keys at once. */
     .kmwc-spotlight__item {
         padding: 0.5rem;
         cursor: pointer;
-        transition: background-color 0.15s ease;
         display: flex;
         align-items: center;
         gap: 0.5rem;

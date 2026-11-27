@@ -1,8 +1,8 @@
 {
   "description": "The examples-kit spotlight mirrors web-commandpalette (wcp) without depending on it — and, where wcp now calls core, the core function it calls. Each pair below is kept structurally identical (devkit naming); `npm run check:spotlight-mirror` lists commits touching a source file since alignedCommit, and flags a source that moved. Port the fix, then set alignedCommit to the sibling's HEAD.",
   "repositories": {
-    "web-commandpalette": { "path": "../web-commandpalette", "alignedCommit": "f08feb2718ff79145862f3eb82bb905d22641813" },
-    "web-components-core": { "path": "../web-components-core", "alignedCommit": "dc5a18fc2471493bda9bda904ad7dc7c5cbcff7d" }
+    "web-commandpalette": { "path": "../web-commandpalette", "alignedCommit": "10024eb8a7a002067d9641b2d310e882aeb7a909" },
+    "web-components-core": { "path": "../web-components-core", "alignedCommit": "21743484b8aef3c02bb5fb72bfb636a86c66b7bc" }
   },
   "mirrors": [
     { "repository": "web-commandpalette", "source": "src/helpers/filter.ts", "parts": ["matchesAny()"], "target": "src/examples/chapter-search.js" },

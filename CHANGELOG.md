@@ -40,6 +40,9 @@
   spec measures a footer link (≥ 4.5:1) and the focus ring (≥ 3:1) for five accents in both
   themes. The contract's `--base-primary-text-color` formula fails the same way for navy
   (under 2:1), so the kit derives its own.
+- **The spotlight's highlighted row lagged behind the pointer.** Rows faded their background
+  over 0.15 s (wcp's own fade), so the highlight trailed the mouse and the arrow keys. The row
+  now changes at once — a deliberate difference from wcp, marked in `spotlight.css`.
 - **Link previews showed `&mdash;` as text.** The composer decoded only six entities, so a
   subtitle like `drag &mdash; a full editing workbench` (web-treeview) reached `og:description`
   as `&amp;mdash;`, and LinkedIn / Slack showed the literal entity. The spotlight's index had the
