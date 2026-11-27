@@ -730,6 +730,53 @@ test.describe('examples kit', () => {
     }
   });
 
+  test('the accent as text and focus ring stays readable whatever the accent, light and dark', async ({ page }) => {
+    await page.goto('/examples-devkit.html');
+    // Keenmate navy (web-components-core) is the hard case in dark: its footer links and focus rings
+    // were navy on the navy-slate page; amber and sky blue are the hard cases in light.
+    await page.locator('.kmwc-theme-switch').focus();
+    for (const [theme, accentColor] of ['light', 'dark'].flatMap((theme) => ['', '#041e42', '#1e3a8a', '#fbbf24', '#38bdf8'].map((accent) => [theme, accent]))) {
+      const ratios = await page.evaluate(([theme, accent]) => {
+        const root = document.documentElement;
+        root.setAttribute('data-theme', theme);
+        if (accent) root.style.setProperty('--kmwc-accent-color', accent);
+        else root.style.removeProperty('--kmwc-accent-color');
+        const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+        const getLuminance = (color: string) => {
+          context.clearRect(0, 0, 1, 1);
+          context.fillStyle = color;
+          context.fillRect(0, 0, 1, 1);
+          const [r, g, b] = Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3)).map((channel) => {
+            const value = channel / 255;
+            return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        // The first ancestor (or the element) with a background colour of its own.
+        const getBackground = (element: Element | null): string => {
+          for (let current = element; current; current = current.parentElement) {
+            const background = getComputedStyle(current).backgroundColor;
+            if (background !== 'rgba(0, 0, 0, 0)' && background !== 'transparent') return background;
+          }
+          return getComputedStyle(document.body).backgroundColor;
+        };
+        const getRatio = (foreground: string, background: string) => {
+          const [lighter, darker] = [getLuminance(foreground), getLuminance(background)].sort((a, b) => b - a);
+          return (lighter + 0.05) / (darker + 0.05);
+        };
+        const footerLink = document.querySelector('.kmwc-page-footer a')!;
+        const themeSwitch = document.querySelector('.kmwc-theme-switch')!;
+        return {
+          footerLink: getRatio(getComputedStyle(footerLink).color, getBackground(footerLink)),
+          focusRing: getRatio(getComputedStyle(themeSwitch).outlineColor, getBackground(themeSwitch.parentElement)),
+        };
+      }, [theme, accentColor]);
+      const label = `${theme}, accent ${accentColor || 'site default'}`;
+      expect(ratios.footerLink, `${label}: footer link`).toBeGreaterThanOrEqual(4.5);
+      expect(ratios.focusRing, `${label}: focus ring (non-text, WCAG 3:1)`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   test('the control height leaves the kit copy buttons small', async ({ page }) => {
     await page.goto('/examples-devkit.html');
     const copyLinkHeight = await page.locator('.kmwc-copy-link').first().evaluate((element) => element.getBoundingClientRect().height);

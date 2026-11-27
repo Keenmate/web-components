@@ -30,6 +30,16 @@
 - **`kmwc social-image` drew a library as an element.** The card's tag line is `<tag>`, and a
   library has no tag, so web-components-core's card read `<web-components-core>`. A component
   still shows its `<tag>`; a library, showcase or docs repo shows its npm package name.
+- **Links and focus rings vanished with a dark accent in dark mode (and a pale one in light).**
+  The kit drew links, the page footer, active markers, `<mark>` text, input borders and every
+  keyboard focus ring in the raw repo accent. web-components-core's Keenmate navy (`#041e42`)
+  is navy on the navy-slate dark page — the footer was unreadable and Tab focus almost
+  invisible — and an amber accent read 1.6:1 on white. A new `--kmwc-accent-text-color` keeps
+  the accent's hue but clamps its lightness (≥ L 0.75 on dark, ≤ L 0.5 on light); text, lines
+  and `--kmwc-focus-ring` use it, while fills with on-accent text keep the raw accent. An e2e
+  spec measures a footer link (≥ 4.5:1) and the focus ring (≥ 3:1) for five accents in both
+  themes. The contract's `--base-primary-text-color` formula fails the same way for navy
+  (under 2:1), so the kit derives its own.
 - **Link previews showed `&mdash;` as text.** The composer decoded only six entities, so a
   subtitle like `drag &mdash; a full editing workbench` (web-treeview) reached `og:description`
   as `&amp;mdash;`, and LinkedIn / Slack showed the literal entity. The spotlight's index had the

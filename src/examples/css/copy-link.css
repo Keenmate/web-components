@@ -29,7 +29,7 @@
     }
 
     .kmwc-copy-link:hover {
-        color: var(--kmwc-accent-color);
+        color: var(--kmwc-accent-text-color);
         background: var(--kmwc-accent-light-bg);
         border-color: var(--kmwc-accent-border-color);
     }

@@ -54,6 +54,15 @@
         --kmwc-accent-shadow-color: color-mix(in srgb, var(--kmwc-accent-color) 35%, transparent);
         --kmwc-text-color-on-accent: var(--base-on-primary-text-color, color(from color(from var(--kmwc-accent-color) srgb calc(0.21 * r * r * (0.4 + r * (0.82 - 0.22 * r)) + 0.72 * g * g * (0.4 + g * (0.82 - 0.22 * g)) + 0.07 * b * b * (0.4 + b * (0.82 - 0.22 * b))) 0 0) srgb clamp(0, (0.34 - r) * 1e9, 1) clamp(0, (0.34 - r) * 1e9, 1) clamp(0, (0.34 - r) * 1e9, 1)));
         --kmwc-header-bg: linear-gradient(135deg, var(--kmwc-accent-color) 0%, var(--kmwc-accent-end-color) 100%);
+        /* The accent as text, lines and focus rings on the page surface: never darker than L 0.75
+           on a dark page nor lighter than L 0.5 on a light one, so a dark accent (Keenmate navy
+           #041e42) stays readable in dark mode and a light one in light mode. Fills under
+           --kmwc-text-color-on-accent keep --kmwc-accent-color. (The contract's
+           --base-primary-text-color — 25 % white into the primary — is under 2:1 for navy on a
+           dark surface, so this is derived here, like --kmwc-inline-code-color.) */
+        --kmwc-accent-text-color: light-dark(oklch(from var(--kmwc-accent-color) min(l, 0.5) c h), oklch(from var(--kmwc-accent-color) max(l, 0.75) c h));
+        /* The same on the surfaces that are dark in both themes (code, .dark-output). */
+        --kmwc-accent-text-color-on-dark: oklch(from var(--kmwc-accent-color) max(l, 0.75) c h);
 
         /* ======================================================================
            COLORS — TEXT
@@ -83,9 +92,9 @@
         --kmwc-outline-width: var(--base-outline-width, 1px);
         --kmwc-focused-bg: var(--base-focused-bg, transparent);
         --kmwc-focused-text-color: var(--base-focused-text-color, currentColor);
-        --kmwc-focused-outline: var(--base-focused-outline, var(--kmwc-outline-width) solid var(--kmwc-accent-color));
+        --kmwc-focused-outline: var(--base-focused-outline, var(--kmwc-outline-width) solid var(--kmwc-accent-text-color));
         /* The keyboard focus ring of the kit's own buttons (chrome, page buttons): stronger than a list's focused row. */
-        --kmwc-focus-ring: 2px solid var(--kmwc-accent-color);
+        --kmwc-focus-ring: 2px solid var(--kmwc-accent-text-color);
 
         /* ======================================================================
            COLORS — INPUTS & CODE
@@ -93,8 +102,8 @@
         --kmwc-input-bg: var(--base-input-bg, var(--kmwc-main-bg));
         --kmwc-input-color: var(--base-input-text-color, var(--kmwc-text-color-1));
         --kmwc-input-border: var(--base-input-border, 1px solid var(--kmwc-border-color-strong));
-        --kmwc-input-border-hover: var(--base-input-border-hover, 1px solid var(--kmwc-accent-color));
-        --kmwc-input-border-focus: var(--base-input-border-focus, 1px solid var(--kmwc-accent-color));
+        --kmwc-input-border-hover: var(--base-input-border-hover, 1px solid var(--kmwc-accent-text-color));
+        --kmwc-input-border-focus: var(--base-input-border-focus, 1px solid var(--kmwc-accent-text-color));
         --kmwc-input-shadow-color-focus: var(--base-input-shadow-color-focus, color-mix(in srgb, var(--kmwc-accent-color) 5%, transparent));
         --kmwc-input-box-shadow-focus: var(--base-input-box-shadow-focus, 0 0 0 3px var(--kmwc-input-shadow-color-focus));
         --kmwc-input-placeholder-color: var(--base-input-placeholder-color, var(--kmwc-text-color-3));

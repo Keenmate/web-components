@@ -31,7 +31,7 @@
         --kmwc-log-err-color: var(--kmwc-danger-color);
         /* text-color-3 is 2.8:1 on the light panel — under WCAG AA's 4.5. */
         --kmwc-log-muted-color: var(--kmwc-text-color-2);
-        --kmwc-log-name-color: var(--kmwc-accent-color);
+        --kmwc-log-name-color: var(--kmwc-accent-text-color);
         --kmwc-log-rule-color: var(--kmwc-border-color);
         font-family: var(--kmwc-mono-font-family);
         font-size: 0.85rem;

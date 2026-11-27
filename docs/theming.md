@@ -61,6 +61,9 @@ is dark in both themes, and each colour is at least 4.5:1 on it.
 
 ## Focus and layers
 
+- `--kmwc-accent-text-color` is the accent as text, lines and focus rings: its hue with the
+  lightness clamped (≥ L 0.75 on dark, ≤ L 0.5 on light), so any repo accent stays readable;
+  fills keep `--kmwc-accent-color` under `--kmwc-text-color-on-accent`.
 - `--kmwc-focus-ring` is the keyboard focus ring of the kit's own buttons;
   `--kmwc-focused-outline` (from `--base-focused-outline`) marks the focused row of a list.
 - `--kmwc-z-index-chrome` puts the chapter nav, theme switch and spotlight trigger just

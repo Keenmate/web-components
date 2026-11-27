@@ -174,7 +174,7 @@
     }
 
     .kmwc-spotlight__close:focus-visible {
-        outline: 2px solid var(--kmwc-accent-color);
+        outline: var(--kmwc-focus-ring);
         outline-offset: -2px;
     }
 
@@ -256,7 +256,7 @@
     }
 
     .kmwc-spotlight__input:focus {
-        border-color: var(--kmwc-accent-color);
+        border-color: var(--kmwc-accent-text-color);
         box-shadow: 0 0 0 3px var(--kmwc-accent-light-bg);
     }
 
@@ -344,7 +344,7 @@
         padding: 0.15rem 0.35rem;
         border-radius: var(--kmwc-radius-sm);
         background-color: var(--kmwc-accent-light-bg);
-        color: var(--kmwc-accent-color);
+        color: var(--kmwc-accent-text-color);
         font-family: var(--kmwc-mono-font-family);
         font-size: 0.78rem;
         font-weight: 700;
@@ -370,7 +370,7 @@
     .kmwc-spotlight__item-title mark,
     .kmwc-spotlight__item-code mark {
         background-color: var(--kmwc-accent-light-bg-hover);
-        color: var(--kmwc-accent-color);
+        color: var(--kmwc-accent-text-color);
         font-weight: 600;
         padding: 0 2px;
         border-radius: var(--kmwc-radius-sm);

@@ -42,7 +42,7 @@
     }
 
     .dark-output .output-label {
-        color: var(--kmwc-accent-color);
+        color: var(--kmwc-accent-text-color-on-dark);
         font-weight: 600;
         margin-bottom: 0.5rem;
     }
@@ -164,7 +164,7 @@
     /* A search match — the spotlight's match highlight. */
     mark {
         background-color: var(--kmwc-accent-light-bg-hover);
-        color: var(--kmwc-accent-color);
+        color: var(--kmwc-accent-text-color);
         font-weight: 600;
         /* No padding: a match inside a word ("Town|send") must not split it. */
         padding: 0;
@@ -177,7 +177,7 @@
        NOTES
        ========================================================================== */
     .note {
-        --kmwc-note-color: var(--kmwc-accent-color);
+        --kmwc-note-color: var(--kmwc-accent-text-color);
         background: color-mix(in srgb, var(--kmwc-note-color) 10%, transparent);
         padding: 1rem;
         border-radius: var(--kmwc-radius-sm);

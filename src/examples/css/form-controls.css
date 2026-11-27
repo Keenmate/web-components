@@ -162,12 +162,12 @@
     }
 
     :where(input[type="checkbox"], input[type="radio"]):not(:where(.kmwc-native, .kmwc-native *)):hover:not(:checked, :indeterminate, :disabled) {
-        border-color: var(--kmwc-accent-color);
+        border-color: var(--kmwc-accent-text-color);
     }
 
     :where(input[type="checkbox"], input[type="radio"]):not(:where(.kmwc-native, .kmwc-native *)):focus-visible {
         outline: none;
-        border-color: var(--kmwc-accent-color);
+        border-color: var(--kmwc-accent-text-color);
         box-shadow: 0 0 0 3px var(--kmwc-accent-light-bg-hover);
     }
 
