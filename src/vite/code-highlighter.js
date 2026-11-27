@@ -8,6 +8,8 @@
  * `var(--kmwc-code-…)` reference resolved by the page's stylesheet. Shiki is a
  * devkit dependency (not a peer): a second copy of it can't conflict.
  */
+import { mapToEscapedHtml } from '../helpers/html.js';
+
 /** Grammars loaded up front (their aliases — js, ts, sh, bash … — work too). */
 export const HIGHLIGHTED_LANGUAGES = ['html', 'javascript', 'typescript', 'css', 'json', 'svelte', 'shellscript'];
 
@@ -31,9 +33,6 @@ const CODE_THEME = {
     { scope: ['comment', 'punctuation.definition.comment'], settings: { foreground: 'var(--kmwc-code-comment-color)', fontStyle: 'italic' } },
   ],
 };
-
-const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
-const mapToEscapedHtml = (text) => String(text).replace(/[&<>"]/g, (character) => HTML_ESCAPES[character]);
 
 let highlighterPromise = null;
 

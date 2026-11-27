@@ -18,9 +18,9 @@
  */
 import { getPageConfig } from './page-config.js';
 import { getVersionLabel } from './version-badge.js';
-import { INDEX_PAGE_CLASSES } from './constants.js';
+import { CHAPTER_NAV_ITEMS_GLOBAL, INDEX_PAGE_CLASSES, VERSION_BADGE_ATTRIBUTE } from './constants.js';
 import { renderFooterLineHtml } from './page-footer.js';
-import { mapToEscapedHtml } from './chapter-search.js';
+import { mapToEscapedHtml } from '../helpers/html.js';
 
 /**
  * @param {import('./index.js').ExamplesIndexConfig} indexConfig
@@ -36,14 +36,15 @@ export function renderExamplesIndex(indexConfig) {
   document.body.classList.add(classes.body);
   if (!document.title) document.title = `${title} — Examples`;
 
-  const containerEl = indexConfig.containerEl || document.body;
+  // `containerEl`: the name before rc16, still read.
+  const containerElement = indexConfig.containerElement || indexConfig.containerEl || document.body;
   const pageElement = document.createElement('div');
   pageElement.className = classes.page;
   pageElement.innerHTML = `
     <header class="${classes.header}">
       <h1>${mapToEscapedHtml(title)}</h1>
       ${tagline ? `<p class="${classes.tagline}">${mapToEscapedHtml(tagline)}</p>` : ''}
-      <span class="${classes.version}" data-kmwc-version>${mapToEscapedHtml(getVersionLabel(pageConfig))}</span>
+      <span class="${classes.version}" ${VERSION_BADGE_ATTRIBUTE}>${mapToEscapedHtml(getVersionLabel(pageConfig))}</span>
     </header>
     <div class="${classes.cards}">
       ${pages
@@ -60,8 +61,8 @@ export function renderExamplesIndex(indexConfig) {
     <footer class="${classes.footer}">
       ${renderFooterLineHtml(pageConfig, { links: indexConfig.links, devkitClass: classes.devkit })}
     </footer>`;
-  containerEl.prepend(pageElement);
+  containerElement.prepend(pageElement);
 
-  window.CHAPTER_NAV_ITEMS = pages.map((page) => ({ label: page.title, href: page.href }));
+  window[CHAPTER_NAV_ITEMS_GLOBAL] = pages.map((page) => ({ label: page.title, href: page.href }));
   return pageElement;
 }

@@ -5,7 +5,8 @@
  */
 import { getPageConfig } from './page-config.js';
 import { INDEX_PAGE_CLASSES, PAGE_FOOTER_CLASSES } from './constants.js';
-import { mapToEscapedHtml } from './chapter-search.js';
+import { mapToEscapedHtml } from '../helpers/html.js';
+import { KEENMATE_GITHUB_URL } from '../constants.js';
 
 /**
  * The footer line: "Created by Keenmate s.r.o. | GitHub | …links | web-components-devkit vX".
@@ -20,7 +21,7 @@ export function renderFooterLineHtml(pageConfig, { links = [], devkitClass }) {
   const devkitHtml = pageConfig.devkitVersion
     ? ` | <a class="${devkitClass}" href="${mapToEscapedHtml(pageConfig.devkitHomepage)}" target="_blank" rel="noopener">web-components-devkit v${mapToEscapedHtml(pageConfig.devkitVersion)}</a>`
     : '';
-  return `<p>Created by <a href="https://github.com/keenmate" target="_blank" rel="noopener">Keenmate s.r.o.</a>${linksHtml}${devkitHtml}</p>`;
+  return `<p>Created by <a href="${KEENMATE_GITHUB_URL}" target="_blank" rel="noopener">Keenmate s.r.o.</a>${linksHtml}${devkitHtml}</p>`;
 }
 
 /**

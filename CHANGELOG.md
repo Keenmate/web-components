@@ -2,6 +2,11 @@
 
 ## [1.0.0-rc16] - 2026-11-27
 
+### Changed
+
+- **`renderExamplesIndex({ containerElement })`.** The option that places the index page was
+  `containerEl`; the naming rules spell out `Element`. `containerEl` is still read.
+
 ### Fixed
 
 - **The registry still gave web-editor the CSS prefix `km`.** The editor renamed its prefix to `we`
@@ -20,6 +25,23 @@
   `*.html`, ignoring `kmwc.examples.excludedPages`; it now checks the pages the examples build
   builds. Its own list of Vite config names lacked `.mts` (a repo using it got "no vite.config.*");
   doctor, `check-pages`, `sync` and the port scan now share one list in Vite's lookup order.
+- **`kmwc new` pinned core `1.0.0-rc21` without a core checkout.** The fallback was a version
+  written into the code months ago. It now takes core's `rc` dist-tag from npm (the sibling
+  checkout still wins; the hard-coded fallback is only for `--offline`).
+- **`attachControlsPersistence().clear()` threw where storage is blocked.** Every other storage
+  call already degraded to "nothing saved"; `clear()` now does too.
+
+### Internal
+
+- **Shared helpers instead of copies.** `src/helpers/` holds the side layer the CLI, the Vite
+  preset and the kit share: `html` (one escaper, one decoder, start tags and attributes), `text`
+  (case mapping, dedent, line endings, line numbers, marked blocks), `css`, `url` (paths and
+  origins), `file-system` (JSON that keeps its indentation, recursive file lists), `peer-modules`,
+  `npm` and `template`. The kit gained `dom`, `storage` and `clipboard`. They replace four HTML
+  escapers, three entity decoders, three npm spawns with different shell settings, two recursive
+  directory walks and the copy-button feedback written twice; `src/constants.js` holds the file
+  names and URLs several modules used to spell out. The composer and doctor now share one rule
+  for which `.code-block[data-language]` blocks can be highlighted.
 
 ## [1.0.0-rc15] - 2026-11-27 [PUBLISHED]
 

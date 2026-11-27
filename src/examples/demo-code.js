@@ -5,8 +5,11 @@
  * affordance. A block that already has a button (a page's own `.copy-button`)
  * is left alone. Styles: css/demo.css.
  */
-import { copyText } from './copy-link.js';
-import { COPYABLE_CODE_SELECTOR, COPY_FEEDBACK_DURATION_MS, DEMO_CLASSES } from './constants.js';
+import { attachCopyAction } from './clipboard.js';
+import { createButton } from './dom.js';
+import { COPYABLE_CODE_SELECTOR, DEMO_CLASSES } from './constants.js';
+
+const COPY_LABEL = 'Copy';
 
 /** The block's code as shown: its <code> or <pre>, else its own text without buttons. */
 function getCodeText(codeBlock) {
@@ -18,21 +21,18 @@ function getCodeText(codeBlock) {
 export function attachDemoCopyButtons(root = document) {
   for (const codeBlock of root.querySelectorAll(COPYABLE_CODE_SELECTOR)) {
     if (codeBlock.querySelector('button')) continue;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = DEMO_CLASSES.copyButton;
-    button.textContent = 'Copy';
-    let revertTimer = null;
-    button.addEventListener('click', () => {
-      copyText(getCodeText(codeBlock)).then((isCopied) => {
+    const button = createButton(DEMO_CLASSES.copyButton);
+    button.textContent = COPY_LABEL;
+    attachCopyAction(button, {
+      getText: () => getCodeText(codeBlock),
+      renderResult: (isCopied) => {
         button.textContent = isCopied ? 'Copied!' : 'Ctrl/Cmd+C';
         button.classList.toggle(DEMO_CLASSES.copyButtonCopied, isCopied);
-        clearTimeout(revertTimer);
-        revertTimer = setTimeout(() => {
-          button.textContent = 'Copy';
-          button.classList.remove(DEMO_CLASSES.copyButtonCopied);
-        }, COPY_FEEDBACK_DURATION_MS);
-      });
+      },
+      renderIdle: () => {
+        button.textContent = COPY_LABEL;
+        button.classList.remove(DEMO_CLASSES.copyButtonCopied);
+      },
     });
     codeBlock.appendChild(button);
   }

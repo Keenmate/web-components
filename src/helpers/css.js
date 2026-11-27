@@ -1,0 +1,24 @@
+/**
+ * Side layer: stylesheet text helpers for the checks that read page and
+ * component CSS. Pure string work, no CSS parser.
+ */
+
+const CSS_COMMENT_PATTERN = /\/\*[\s\S]*?\*\//g;
+const STYLE_ELEMENT_PATTERN = /<style\b([^>]*)>([\s\S]*?)<\/style>/gi;
+
+/** The stylesheet without its comments. */
+export function mapToCssWithoutComments(cssText) {
+  return cssText.replace(CSS_COMMENT_PATTERN, '');
+}
+
+/** Top-level selectors of a stylesheet (one per comma part, comments and at-rule wrappers ignored). */
+export function getRuleSelectors(cssText) {
+  return [...mapToCssWithoutComments(cssText).matchAll(/(^|[{};])\s*([^{};@]+?)\s*\{/g)]
+    .flatMap((match) => match[2].split(',').map((part) => part.trim()))
+    .filter(Boolean);
+}
+
+/** A page's `<style>` elements → [{ attributeText, cssText }]. */
+export function getStyleElements(html) {
+  return [...html.matchAll(STYLE_ELEMENT_PATTERN)].map(([, attributeText, cssText]) => ({ attributeText, cssText }));
+}

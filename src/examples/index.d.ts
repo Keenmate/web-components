@@ -31,6 +31,8 @@ export interface ExamplesIndexConfig {
   tagline?: string;
   links?: Array<{ label: string; href: string }>;
   /** Where the page is rendered; defaults to <body>. */
+  containerElement?: Element;
+  /** @deprecated use `containerElement` (still read). */
   containerEl?: Element;
 }
 
@@ -159,8 +161,12 @@ export const COPYABLE_CODE_SELECTOR: string;
 export const STACKED_TABLE_ROLES: Record<string, string>;
 /** Heading children left out of a chapter label (badges, the copy-link button). */
 export const HEADING_CHIP_SELECTOR: string;
+export const VERSION_BADGE_ATTRIBUTE: string;
 export const VERSION_BADGE_SELECTOR: string;
 export const DEFAULT_INDEX_HREF: string;
+/** `window` property names: the injected page config, and the index page's cross-page nav list. */
+export const PAGE_CONFIG_GLOBAL: '__KMWC__';
+export const CHAPTER_NAV_ITEMS_GLOBAL: 'CHAPTER_NAV_ITEMS';
 /** `data-<THEME_ATTRIBUTE>` on `<html>`, and the localStorage key of the saved choice. */
 export const THEME_ATTRIBUTE: string;
 export const THEME_STORAGE_KEY: string;

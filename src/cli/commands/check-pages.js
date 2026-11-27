@@ -9,20 +9,22 @@
  * Runs against the repo's own dev server (started here on kmwc.ports.dev), or a
  * server you already have (--url, e.g. the built site on the preview port).
  * Widths default to desktop + two phones. Uses the component's own
- * @playwright/test (see getPeerModule) — `npx playwright install chromium` once.
+ * @playwright/test (see helpers/peer-modules.js) — `npx playwright install chromium` once.
  */
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { getKmwcConfig, getPeerModule, loadPeerModule } from '../../config.js';
+import { readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { getKmwcConfig } from '../../config.js';
 import { getExamplePages } from '../../vite/index.js';
-import { getRuleSelectors } from '../repo-checks.js';
-import { VITE_CONFIG_FILES } from '../../constants.js';
+import { LOCAL_STYLESHEET_FILE, VITE_CONFIG_FILES } from '../../constants.js';
+import { getRuleSelectors, getStyleElements } from '../../helpers/css.js';
+import { getFileTextOrNull, getFirstExistingFile } from '../../helpers/file-system.js';
+import { getPlaywright, loadPeerModule } from '../../helpers/peer-modules.js';
+import { mapToUrlWithoutTrailingSlash } from '../../helpers/url.js';
 
 export const DEFAULT_WIDTHS = [1440, 390, 320];
 const VIEWPORT_HEIGHT = 900;
 const SETTLE_MS = 600;
 const MAX_OFFENDERS = 3;
-const LOCAL_STYLESHEET_FILE = 'examples-local.css';
 // An element a demo leaves undefined on purpose (registered on a button press) opts out.
 export const UNDEFINED_ON_PURPOSE_ATTRIBUTE = 'data-kmwc-undefined';
 // Requests a page doesn't control (favicon probes, analytics in a built site).
@@ -56,11 +58,9 @@ export function getSelectorSubject(selector) {
 
 /** A page's own CSS rules (its `<style>` blocks + examples-local.css) → [{ selector, subject }]. */
 export function loadPageRules(root, pagePath) {
-  const pageText = readFileSync(pagePath, 'utf8');
-  const localStylesheetPath = join(root, LOCAL_STYLESHEET_FILE);
   const styleText = [
-    ...[...pageText.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((match) => match[1]),
-    existsSync(localStylesheetPath) ? readFileSync(localStylesheetPath, 'utf8') : '',
+    ...getStyleElements(readFileSync(pagePath, 'utf8')).map(({ cssText }) => cssText),
+    getFileTextOrNull(join(root, LOCAL_STYLESHEET_FILE)) ?? '',
   ].join('\n');
   const selectors = [...new Set(getRuleSelectors(styleText))];
   return selectors.map((selector) => ({ selector, subject: getSelectorSubject(selector) })).filter((rule) => rule.subject);
@@ -202,8 +202,8 @@ async function startDevServer(config) {
   // Run like `npm run dev` in the repo: the preset reads package.json#kmwc from the cwd,
   // and Vite looks for vite.config there too.
   process.chdir(config.root);
-  const configFile = VITE_CONFIG_FILES.map((fileName) => join(config.root, fileName)).find((filePath) => existsSync(filePath));
-  const server = await createServer({ root: config.root, configFile: configFile || false, logLevel: 'error', server: { port: config.ports.dev, strictPort: true } });
+  const configFile = getFirstExistingFile(config.root, VITE_CONFIG_FILES);
+  const server = await createServer({ root: config.root, configFile: configFile ? join(config.root, configFile) : false, logLevel: 'error', server: { port: config.ports.dev, strictPort: true } });
   try {
     await server.listen();
   } catch (error) {
@@ -219,20 +219,15 @@ export async function run(args) {
   const config = getKmwcConfig(args.root);
   const widths = parseWidths(args.widths);
   const pagePaths = Object.values(getExamplePages(config));
-  const pageFiles = pagePaths.map((pagePath) => pagePath.replace(/\\/g, '/').split('/').pop());
+  const pageFiles = pagePaths.map((pagePath) => basename(pagePath));
   if (!pageFiles.length) {
     console.log('kmwc check-pages: no example pages — nothing to check.');
     return 0;
   }
-  let chromium;
-  try {
-    ({ chromium } = getPeerModule(config.root, '@playwright/test'));
-  } catch {
-    throw new Error('@playwright/test is not installed in this repo — npm i -D @playwright/test && npx playwright install chromium');
-  }
+  const { chromium } = getPlaywright(config.root);
 
   const server = args.url ? null : await startDevServer(config);
-  const baseUrl = (args.url || `http://localhost:${config.ports.dev}`).replace(/\/$/, '');
+  const baseUrl = mapToUrlWithoutTrailingSlash(args.url || `http://localhost:${config.ports.dev}`);
   const browser = await chromium.launch();
   let problemCount = 0;
   try {

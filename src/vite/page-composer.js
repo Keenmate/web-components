@@ -32,8 +32,11 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { DEVKIT_ROOT } from '../config.js';
-import { renderTemplate } from '../template.js';
-import { mapToDecodedHtml, mapToPlainText } from '../helpers/html.js';
+import { renderTemplate } from '../helpers/template.js';
+import { getTagAttributes, mapToDecodedHtml, mapToEscapedHtml, mapToPlainText } from '../helpers/html.js';
+import { mapToCamelCase, mapToDedentedText } from '../helpers/text.js';
+import { isAbsoluteUrl, mapToPathWithoutLeadingSlash, mapToUrlWithoutTrailingSlash } from '../helpers/url.js';
+import { DEFAULT_INDEX_HREF, DEMO_CLASSES } from '../examples/constants.js';
 
 const LAYOUT_TEMPLATE_PATH = join(DEVKIT_ROOT, 'templates', 'examples-layout.html');
 const MAX_INCLUDE_DEPTH = 10;
@@ -51,24 +54,23 @@ const PAGE_META_PATTERN = /<meta\s+name="kmwc:([a-z-]+)"\s+content="([^"]*)"\s*\
 // is consumed with its tag and never read as an element. Only <style> and <link> move.
 const HEAD_ELEMENT_PATTERN = /<style(?=[\s>])(?:"[^"]*"|'[^']*'|[^>"'])*>[\s\S]*?<\/style>\s*|<([a-zA-Z][\w-]*)(?:"[^"]*"|'[^']*'|[^>"'])*>\s*/g;
 const HEAD_ELEMENT_TAGS = ['style', 'link'];
-const ATTRIBUTE_PATTERN = /([a-zA-Z][\w-]*)(?:\s*=\s*"([^"]*)")?/g;
 
-// A hand-written `<div class="code-block" data-language="…">` whose code (in <pre>, <code>,
-// both or neither) is plain escaped text: group 1 the div's attributes, 2 the opening
-// tags, 3 the code. A block with markup of its own (hand-made <span>s) doesn't match.
-const LANGUAGE_CODE_BLOCK_PATTERN = /<div\b([^>]*)>(\s*(?:<pre\b[^>]*>)?\s*(?:<code\b[^>]*>)?)([^<]*)(?=(?:<\/code>)?\s*(?:<\/pre>)?\s*<\/div>)/g;
+// A hand-written `<div class="code-block" …>…</div>`: group 1 the div's attributes, 2 its content.
+const CODE_BLOCK_PATTERN = /<div\b([^>]*\bclass="[^"]*\bcode-block\b[^"]*"[^>]*)>([\s\S]*?)<\/div>/gi;
+// A code block's content: the code in <pre>, <code>, both or neither — 1 the opening tags, 2 the code, 3 the closing tags.
+const CODE_BLOCK_CONTENT_PATTERN = /^(\s*(?:<pre\b[^>]*>)?\s*(?:<code\b[^>]*>)?)([\s\S]*?)((?:<\/code>)?\s*(?:<\/pre>)?\s*)$/i;
 
 const HTML_COMMENT_PATTERN = /<!--[\s\S]*?-->/g;
 const TITLE_PATTERN = /<title>([\s\S]*?)<\/title>/i;
 const DESCRIPTION_META_PATTERN = /<meta\s+name="description"\s+content="([^"]*)"/i;
 const OPEN_GRAPH_TITLE_PATTERN = /<meta\s+property="og:title"/i;
-const INDEX_PAGE_PATH = '/index.html';
+const INDEX_PAGE_PATH = `/${DEFAULT_INDEX_HREF}`;
 // Comments plus whole <script> elements: a <style> / <link> inside a script is a string
 // (shadow-DOM styles, an SVG's own <style>), never a page element to move into <head>.
 const COMMENT_OR_SCRIPT_PATTERN = /<!--[\s\S]*?-->|<script\b[^>]*>[\s\S]*?<\/script>/gi;
 // A full document STARTS with a doctype or <html> (after a BOM, whitespace, comments). Matching
 // `<html>` anywhere would misread a fragment whose script or code sample mentions it.
-const DOCUMENT_START_PATTERN = /^﻿?(?:\s|<!--[\s\S]*?-->)*<(?:!doctype\b|html[\s>])/i;
+const DOCUMENT_START_PATTERN = /^\ufeff?(?:\s|<!--[\s\S]*?-->)*<(?:!doctype\b|html[\s>])/i;
 
 /**
  * Apply `mapper` to the text OUTSIDE HTML comments only, so a usage example in
@@ -114,27 +116,9 @@ export function insertBeforeBodyEnd(html, bodyHtml) {
   return bodyEndIndex < 0 ? html + bodyHtml : html.slice(0, bodyEndIndex) + bodyHtml + html.slice(bodyEndIndex);
 }
 
-const mapToCamelCase =(kebabName) => kebabName.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
-
-const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
-const mapToEscapedHtml = (text) => String(text).replace(/[&<>"]/g, (character) => HTML_ESCAPES[character]);
-
 /** `preview-class="x" code` → { previewClass: 'x', code: '' } */
 export function getAttributes(attributeText) {
-  const attributes = {};
-  for (const match of attributeText.matchAll(ATTRIBUTE_PATTERN)) {
-    attributes[mapToCamelCase(match[1])] = match[2] ?? '';
-  }
-  return attributes;
-}
-
-/** Strip the common leading indentation and surrounding blank lines. */
-export function mapToDedentedText(text) {
-  const lines = text.replace(/\t/g, '    ').split(/\r?\n/);
-  while (lines.length && !lines[0].trim()) lines.shift();
-  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
-  const indentation = Math.min(...lines.filter((line) => line.trim()).map((line) => line.match(/^ */)[0].length));
-  return lines.map((line) => line.slice(Number.isFinite(indentation) ? indentation : 0)).join('\n');
+  return Object.fromEntries([...getTagAttributes(attributeText)].map(([name, value]) => [mapToCamelCase(name), value]));
 }
 
 /**
@@ -165,7 +149,7 @@ function defaultReadFile(absolutePath, displayPath) {
 
 function renderCodeBlock(codeText, language, highlightCode) {
   const codeHtml = highlightCode ? highlightCode(codeText, language) : mapToEscapedHtml(codeText);
-  return `<div class="code-block kmwc-demo__code" data-language="${language}"><pre><code>${codeHtml}</code></pre></div>`;
+  return `<div class="code-block ${DEMO_CLASSES.code}" data-language="${language}"><pre><code>${codeHtml}</code></pre></div>`;
 }
 
 /**
@@ -207,13 +191,38 @@ function renderDemo(demoTag, attributeText, innerHtml, highlightCode) {
   const previewClass = attributes.previewClass ?? 'demo-area';
   const scriptsHtml = shownScripts.map((script) => `<script${script.attributeText}>${script.body}</script>`).join('\n');
   return (
-    `<div class="kmwc-demo">\n` +
-    `<div class="kmwc-demo__preview ${previewClass}">${markupHtml}</div>\n` +
+    `<div class="${DEMO_CLASSES.root}">\n` +
+    `<div class="${DEMO_CLASSES.preview} ${previewClass}">${markupHtml}</div>\n` +
     ('codeHidden' in attributes ? '' : codeBlocks.join('\n')) +
     `\n</div>\n${scriptsHtml}`
   );
 }
 
+/**
+ * A hand-written code block that names its language, split up: `{ language, openingTags,
+ * codeHtml, closingTags, isPlainText }`, or null without `data-language` (or for a demo's
+ * own block). `isPlainText`: the code is escaped text the composer can highlight — markup
+ * in it (hand-made highlight spans, a button, an unescaped `<`) leaves it as written.
+ * Doctor reports the blocks that aren't, from this same rule.
+ */
+export function parseLanguageCodeBlock(attributeText, contentHtml) {
+  const { class: className = '', dataLanguage } = getAttributes(attributeText);
+  if (!dataLanguage || className.split(/\s+/).includes(DEMO_CLASSES.code)) return null;
+  const [, openingTags, codeHtml, closingTags] = contentHtml.match(CODE_BLOCK_CONTENT_PATTERN);
+  return { language: dataLanguage, openingTags, codeHtml, closingTags, isPlainText: !codeHtml.includes('<') };
+}
+
+/**
+ * `.code-block[data-language]` blocks outside comments and scripts → [{ index, language, isPlainText }]
+ * (`index` into `html`). What `renderLanguageCodeBlocks` would highlight, for the doctor's check.
+ */
+export function getLanguageCodeBlocks(html) {
+  const liveHtml = html.replace(COMMENT_OR_SCRIPT_PATTERN, (skipped) => ' '.repeat(skipped.length));
+  return [...liveHtml.matchAll(CODE_BLOCK_PATTERN)].flatMap((match) => {
+    const codeBlock = parseLanguageCodeBlock(match[1], match[2]);
+    return codeBlock ? [{ index: match.index, language: codeBlock.language, isPlainText: codeBlock.isPlainText }] : [];
+  });
+}
 
 /**
  * Highlight the page's own code blocks that name their language:
@@ -224,12 +233,12 @@ function renderDemo(demoTag, attributeText, innerHtml, highlightCode) {
 export function renderLanguageCodeBlocks(html, { pagePath = 'page', highlightCode } = {}) {
   if (!highlightCode) return html;
   return mapOutsideComments(html, (text) =>
-    text.replace(LANGUAGE_CODE_BLOCK_PATTERN, (block, attributeText, openingTags, codeHtml) => {
-      const { class: className = '', dataLanguage } = getAttributes(attributeText);
-      const classes = className.split(/\s+/);
-      if (!dataLanguage || !classes.includes('code-block') || classes.includes('kmwc-demo__code')) return block;
+    text.replace(CODE_BLOCK_PATTERN, (block, attributeText, contentHtml) => {
+      const codeBlock = parseLanguageCodeBlock(attributeText, contentHtml);
+      if (!codeBlock?.isPlainText) return block;
       try {
-        return `<div${attributeText}>${openingTags}${highlightCode(mapToDecodedHtml(codeHtml), dataLanguage)}`;
+        const highlightedHtml = highlightCode(mapToDecodedHtml(codeBlock.codeHtml), codeBlock.language);
+        return `<div${attributeText}>${codeBlock.openingTags}${highlightedHtml}${codeBlock.closingTags}</div>`;
       } catch (error) {
         throw new Error(`kmwc: ${pagePath}: ${error.message.replace(/^kmwc: /, '')}`);
       }
@@ -279,7 +288,7 @@ export function renderLayout(fragmentHtml, { config, pagePath }) {
       : [
           '<div class="container">',
           '    <header>',
-          '        <a href="index.html" class="back-link">← Back to Examples</a>',
+          `        <a href="${DEFAULT_INDEX_HREF}" class="back-link">← Back to Examples</a>`,
           `        <h1>${pageTitle}</h1>`,
           pageMeta.subtitle ? `        <p class="subtitle">${pageMeta.subtitle}</p>` : '',
           '    </header>',
@@ -333,14 +342,14 @@ export function composePage(html, { config, pagePath, readFile, highlightCode })
 /** The page's public URL, or '' without kmwc.examples.canonicalOrigin (a preview URL must be absolute). */
 export function getCanonicalPageUrl(canonicalOrigin, pagePath) {
   if (!canonicalOrigin) return '';
-  return canonicalOrigin.replace(/\/$/, '') + (pagePath === INDEX_PAGE_PATH ? '/' : pagePath);
+  return mapToUrlWithoutTrailingSlash(canonicalOrigin) + (pagePath === INDEX_PAGE_PATH ? '/' : pagePath);
 }
 
 /** kmwc.examples.socialImage as an absolute URL: kept when absolute, else resolved against the origin ('' without one). */
 export function getSocialImageUrl(socialImage, canonicalOrigin) {
   if (!socialImage) return '';
-  if (/^https?:\/\//.test(socialImage)) return socialImage;
-  return canonicalOrigin ? `${canonicalOrigin.replace(/\/$/, '')}/${socialImage.replace(/^\//, '')}` : '';
+  if (isAbsoluteUrl(socialImage)) return socialImage;
+  return canonicalOrigin ? `${mapToUrlWithoutTrailingSlash(canonicalOrigin)}/${mapToPathWithoutLeadingSlash(socialImage)}` : '';
 }
 
 /**

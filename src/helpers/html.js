@@ -44,3 +44,17 @@ export function mapToDecodedHtml(html) {
 export function mapToPlainText(html) {
   return mapToDecodedHtml(String(html ?? '').replace(TAG_PATTERN, '')).replace(/\s+/g, ' ').trim();
 }
+
+// A start tag: its name, then attributes whose quoted values may hold `>`.
+const START_TAG_PATTERN = /<([a-zA-Z][\w-]*)((?:\s+[^\s=>/"']+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>"']+))?)*)\s*\/?>/g;
+const TAG_ATTRIBUTE_PATTERN = /([^\s=>/"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"']+)))?/g;
+
+/** ` href="x" HIDDEN` → Map { 'href' → 'x', 'hidden' → '' } — names lower-cased, a bare attribute is ''. Values stay as written (not decoded). */
+export function getTagAttributes(attributeText) {
+  return new Map([...attributeText.matchAll(TAG_ATTRIBUTE_PATTERN)].map((match) => [match[1].toLowerCase(), match[2] ?? match[3] ?? match[4] ?? '']));
+}
+
+/** Start tags in `html` → [{ tagName, attributes }] (`attributes` as getTagAttributes returns them). */
+export function getStartTags(html) {
+  return [...html.matchAll(START_TAG_PATTERN)].map(([, tagName, attributeText]) => ({ tagName: tagName.toLowerCase(), attributes: getTagAttributes(attributeText) }));
+}

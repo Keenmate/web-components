@@ -11,26 +11,21 @@
  * reload doesn't flash light. Styles: css/theme-switch.css.
  */
 import { DEFAULT_THEME, THEME_ATTRIBUTE, THEME_STORAGE_KEY, THEMES, THEME_SWITCH_CLASSES } from './constants.js';
+import { createButton } from './dom.js';
+import { getStoredItem, setStoredItem } from './storage.js';
 
 const THEME_ICONS = { light: '☀', dark: '☾', auto: '◐' };
 const THEME_LABELS = { light: 'Light theme', dark: 'Dark theme', auto: 'Follow system theme' };
 
 export function getSavedTheme() {
-  try {
-    const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-    return THEMES.includes(savedTheme) ? savedTheme : DEFAULT_THEME;
-  } catch {
-    return DEFAULT_THEME;
-  }
+  const savedTheme = getStoredItem(THEME_STORAGE_KEY);
+  return THEMES.includes(savedTheme) ? savedTheme : DEFAULT_THEME;
 }
 
+/** Apply `theme` to the page and remember it (when storage is unavailable it still applies for this page view). */
 export function setTheme(theme) {
   document.documentElement.dataset[THEME_ATTRIBUTE] = theme;
-  try {
-    localStorage.setItem(THEME_STORAGE_KEY, theme);
-  } catch {
-    /* storage unavailable — theme still applies for this page view */
-  }
+  setStoredItem(THEME_STORAGE_KEY, theme);
 }
 
 /** Inline <head> script source that applies the saved theme before first paint. */
@@ -45,9 +40,7 @@ export function mountThemeSwitch() {
   mountedThemeSwitch?.unmount();
   if (!document.documentElement.dataset[THEME_ATTRIBUTE]) setTheme(getSavedTheme());
 
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = THEME_SWITCH_CLASSES.root;
+  const button = createButton(THEME_SWITCH_CLASSES.root);
   const iconElement = document.createElement('span');
   iconElement.className = THEME_SWITCH_CLASSES.icon;
   iconElement.setAttribute('aria-hidden', 'true');

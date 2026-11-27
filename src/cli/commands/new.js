@@ -29,23 +29,25 @@
  * may exist), and the registry is left alone. Scaffold into a scratch `--dir`,
  * then move the component's own code into the generated shape.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import { spawnSync } from 'node:child_process';
 import {
   DEFAULT_RULEBOOK_PATH,
   DEVKIT_ROOT,
   getDevkitPackageJson,
-  getJsonFile,
   getNextPortBlock,
   getPortsForBlock,
   getRegistry,
   PORT_BLOCK_SIZE,
   PACKAGE_FILES_EXCLUSIONS,
   getUnscopedName,
-  mapToPascalCase,
 } from '../../config.js';
-import { renderTemplate } from '../sync-plan.js';
+import { DEVKIT_PACKAGE_NAME, KEENMATE_GITHUB_URL } from '../../constants.js';
+import { renderTemplate } from '../../helpers/template.js';
+import { getFilesRecursive, getJsonFile, getJsonFileOrNull, writeJsonFile } from '../../helpers/file-system.js';
+import { getNpmViewField } from '../../helpers/npm.js';
+import { mapToPascalCase } from '../../helpers/text.js';
+import { mapToPosixPath } from '../../helpers/url.js';
 import { run as runSync } from './sync.js';
 
 const SCAFFOLD_ROOT = join(DEVKIT_ROOT, 'templates', 'new');
@@ -57,6 +59,10 @@ const INFRASTRUCTURE_PREFIXES = ['kmwc', 'base'];
 const SHORT_SINGLE_WORD_LENGTH = 6;
 /** Template file names → generated names. */
 const FILE_NAME_PLACEHOLDERS = { _gitignore: '.gitignore' };
+const CORE_PACKAGE_NAME = '@keenmate/web-components-core';
+/** Core when neither a sibling checkout nor npm can say (--offline, no checkout): bump with a core release. */
+const FALLBACK_CORE_VERSION = '1.0.0-rc26';
+const INITIAL_VERSION = '0.1.0';
 
 /** Prefixes reserved in the rulebook (base-variables.md "Existing prefixes" table) — empty when not checked out. */
 export function getRulebookPrefixes(rulebookPath = DEFAULT_RULEBOOK_PATH) {
@@ -90,45 +96,40 @@ export function checkPrefix(prefix, reservedPrefixes) {
   return null;
 }
 
-function checkIsPackageNameTaken(packageName) {
-  const result = spawnSync('npm', ['view', packageName, 'name'], { encoding: 'utf8', shell: true });
-  return result.status === 0 && result.stdout.trim() === packageName;
-}
-
-function getFilesRecursive(directoryPath, filePaths = []) {
-  for (const entryName of readdirSync(directoryPath)) {
-    const entryPath = join(directoryPath, entryName);
-    if (statSync(entryPath).isDirectory()) getFilesRecursive(entryPath, filePaths);
-    else filePaths.push(entryPath);
-  }
-  return filePaths;
-}
+const isPackageNameTaken = (packageName) => getNpmViewField(packageName, 'name') === packageName;
 
 /** Render every template under `templateRoot` into `targetPath` (later calls overwrite earlier files). */
 function writeScaffoldFiles(templateRoot, targetPath, variables, featureName) {
-  for (const templatePath of getFilesRecursive(templateRoot)) {
-    const relativePath = relative(templateRoot, templatePath)
+  for (const templateFile of getFilesRecursive(templateRoot)) {
+    const relativePath = templateFile
       .replace(/__FEATURE__/g, featureName)
       .replace(/__VERSION__/g, variables.VERSION)
-      .split(/[\\/]/)
+      .split('/')
       .map((segment) => FILE_NAME_PLACEHOLDERS[segment] || segment)
       .join('/');
     const targetFilePath = join(targetPath, relativePath);
     mkdirSync(dirname(targetFilePath), { recursive: true });
-    writeFileSync(targetFilePath, renderTemplate(readFileSync(templatePath, 'utf8'), variables));
+    writeFileSync(targetFilePath, renderTemplate(readFileSync(join(templateRoot, templateFile), 'utf8'), variables));
   }
 }
 
-export function generatePackageJson({ componentId, packageName, tagline, tag, prefix, title, devPort, coreVersion, devkitVersion, logicClass }) {
+/** The core version a new component depends on: the sibling checkout's, else npm's `rc`, else the fallback. */
+function getCoreVersion({ isOffline }) {
+  const siblingPackageJson = getJsonFileOrNull(join(DEVKIT_ROOT, '..', 'web-components-core', 'package.json'));
+  if (siblingPackageJson) return siblingPackageJson.version;
+  return (!isOffline && getNpmViewField(`${CORE_PACKAGE_NAME}@rc`, 'version')) || FALLBACK_CORE_VERSION;
+}
+
+export function generatePackageJson({ componentId, packageName, tagline, tag, prefix, title, devPort, coreVersion, devkitVersion, logicClassName }) {
   return {
     name: packageName,
-    version: '0.1.0',
+    version: INITIAL_VERSION,
     description: tagline,
     type: 'module',
     license: 'MIT',
     author: 'Keenmate s.r.o.',
-    homepage: `https://github.com/keenmate/${componentId}`,
-    repository: { type: 'git', url: `git+https://github.com/keenmate/${componentId}.git` },
+    homepage: `${KEENMATE_GITHUB_URL}/${componentId}`,
+    repository: { type: 'git', url: `git+${KEENMATE_GITHUB_URL}/${componentId}.git` },
     keywords: ['web-components', 'custom-elements', 'keenmate', 'bliss', tag],
     main: `./dist/${componentId}.umd.js`,
     module: `./dist/${componentId}.js`,
@@ -161,7 +162,7 @@ export function generatePackageJson({ componentId, packageName, tagline, tag, pr
       tagline,
       tag,
       prefix,
-      library: { globalName: logicClass, fileName: componentId },
+      library: { globalName: logicClassName, fileName: componentId },
       ports: { dev: devPort, image: getPortsForBlock(devPort).image },
       // The example site's public origin: copy-links and link previews (og:url) need it.
       examples: { canonicalOrigin: `https://examples.${componentId}.keenmate.dev` },
@@ -178,11 +179,11 @@ export function generatePackageJson({ componentId, packageName, tagline, tag, pr
       prepublishOnly: 'npm run clean:dist && npm run build',
     },
     dependencies: {
-      '@keenmate/web-components-core': `^${coreVersion}`,
+      [CORE_PACKAGE_NAME]: `^${coreVersion}`,
     },
     devDependencies: {
       '@custom-elements-manifest/analyzer': '^0.11.0',
-      '@keenmate/web-components-devkit': `^${devkitVersion}`,
+      [DEVKIT_PACKAGE_NAME]: `^${devkitVersion}`,
       '@playwright/test': '^1.60.0',
       'custom-element-jet-brains-integration': '^1.7.0',
       'custom-element-vs-code-integration': '^1.5.0',
@@ -204,8 +205,8 @@ export async function run(args) {
   const tag = args.tag || componentId;
   if (!/^[a-z][a-z0-9]*-[a-z0-9-]+$/.test(tag)) throw new Error(`"${tag}" is not a valid custom-element tag (needs a dash)`);
   const featureName = tag.replace(/^web-/, '');
-  const elementClass = `${mapToPascalCase(featureName)}Element`;
-  const logicClass = mapToPascalCase(componentId);
+  const elementClassName = `${mapToPascalCase(featureName)}Element`;
+  const logicClassName = mapToPascalCase(componentId);
   const title = args.title || mapToPascalCase(componentId).replace(/^Web/, 'Web ');
   const tagline = args.tagline || `${title} — a framework-agnostic web component.`;
   const targetPath = resolve(args.dir || join(DEVKIT_ROOT, '..', componentId));
@@ -235,23 +236,22 @@ export async function run(args) {
   const prefixError = checkPrefix(prefix, reservedPrefixes);
   if (prefixError) throw new Error(prefixError);
 
-  if (!isAdopting && !args.offline && checkIsPackageNameTaken(packageName)) throw new Error(`${packageName} already exists on npm (component-intake.md "B")`);
+  if (!isAdopting && !args.offline && isPackageNameTaken(packageName)) throw new Error(`${packageName} already exists on npm (component-intake.md "B")`);
 
   if (isAdopting && args.port && Number(args.port) !== adoptedEntry.port) throw new Error(`--port ${args.port} ≠ the registered port block ${adoptedEntry.port}`);
   const devPort = isAdopting ? adoptedEntry.port : Number(args.port) || getNextPortBlock(registry);
   if (devPort % PORT_BLOCK_SIZE !== 0) throw new Error(`--port ${devPort} is not a port block (a multiple of ${PORT_BLOCK_SIZE})`);
   const portOwner = registry.components.find((entry) => entry.port === devPort && entry.id !== componentId);
   if (portOwner) throw new Error(`port block ${devPort} belongs to ${portOwner.id} — omit --port to take the next free block`);
-  const corePackageJsonPath = join(DEVKIT_ROOT, '..', 'web-components-core', 'package.json');
-  const coreVersion = existsSync(corePackageJsonPath) ? getJsonFile(corePackageJsonPath).version : '1.0.0-rc21';
+  const coreVersion = getCoreVersion({ isOffline: !!args.offline });
   const today = new Date().toISOString().slice(0, 10);
 
   const variables = {
     ID: componentId,
     TAG: tag,
     FEATURE: featureName,
-    ELEMENT_CLASS: elementClass,
-    LOGIC_CLASS: logicClass,
+    ELEMENT_CLASS: elementClassName,
+    LOGIC_CLASS: logicClassName,
     CONFIG_TYPE: `${mapToPascalCase(featureName)}Config`,
     EVENT_DETAIL_TYPE: `${mapToPascalCase(featureName)}EventDetail`,
     EVENTS_TYPE: `${mapToPascalCase(featureName)}Events`,
@@ -262,7 +262,7 @@ export async function run(args) {
     TAGLINE: tagline,
     PACKAGE_NAME: packageName,
     FILE_NAME: componentId,
-    VERSION: '0.1.0',
+    VERSION: INITIAL_VERSION,
     CORE_VERSION: coreVersion,
     TODAY: today,
     YEAR: today.slice(0, 4),
@@ -284,9 +284,9 @@ export async function run(args) {
     devPort,
     coreVersion,
     devkitVersion: getDevkitPackageJson().version,
-    logicClass,
+    logicClassName,
   });
-  writeFileSync(join(targetPath, 'package.json'), JSON.stringify(packageJson, null, 2) + '\n');
+  writeJsonFile(join(targetPath, 'package.json'), packageJson);
   console.log(`✓ scaffolded ${componentId}${isMinimal ? ' (minimal)' : ''} in ${targetPath} (prefix ${prefix}, dev port ${devPort})`);
 
   // ── generated files (Dockerfile, Makefile, CLAUDE.md block, scripts) ─────
@@ -297,9 +297,9 @@ export async function run(args) {
     id: componentId,
     kind: 'component',
     prefix,
-    path: relative(DEVKIT_ROOT, targetPath).replace(/\\/g, '/'),
+    path: mapToPosixPath(relative(DEVKIT_ROOT, targetPath)),
     npm: packageName,
-    repo: `https://github.com/keenmate/${componentId}`,
+    repo: `${KEENMATE_GITHUB_URL}/${componentId}`,
     port: devPort,
   };
   if (isAdopting) {
@@ -310,7 +310,7 @@ The registry entry has no prefix — add "prefix": "${prefix}" to its components
     const registryJson = getJsonFile(registryPath);
     const lastComponentIndex = registryJson.components.map((entry) => entry.kind).lastIndexOf('component');
     registryJson.components.splice(lastComponentIndex + 1, 0, registryEntry);
-    writeFileSync(registryPath, JSON.stringify(registryJson, null, 2) + '\n');
+    writeJsonFile(registryPath, registryJson);
     console.log('✓ registered in components.json — run `npm run readme` in the devkit to refresh the catalogue');
   } else {
     console.log(`\nAdd it to the devkit registry (components.json), or re-run with --register:\n${JSON.stringify(registryEntry, null, 2)}`);

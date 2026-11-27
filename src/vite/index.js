@@ -18,7 +18,10 @@
  */
 import { readdirSync, existsSync, cpSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { getKmwcConfig, getDevkitPackageJson, generateBuildDefines, loadPeerModule, DEVKIT_ROOT, NON_PAGE_HTML_FILES } from '../config.js';
+import { getKmwcConfig, getDevkitPackageJson, generateBuildDefines, getLibraryOutputFileName, DEVKIT_ROOT, NON_PAGE_HTML_FILES } from '../config.js';
+import { loadPeerModule } from '../helpers/peer-modules.js';
+import { isAbsoluteUrl, mapToPathWithoutLeadingSlash, mapToPosixPath, mapToUrlWithoutTrailingSlash } from '../helpers/url.js';
+import { PAGE_CONFIG_GLOBAL } from '../examples/constants.js';
 import { renderThemeBootstrapScript } from '../examples/theme-switch.js';
 import { composePage, insertIntoHead, insertBeforeBodyEnd } from './page-composer.js';
 import { loadCodeHighlighter } from './code-highlighter.js';
@@ -29,9 +32,9 @@ const VIRTUAL_AUTO_ID = 'virtual:kmwc-examples';
 // The spotlight's chapter index (chapter-index.js); spotlight.js imports it by this literal id.
 const VIRTUAL_CHAPTERS_ID = 'virtual:kmwc-chapters';
 const RESOLVED_CHAPTERS_ID = '\0' + VIRTUAL_CHAPTERS_ID;
-const KIT_STYLESHEET_PATH = join(DEVKIT_ROOT, 'src', 'examples', 'css', 'style.css').replace(/\\/g, '/');
+const KIT_STYLESHEET_PATH = mapToPosixPath(join(DEVKIT_ROOT, 'src', 'examples', 'css', 'style.css'));
 // Vite's dev-server URL for a file outside the project root.
-const KIT_STYLESHEET_DEV_URL = `/@fs/${KIT_STYLESHEET_PATH.replace(/^\//, '')}`;
+const KIT_STYLESHEET_DEV_URL = `/@fs/${mapToPathWithoutLeadingSlash(KIT_STYLESHEET_PATH)}`;
 const EXAMPLES_MODE = 'examples';
 
 /** Root-level HTML pages to build as the examples site. */
@@ -52,7 +55,7 @@ const mapToScriptSafeJson = (json) => json.replace(/</g, '\\u003c');
 
 /** Plausible snippet for the given site id (build only). */
 function renderPlausibleSnippet(config) {
-  const scriptUrl = `${config.analytics.plausibleHostUrl.replace(/\/$/, '')}/js/${config.analytics.plausibleSiteId}.js`;
+  const scriptUrl = `${mapToUrlWithoutTrailingSlash(config.analytics.plausibleHostUrl)}/js/${config.analytics.plausibleSiteId}.js`;
   return (
     `<!-- Privacy-friendly analytics by Plausible (injected by kmwc at build time) -->\n` +
     `<script async src="${scriptUrl}"></script>\n` +
@@ -98,7 +101,7 @@ export function createExamplesPlugin(pluginConfig = {}) {
     // A partial isn't a module, so Vite doesn't know which pages use it —
     // reload the page on any non-root HTML change (partials/…).
     handleHotUpdate({ file, server }) {
-      const relativePath = file.replace(/\\/g, '/').replace(config.root.replace(/\\/g, '/') + '/', '');
+      const relativePath = mapToPosixPath(file).replace(mapToPosixPath(config.root) + '/', '');
       // Any page or partial may change a heading — rebuild the chapter index on its next import.
       if (relativePath.endsWith('.html')) {
         const chaptersModule = server.moduleGraph.getModuleById(RESOLVED_CHAPTERS_ID);
@@ -146,7 +149,7 @@ export function createExamplesPlugin(pluginConfig = {}) {
 
         let headHtml =
           `<script>${renderThemeBootstrapScript()}</script>\n` +
-          `<script>window.__KMWC__=${mapToScriptSafeJson(JSON.stringify(pageConfig))};</script>\n`;
+          `<script>window.${PAGE_CONFIG_GLOBAL}=${mapToScriptSafeJson(JSON.stringify(pageConfig))};</script>\n`;
         const accentDeclarations = [
           config.theme.accentColor && `--kmwc-accent-color:${config.theme.accentColor}`,
           config.theme.accentEndColor && `--kmwc-accent-end-color:${config.theme.accentEndColor}`,
@@ -172,7 +175,7 @@ export function createExamplesPlugin(pluginConfig = {}) {
     // the module graph — copy them verbatim next to the built pages.
     closeBundle() {
       if (command !== 'build' || mode !== EXAMPLES_MODE) return;
-      const socialImagePath = config.examples.socialImage && !/^https?:\/\//.test(config.examples.socialImage) ? config.examples.socialImage.replace(/^\//, '') : '';
+      const socialImagePath = config.examples.socialImage && !isAbsoluteUrl(config.examples.socialImage) ? mapToPathWithoutLeadingSlash(config.examples.socialImage) : '';
       const staticPaths = [...config.examples.staticPaths, ...(socialImagePath && !config.examples.staticPaths.includes(socialImagePath) ? [socialImagePath] : [])];
       for (const staticPath of staticPaths) {
         const sourcePath = resolve(config.root, staticPath);
@@ -251,7 +254,7 @@ export function defineComponentConfig(presetConfig = {}) {
               name: library.globalName,
               formats: library.formats,
               cssFileName: library.cssFileName,
-              fileName: (format) => `${library.fileName}.${format === 'es' ? 'js' : `${format}.js`}`,
+              fileName: (format) => getLibraryOutputFileName(library, format),
             },
             rollupOptions: {
               external: library.external,

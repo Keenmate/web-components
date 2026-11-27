@@ -4,10 +4,11 @@
  * block; .gitignore and package.json scripts only gain what's missing (an
  * existing script is never rewritten — doctor reports the differences).
  */
-import { writeFileSync, readFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { getKmwcConfig } from '../../config.js';
 import { getSyncPlan, getScriptsPlan } from '../sync-plan.js';
+import { getJsonFile, writeJsonFile } from '../../helpers/file-system.js';
 
 export async function run(args) {
   const config = getKmwcConfig(args.root);
@@ -31,11 +32,9 @@ export async function run(args) {
     console.log(`${isCheckOnly ? '✗ would add' : '✓ added'} scripts: ${missingScriptNames.join(', ')}`);
     if (!isCheckOnly) {
       const packageJsonPath = join(config.root, 'package.json');
-      const packageJsonText = readFileSync(packageJsonPath, 'utf8');
-      const indentation = packageJsonText.match(/^[ \t]+(?=")/m)?.[0] || '  ';
-      const packageJson = JSON.parse(packageJsonText);
+      const packageJson = getJsonFile(packageJsonPath);
       packageJson.scripts = { ...(packageJson.scripts || {}), ...missingScripts };
-      writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, indentation) + '\n');
+      writeJsonFile(packageJsonPath, packageJson);
     }
   }
 

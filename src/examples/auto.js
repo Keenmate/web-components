@@ -14,7 +14,7 @@
  * `renderExamplesIndex`) finish first — in dev and build alike. Content
  * rendered later still (after a fetch) → call `mountExamplesKit()`.
  */
-import { attachDomReadyHandler } from './page-config.js';
+import { attachDomReadyHandler } from './dom.js';
 import { mountExamplesKit } from './kit.js';
 
 attachDomReadyHandler(() => setTimeout(mountExamplesKit, 0));

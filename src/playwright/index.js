@@ -9,15 +9,11 @@
  * port can't drift from vite.config / the Makefile). Pass `projects` to add
  * e.g. a touch-only mobile project; anything else is shallow-merged on top.
  */
-import { getKmwcConfig, getPeerModule } from '../config.js';
+import { getKmwcConfig } from '../config.js';
+import { getPlaywright } from '../helpers/peer-modules.js';
 
-/** The component's own @playwright/test (see getPeerModule). */
-function getPlaywright(root = process.cwd()) {
-  return getPeerModule(root, '@playwright/test');
-}
-
-/** Playwright's device descriptors, from the component's install. */
-export const devices = new Proxy({}, { get: (_, deviceName) => getPlaywright().devices[deviceName] });
+/** Playwright's device descriptors, from the component's install (the config runs in its root). */
+export const devices = new Proxy({}, { get: (_, deviceName) => getPlaywright(process.cwd()).devices[deviceName] });
 
 /** @param {import('./index.js').PlaywrightPresetConfig} [presetConfig] */
 export function definePlaywrightConfig(presetConfig = {}) {

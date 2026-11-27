@@ -14,8 +14,7 @@
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { composePage } from './page-composer.js';
-import { generateSlug, getChapterCode } from '../examples/sections.js';
-import { CHAPTER_CODE_PATTERN } from '../examples/constants.js';
+import { generateSlug, generateUniqueId, getChapterCode, getChapterTitle } from '../examples/sections.js';
 import { mapToPlainText } from '../helpers/html.js';
 
 /** Pages that are not part of the chapter index (the landing page has cards, not chapters). */
@@ -54,16 +53,11 @@ export function getPageChapters(html, { pageHref }) {
     const label = getHeadingText(headingMatch[1]);
     if (!label) continue;
     const code = getChapterCode(label);
-    let anchor = code ? code.toLowerCase() : generateSlug(label) || `section-${chapters.length + 1}`;
-    if (usedAnchors.has(anchor)) {
-      let suffix = 2;
-      while (usedAnchors.has(`${anchor}-${suffix}`)) suffix++;
-      anchor = `${anchor}-${suffix}`;
-    }
+    const anchor = generateUniqueId(code ? code.toLowerCase() : generateSlug(label) || `section-${chapters.length + 1}`, usedAnchors);
     usedAnchors.add(anchor);
     chapters.push({
       code,
-      title: code ? label.replace(CHAPTER_CODE_PATTERN, '') : label,
+      title: getChapterTitle(label),
       label,
       pageHref,
       pageTitle,

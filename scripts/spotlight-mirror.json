@@ -26,6 +26,6 @@
     { "repository": "web-components-core", "source": "src/overlay/sheet-chrome.ts", "parts": ["km-sheet-header / -title / -close at their defaults"], "target": "src/examples/css/spotlight.css" },
     { "repository": "web-components-core", "source": "src/search/normalize.ts", "parts": ["foldCodePoint()", "foldWithSourceMap()", "normalizeSearchText() (normalized)"], "target": "src/examples/chapter-search.js" },
     { "repository": "web-components-core", "source": "src/search/highlight.ts", "parts": ["findHighlightRanges() (contains)", "wrapRanges()"], "target": "src/examples/chapter-search.js" },
-    { "repository": "web-components-core", "source": "src/dom/escape-html.ts", "parts": ["escapeHtml()"], "target": "src/examples/chapter-search.js" }
+    { "repository": "web-components-core", "source": "src/dom/escape-html.ts", "parts": ["escapeHtml()"], "target": "src/helpers/html.js" }
   ]
 }

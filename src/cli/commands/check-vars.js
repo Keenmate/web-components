@@ -20,9 +20,12 @@
  *
  * Undocumented component variables are a warning unless --strict; everything else errors.
  */
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { readFileSync, statSync, existsSync } from 'node:fs';
 import { join, extname, resolve } from 'node:path';
 import { getKmwcConfig } from '../../config.js';
+import { getFilesRecursive, getJsonFile } from '../../helpers/file-system.js';
+import { mapToCssWithoutComments } from '../../helpers/css.js';
+import { mapToRegExpSource } from '../../helpers/text.js';
 
 const STYLESHEET_EXTENSIONS = new Set(['.css', '.scss', '.sass', '.less', '.pcss']);
 
@@ -33,14 +36,12 @@ const STYLESHEET_EXTENSIONS = new Set(['.css', '.scss', '.sass', '.less', '.pcss
  * module whose CSS the component renders (`@keenmate/web-components-core/dist/menu/styles.js`
  * — a package path resolves from node_modules).
  */
-function getStylesheetTexts(sourcePath, stylesheetTexts, { isExplicit = true } = {}) {
+function getStylesheetTexts(sourcePath) {
   if (!existsSync(sourcePath)) throw new Error(`cssVariables source not found: ${sourcePath}`);
-  if (statSync(sourcePath).isDirectory()) {
-    for (const entryName of readdirSync(sourcePath)) getStylesheetTexts(join(sourcePath, entryName), stylesheetTexts, { isExplicit: false });
-  } else if (isExplicit || STYLESHEET_EXTENSIONS.has(extname(sourcePath))) {
-    stylesheetTexts.push(readFileSync(sourcePath, 'utf8'));
-  }
-  return stylesheetTexts;
+  if (!statSync(sourcePath).isDirectory()) return [readFileSync(sourcePath, 'utf8')];
+  return getFilesRecursive(sourcePath)
+    .filter((filePath) => STYLESHEET_EXTENSIONS.has(extname(filePath)))
+    .map((filePath) => readFileSync(join(sourcePath, filePath), 'utf8'));
 }
 
 /** A source relative to the repo, else a package path (`@scope/pkg/dist/x.js`) under node_modules. */
@@ -51,16 +52,14 @@ function resolveSourcePath(root, sourcePath) {
   return existsSync(packagePath) ? packagePath : repoPath;
 }
 
-const mapToRegExpSource = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
 /** Pure verdict — exported for tests. */
 export function checkManifestVariables({ cssText, manifest, prefix, internalVariables = [], checkMode = 'declared' }) {
-  cssText = cssText.replace(/\/\*[\s\S]*?\*\//g, '');
+  const plainCssText = mapToCssWithoutComments(cssText);
   const prefixSource = mapToRegExpSource(prefix);
   // A declaration is followed by a colon; a var() read by `)` or `,`.
-  const declaredVariables = new Set([...cssText.matchAll(new RegExp(`--(${prefixSource}-[a-z0-9-]+)\\s*:`, 'gi'))].map((match) => match[1]));
-  const consumedVariables = new Set([...cssText.matchAll(new RegExp(`var\\(\\s*--(${prefixSource}-[a-z0-9-]+)`, 'gi'))].map((match) => match[1]));
-  const consumedBaseVariables = new Set([...cssText.matchAll(/var\(\s*--(base-[a-z0-9-]+)/gi)].map((match) => match[1]));
+  const declaredVariables = new Set([...plainCssText.matchAll(new RegExp(`--(${prefixSource}-[a-z0-9-]+)\\s*:`, 'gi'))].map((match) => match[1]));
+  const consumedVariables = new Set([...plainCssText.matchAll(new RegExp(`var\\(\\s*--(${prefixSource}-[a-z0-9-]+)`, 'gi'))].map((match) => match[1]));
+  const consumedBaseVariables = new Set([...plainCssText.matchAll(/var\(\s*--(base-[a-z0-9-]+)/gi)].map((match) => match[1]));
 
   const componentVariablesInCss = checkMode === 'consumed' ? consumedVariables : new Set([...declaredVariables, ...consumedVariables]);
   const internalVariableSet = new Set(internalVariables);
@@ -88,11 +87,11 @@ export function loadManifestVerdict(config) {
   if (!config.cssVariables.isEnabled) return { skippedReason: 'off (kmwc.cssVariables is false)' };
   const manifestPath = resolve(config.root, config.cssVariables.manifest);
   if (!existsSync(manifestPath)) return { skippedReason: `no ${config.cssVariables.manifest}` };
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  const manifest = getJsonFile(manifestPath);
   const prefix = config.prefix || manifest.prefix;
   if (!prefix) throw new Error('no variable prefix — set kmwc.prefix or "prefix" in the manifest');
 
-  const cssText = config.cssVariables.sources.flatMap((sourcePath) => getStylesheetTexts(resolveSourcePath(config.root, sourcePath), [])).join('\n');
+  const cssText = config.cssVariables.sources.flatMap((sourcePath) => getStylesheetTexts(resolveSourcePath(config.root, sourcePath))).join('\n');
   const verdict = checkManifestVariables({
     cssText,
     manifest,

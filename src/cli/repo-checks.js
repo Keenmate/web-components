@@ -9,6 +9,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { DEVKIT_ROOT } from '../config.js';
 import { mapToDecodedHtml } from '../helpers/html.js';
+import { getRuleSelectors } from '../helpers/css.js';
 import { VITE_CONFIG_FILES, PLAYWRIGHT_CONFIG_FILES } from '../constants.js';
 
 export const VALIDATION_NOTES_FILE = 'VALIDATION-NOTES.md';
@@ -242,11 +243,6 @@ export function loadKitClassNames() {
   return new Set([...cssText.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\.([a-z][a-z0-9-]*)/g)].map((match) => match[1]).filter((name) => !name.startsWith('kmwc')));
 }
 
-/** Top-level selectors of a stylesheet (one per comma part, comments and at-rule wrappers ignored). Pure. */
-export function getRuleSelectors(cssText) {
-  const plainText = cssText.replace(/\/\*[\s\S]*?\*\//g, '');
-  return [...plainText.matchAll(/(^|[{};])\s*([^{};@]+?)\s*\{/g)].flatMap((match) => match[2].split(',').map((part) => part.trim())).filter(Boolean);
-}
 
 /** Map an inline width to the nearest kit width helper (4 / 6 / 9 / 12rem). */
 function getWidthClass(value, unit) {

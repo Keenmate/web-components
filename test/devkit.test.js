@@ -8,10 +8,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { renderSocialCardHtml } from '../src/cli/commands/social-image.js';
+import { renderTemplate } from '../src/helpers/template.js';
 import { mapKmwcConfig, getRegistryKind, getRegistryAccent, getRegistry, getNextPortBlock, getPortRange, getPortsForBlock, getRulebookPath, DEVKIT_ROOT, PORT_BLOCK_SIZE, PACKAGE_FILES_EXCLUSIONS } from '../src/config.js';
 import {
   getSyncPlan,
-  renderTemplate,
   getTemplateVariables,
   getStandardScripts,
   updateClaudeBlock,
@@ -61,9 +61,12 @@ import { searchChapters, checkMatchesAny, renderHighlightedText } from '../src/e
 import { getMovedIndex } from '../src/examples/spotlight.js';
 import { findSectionByHash, getChapterCode, mapToCodeKey } from '../src/examples/sections.js';
 import { getExamplePages } from '../src/vite/index.js';
-import { composePage, resolveIncludes, renderDemos, renderLanguageCodeBlocks, mapToDedentedText, checkIsFragment, insertBeforeBodyEnd, getSocialImageUrl } from '../src/vite/page-composer.js';
+import { composePage, resolveIncludes, renderDemos, renderLanguageCodeBlocks, getLanguageCodeBlocks, checkIsFragment, insertBeforeBodyEnd, getSocialImageUrl } from '../src/vite/page-composer.js';
 import { loadCodeHighlighter } from '../src/vite/code-highlighter.js';
 import { mapToEscapedHtml, mapToDecodedHtml, mapToPlainText } from '../src/helpers/html.js';
+import { mapToDedentedText, replaceMarkedBlock, getLineNumber, mapToBlankedText } from '../src/helpers/text.js';
+import { isAbsoluteUrl, mapToHostText, mapToPosixPath } from '../src/helpers/url.js';
+import { writeJsonFile, getFilesRecursive } from '../src/helpers/file-system.js';
 
 const PLAYGROUND_ROOT = join(DEVKIT_ROOT, 'playground');
 const createPackageJson = (packageConfig = {}) => ({ name: '@keenmate/web-sample', version: '1.2.3', description: 'A sample', kmwc: packageConfig });
@@ -611,7 +614,7 @@ test('composer: fragments get the layout, full documents pass through', () => {
   // Only a document START counts: `<html>` mentioned in a script or a code sample is still a fragment.
   assert.ok(checkIsFragment('<meta name="kmwc:title" content="X">\n<script>// `dir` on any ancestor / <html> mirrors it</script>'));
   assert.ok(checkIsFragment('<pre><code>&lt;html&gt;</code></pre><template><html></html></template>'));
-  assert.ok(!checkIsFragment('﻿<!-- header -->\n<html lang="en"><body></body></html>'));
+  assert.ok(!checkIsFragment('\ufeff<!-- header -->\n<html lang="en"><body></body></html>'));
   assert.ok(!checkIsFragment('  <!doctype html>\n<p>x</p>'));
 });
 
@@ -623,6 +626,51 @@ test('helpers/html: one escaper and one decoder for the plugin, the CLI and the 
   assert.equal(mapToDecodedHtml('&nbsp;'), String.fromCharCode(0xa0), 'nbsp is U+00A0, not a plain space');
   assert.equal(mapToDecodedHtml('&#99999999; &#xZZ;'), '&#99999999; &#xZZ;', 'an invalid reference stays as written — never throws');
   assert.equal(mapToPlainText('<b>Drag</b> &amp;\n  <em>drop</em> &mdash; x'), 'Drag & drop — x');
+});
+
+test('helpers: marked blocks, line numbers, URLs and paths', () => {
+  const markers = { startMarker: '<!-- a -->', endMarker: '<!-- b -->' };
+  assert.equal(replaceMarkedBlock('x<!-- a -->old<!-- b -->y', { ...markers, blockText: '\nnew\n' }), 'x<!-- a -->\nnew\n<!-- b -->y');
+  assert.equal(replaceMarkedBlock('<!-- b --> <!-- a -->', { ...markers, blockText: '' }), null, 'markers out of order');
+  assert.equal(getLineNumber('a\nb\nc', 4), 3);
+  assert.equal(mapToBlankedText('ab\ncd'), '  \n  ', 'newlines survive, so offsets and lines stay valid');
+  assert.equal(mapToHostText('https://examples.web-x.keenmate.dev/'), 'examples.web-x.keenmate.dev');
+  assert.ok(isAbsoluteUrl('http://a.dev/x.png') && !isAbsoluteUrl('/social.png'));
+  assert.equal(mapToPosixPath('C:\\Git\\x'), 'C:/Git/x');
+});
+
+test('helpers: a JSON file keeps its indentation; the recursive file list skips the named directories', () => {
+  const root = mkdtempSync(join(tmpdir(), 'kmwc-helpers-'));
+  try {
+    const tabbedPath = join(root, 'tabbed.json');
+    writeFileSync(tabbedPath, '{\n\t"name": "x"\n}\n');
+    writeJsonFile(tabbedPath, { name: 'x', version: '1.0.0' });
+    assert.equal(readFileSync(tabbedPath, 'utf8'), '{\n\t"name": "x",\n\t"version": "1.0.0"\n}\n', 'a tab-indented package.json stays tab-indented (web-grid)');
+    writeJsonFile(join(root, 'new.json'), { a: 1 });
+    assert.equal(readFileSync(join(root, 'new.json'), 'utf8'), '{\n  "a": 1\n}\n');
+    mkdirSync(join(root, 'src', 'css'), { recursive: true });
+    mkdirSync(join(root, 'src', 'node_modules'));
+    writeFileSync(join(root, 'src', 'css', 'a.css'), '');
+    writeFileSync(join(root, 'src', 'node_modules', 'b.css'), '');
+    assert.deepEqual(getFilesRecursive(join(root, 'src'), { skippedDirectoryNames: ['node_modules'] }), ['css/a.css']);
+    assert.deepEqual(getFilesRecursive(join(root, 'missing')), []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('composer + doctor: one rule says which language code blocks get highlighted', () => {
+  const page = [
+    '<div class="code-block" data-language="js"><pre><code>const a = 1 &lt; 2;</code></pre></div>',
+    '<div class="code-block" data-language="html"><pre><span class="tag">x</span></pre></div>',
+    '<div class="code-block"><pre>no language</pre></div>',
+    '<!-- <div class="code-block" data-language="js"><pre><b>commented</b></pre></div> -->',
+  ].join('\n');
+  assert.deepEqual(getLanguageCodeBlocks(page).map(({ language, isPlainText }) => [language, isPlainText]), [['js', true], ['html', false]]);
+  const highlightCode = (code) => `[${code}]`;
+  const renderedPage = renderLanguageCodeBlocks(page, { highlightCode });
+  assert.ok(renderedPage.includes('<pre><code>[const a = 1 < 2;]</code></pre></div>'), 'the plain-text block is highlighted, its wrappers kept');
+  assert.ok(renderedPage.includes('<pre><span class="tag">x</span></pre>'), 'the one doctor reports is left as written');
 });
 
 test('composer: every page gets link-preview tags (Open Graph, Twitter card, canonical)', () => {

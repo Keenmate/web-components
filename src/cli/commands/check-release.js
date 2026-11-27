@@ -9,13 +9,16 @@
  *
  * Exit 1 on a failed gate. `--offline` skips the npm lookup.
  */
-import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { getKmwcConfig } from '../../config.js';
+import { getFileTextOrNull } from '../../helpers/file-system.js';
+import { getNpmViewField } from '../../helpers/npm.js';
 
 const RC_VERSION_PATTERN = /-rc\d+$/;
 const PRE_RELEASE_PATTERN = /-/;
+const DIST_TAGS = ['latest', 'rc'];
+const CHANGELOG_FILE = 'CHANGELOG.md';
+const CHANGELOG_VERSION_PATTERN = /^## \[?([^\]\s]+)\]?/m;
 
 /** Pure version-vs-tag verdict — exported for tests. Returns an error message or null. */
 export function checkVersionForTag(version, distTag) {
@@ -25,19 +28,14 @@ export function checkVersionForTag(version, distTag) {
   if (distTag === 'rc' && !RC_VERSION_PATTERN.test(version)) {
     return `${version} is not an -rcN version — bump to x.y.z-rcN, or publish a release with \`make publish\``;
   }
-  if (!['latest', 'rc'].includes(distTag)) return `unknown dist-tag "${distTag}" (expected latest or rc)`;
+  if (!DIST_TAGS.includes(distTag)) return `unknown dist-tag "${distTag}" (expected ${DIST_TAGS.join(' or ')})`;
   return null;
 }
 
-function checkIsPublished(packageName, version) {
-  const result = spawnSync('npm', ['view', `${packageName}@${version}`, 'version'], { encoding: 'utf8', shell: true });
-  return result.status === 0 && result.stdout.trim() === version;
-}
+const isPublished = (packageName, version) => getNpmViewField(`${packageName}@${version}`, 'version') === version;
 
 function getTopChangelogVersion(root) {
-  const changelogPath = join(root, 'CHANGELOG.md');
-  if (!existsSync(changelogPath)) return null;
-  return readFileSync(changelogPath, 'utf8').match(/^## \[?([^\]\s]+)\]?/m)?.[1] ?? null;
+  return getFileTextOrNull(join(root, CHANGELOG_FILE))?.match(CHANGELOG_VERSION_PATTERN)?.[1] ?? null;
 }
 
 export async function run(args) {
@@ -48,13 +46,13 @@ export async function run(args) {
   const versionError = checkVersionForTag(config.version, distTag);
   if (versionError) failures.push(versionError);
 
-  if (!args.offline && checkIsPublished(config.packageName, config.version)) {
+  if (!args.offline && isPublished(config.packageName, config.version)) {
     failures.push(`${config.packageName}@${config.version} is already published — bump the version first`);
   }
 
   const changelogVersion = getTopChangelogVersion(config.root);
   if (changelogVersion !== config.version) {
-    console.warn(`⚠ CHANGELOG.md's top entry is ${changelogVersion ?? '(none)'}, not ${config.version}`);
+    console.warn(`⚠ ${CHANGELOG_FILE}'s top entry is ${changelogVersion ?? '(none)'}, not ${config.version}`);
   }
 
   if (failures.length) {

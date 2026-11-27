@@ -10,7 +10,10 @@
  */
 import { ensureSectionAnchors } from './sections.js';
 import { getPageConfig } from './page-config.js';
-import { COPY_FEEDBACK_DURATION_MS, COPY_LINK_CLASSES } from './constants.js';
+import { attachCopyAction } from './clipboard.js';
+import { createButton } from './dom.js';
+import { COPY_LINK_CLASSES } from './constants.js';
+import { mapToUrlWithoutTrailingSlash } from '../helpers/url.js';
 
 const COPY_TITLE = 'Copy link to this section';
 
@@ -24,59 +27,27 @@ const CHECK_ICON_HTML =
   '<polyline points="5 13 10 18 19 7"></polyline>' +
   '</svg>';
 
-/** Async Clipboard API (secure contexts) with an execCommand fallback. Resolves to `isCopied`. */
-export function copyText(text) {
-  if (navigator.clipboard?.writeText) {
-    return navigator.clipboard.writeText(text).then(
-      () => true,
-      () => copyTextWithExecCommand(text)
-    );
-  }
-  return Promise.resolve(copyTextWithExecCommand(text));
-}
-
-function copyTextWithExecCommand(text) {
-  try {
-    const textArea = document.createElement('textarea');
-    textArea.value = text;
-    textArea.setAttribute('readonly', '');
-    textArea.style.cssText = 'position:fixed;top:-1000px;opacity:0';
-    document.body.appendChild(textArea);
-    textArea.select();
-    const isCopied = document.execCommand('copy');
-    textArea.remove();
-    return isCopied;
-  } catch {
-    return false;
-  }
-}
-
 export function getSectionUrl(sectionId, canonicalOrigin = getPageConfig().canonicalOrigin) {
-  const baseUrl = canonicalOrigin ? canonicalOrigin.replace(/\/$/, '') + location.pathname : location.href;
+  const baseUrl = canonicalOrigin ? mapToUrlWithoutTrailingSlash(canonicalOrigin) + location.pathname : location.href;
   return `${baseUrl.replace(/#.*$/, '')}#${sectionId}`;
 }
 
 function createCopyLinkButton(sectionId) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = COPY_LINK_CLASSES.root;
+  const button = createButton(COPY_LINK_CLASSES.root);
   button.setAttribute('aria-label', COPY_TITLE);
   button.title = COPY_TITLE;
   button.innerHTML = `${LINK_ICON_HTML}${CHECK_ICON_HTML}<span class="${COPY_LINK_CLASSES.label}" aria-hidden="true">Copied!</span>`;
-
-  let revertTimer = null;
-  button.addEventListener('click', (event) => {
-    event.preventDefault();
-    copyText(getSectionUrl(sectionId)).then((isCopied) => {
+  attachCopyAction(button, {
+    getText: () => getSectionUrl(sectionId),
+    renderResult: (isCopied) => {
       button.classList.toggle(COPY_LINK_CLASSES.rootCopied, isCopied);
       button.classList.toggle(COPY_LINK_CLASSES.rootFailed, !isCopied);
       button.title = isCopied ? 'Link copied!' : 'Press Ctrl/Cmd+C to copy';
-      clearTimeout(revertTimer);
-      revertTimer = setTimeout(() => {
-        button.classList.remove(COPY_LINK_CLASSES.rootCopied, COPY_LINK_CLASSES.rootFailed);
-        button.title = COPY_TITLE;
-      }, COPY_FEEDBACK_DURATION_MS);
-    });
+    },
+    renderIdle: () => {
+      button.classList.remove(COPY_LINK_CLASSES.rootCopied, COPY_LINK_CLASSES.rootFailed);
+      button.title = COPY_TITLE;
+    },
   });
   return button;
 }

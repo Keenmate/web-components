@@ -16,8 +16,11 @@
  * (default: the component id), so components on one origin never collide.
  */
 import { getPageConfig } from './page-config.js';
+import { getStoredJson, removeStoredItem, setStoredItem } from './storage.js';
 
-const CONTROLS_SELECTOR = '.controls input, .controls select';
+/** The page vocabulary's controls panel, and the inputs in it the persistence keeps. */
+const CONTROLS_PANEL_SELECTOR = '.controls';
+const CONTROLS_SELECTOR = `${CONTROLS_PANEL_SELECTOR} input, ${CONTROLS_PANEL_SELECTOR} select`;
 
 const getControlStateId = (control) =>
   control.type === 'checkbox' ? `chk:${control.id}` : control.type === 'radio' ? `radio:${control.name}` : `val:${control.id}`;
@@ -26,13 +29,6 @@ export function getControlsStorageKey(pageId, storagePrefix = getPageConfig().st
   return `${storagePrefix}:examples:controls:${pageId}`;
 }
 
-function getSavedControlsState(storageKey) {
-  try {
-    return JSON.parse(localStorage.getItem(storageKey) || '{}') || {};
-  } catch {
-    return {};
-  }
-}
 
 function saveControlsState(storageKey, controls) {
   const controlsState = {};
@@ -45,11 +41,7 @@ function saveControlsState(storageKey, controls) {
       controlsState[getControlStateId(control)] = control.value;
     }
   }
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(controlsState));
-  } catch {
-    /* storage unavailable (private mode / quota) — degrade to no persistence */
-  }
+  setStoredItem(storageKey, JSON.stringify(controlsState));
 }
 
 /**
@@ -61,11 +53,11 @@ function saveControlsState(storageKey, controls) {
 export function attachControlsPersistence(pageId, root = document) {
   const storageKey = getControlsStorageKey(pageId);
   const controls = [...root.querySelectorAll(CONTROLS_SELECTOR)];
-  const persistence = { clear: () => localStorage.removeItem(storageKey) };
+  const persistence = { clear: () => removeStoredItem(storageKey) };
   if (controls.length === 0) return persistence;
 
   // 1) Restore saved values onto the controls.
-  const savedState = getSavedControlsState(storageKey);
+  const savedState = getStoredJson(storageKey, {});
   for (const control of controls) {
     const stateId = getControlStateId(control);
     if (!(stateId in savedState)) continue;
@@ -92,7 +84,7 @@ export function attachControlsPersistence(pageId, root = document) {
 
   // 3) Save on every subsequent change.
   const handleControlChange = (event) => {
-    if (event.target?.closest?.('.controls')) saveControlsState(storageKey, controls);
+    if (event.target?.closest?.(CONTROLS_PANEL_SELECTOR)) saveControlsState(storageKey, controls);
   };
   root.addEventListener('change', handleControlChange);
   root.addEventListener('input', handleControlChange);

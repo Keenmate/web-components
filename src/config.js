@@ -11,10 +11,16 @@
  * README generator read it without a TS loader, and the registry generator can
  * read sibling repos without executing their code.
  */
-import { readFileSync, existsSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { getJsonFile } from './helpers/file-system.js';
+import { mapToTitleCase, mapToPascalCase } from './helpers/text.js';
+
+// Part of this module's public surface since before the helpers existed.
+export { getJsonFile } from './helpers/file-system.js';
+export { getPeerModule, loadPeerModule } from './helpers/peer-modules.js';
+export { mapToTitleCase, mapToPascalCase } from './helpers/text.js';
 
 /** Absolute path of the devkit package root (this repo). */
 export const DEVKIT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -111,31 +117,11 @@ export const PACKAGE_FILES_EXCLUSIONS = ['!**/CLAUDE.md', '!**/.claude'];
 /** Root-level HTML files that are fragments, not pages (never built as entries). */
 export const NON_PAGE_HTML_FILES = ['plausible-snippet.html'];
 
-/** The variable manifest's `$schema` (Keenmate/schemas, served by schemas.keenmate.dev). */
 /** The link-preview card `kmwc social-image` writes to the repo root (picked up as examples.socialImage). */
 export const SOCIAL_IMAGE_FILE = 'social.png';
 
+/** The variable manifest's `$schema` (Keenmate/schemas, served by schemas.keenmate.dev). */
 export const MANIFEST_SCHEMA_URL = 'https://schemas.keenmate.dev/component-variables/v1.schema.json';
-
-/**
- * Peer dependencies (vite, @playwright/test) must come from the COMPONENT's
- * node_modules, not the devkit's: when the devkit is a `file:`/`npm link`
- * symlink, Node resolves bare imports from the devkit's real path, which would
- * load a second copy (or none). Playwright in particular breaks if the config
- * and the specs see different instances.
- */
-export function getPeerModule(root, moduleId) {
-  return createRequire(join(resolve(root), 'package.json'))(moduleId);
-}
-
-export async function loadPeerModule(root, moduleId) {
-  const requireFromRoot = createRequire(join(resolve(root), 'package.json'));
-  return import(pathToFileURL(requireFromRoot.resolve(moduleId)).href);
-}
-
-export function getJsonFile(filePath) {
-  return JSON.parse(readFileSync(filePath, 'utf8'));
-}
 
 export function getDevkitPackageJson() {
   return getJsonFile(join(DEVKIT_ROOT, 'package.json'));
@@ -158,20 +144,6 @@ export function getRegistryAccent(id, registry = getRegistry()) {
 /** Strip the npm scope: `@keenmate/web-multiselect` → `web-multiselect`. */
 export function getUnscopedName(packageName) {
   return String(packageName || '').replace(/^@[^/]+\//, '');
-}
-
-/** `web-multiselect` → `Web Multiselect` (fallback title only — set `kmwc.title`). */
-export function mapToTitleCase(id) {
-  return id
-    .split(/[-_]/)
-    .filter(Boolean)
-    .map((word) => word[0].toUpperCase() + word.slice(1))
-    .join(' ');
-}
-
-/** `web-multiselect` → `WebMultiselect`. */
-export function mapToPascalCase(id) {
-  return mapToTitleCase(id).replace(/\s+/g, '');
 }
 
 function getRepositoryUrl(packageJson) {
@@ -309,6 +281,11 @@ export function mapKmwcConfig(packageJson, root = process.cwd()) {
     },
     packages: mapPackages(packageConfig.packages, root, kind),
   };
+}
+
+/** The dist/ file name of one library format: `es` → `<fileName>.js`, `umd` → `<fileName>.umd.js`. The build and doctor share it. */
+export function getLibraryOutputFileName(library, format) {
+  return `${library.fileName}.${format === 'es' ? 'js' : `${format}.js`}`;
 }
 
 /** Build-time constants every component's source may reference (`__VERSION__` …). */

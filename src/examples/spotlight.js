@@ -18,12 +18,14 @@
  * Ctrl/⌘+K toggles. Off with package.json#kmwc.examples.isSpotlightEnabled =
  * false. Styles: css/spotlight.css.
  */
-import { ensureSectionAnchors, getChapterCode } from './sections.js';
-import { searchChapters, renderHighlightedText, mapToEscapedHtml } from './chapter-search.js';
+import { ensureSectionAnchors, getChapterCode, getChapterTitle } from './sections.js';
+import { createButton } from './dom.js';
+import { searchChapters, renderHighlightedText } from './chapter-search.js';
+import { mapToEscapedHtml } from '../helpers/html.js';
 import { scrollToChapterHash } from './chapter-links.js';
 import { getPageConfig } from './page-config.js';
 import {
-  CHAPTER_CODE_PATTERN,
+  DEFAULT_INDEX_HREF,
   SCROLL_LOCK_BODY_PROPERTIES,
   SCROLL_LOCK_ROOT_PROPERTIES,
   SCROLL_LOCK_STATE_KEY,
@@ -303,7 +305,7 @@ function loadChapterIndex() {
 }
 
 function getCurrentPageHref() {
-  return decodeURIComponent(location.pathname.split('/').pop() || 'index.html');
+  return decodeURIComponent(location.pathname.split('/').pop() || DEFAULT_INDEX_HREF);
 }
 
 const checkIsCurrentPage = (pageHref, currentPageHref) => pageHref === currentPageHref || pageHref.replace(/\.html$/, '') === currentPageHref;
@@ -315,7 +317,7 @@ function getLivePageChapters(currentPageHref) {
     const code = getChapterCode(section.label);
     return {
       code,
-      title: code ? section.label.replace(CHAPTER_CODE_PATTERN, '') : section.label,
+      title: getChapterTitle(section.label),
       label: section.label,
       pageHref: currentPageHref,
       pageTitle,
@@ -350,9 +352,7 @@ export function mountSpotlight() {
   footer.innerHTML = renderFooterHtml();
 
   const shortcutKeycap = getChordKeycap(SPOTLIGHT_OPEN_KEY);
-  const triggerButton = document.createElement('button');
-  triggerButton.type = 'button';
-  triggerButton.className = classes.trigger;
+  const triggerButton = createButton(classes.trigger);
   triggerButton.setAttribute('aria-label', `${LABELS.dialogLabel} (${shortcutKeycap})`);
   triggerButton.title = `${LABELS.dialogLabel} (${shortcutKeycap})`;
   triggerButton.innerHTML = `${SEARCH_ICON_HTML}<kbd class="${classes.triggerKey}">${shortcutKeycap}</kbd>`;

@@ -17,6 +17,14 @@ export function generateSlug(text) {
     .replace(/^-+|-+$/g, '');
 }
 
+/** `baseId`, or `baseId-2`, `-3` … — the first one `usedIds` doesn't hold (the caller adds it). */
+export function generateUniqueId(baseId, usedIds) {
+  if (!usedIds.has(baseId)) return baseId;
+  let suffix = 2;
+  while (usedIds.has(`${baseId}-${suffix}`)) suffix++;
+  return `${baseId}-${suffix}`;
+}
+
 export function getHeadingLabel(heading, fallbackLabel) {
   const headingClone = heading.cloneNode(true);
   headingClone.querySelectorAll(HEADING_CHIP_SELECTOR).forEach((chip) => chip.remove());
@@ -39,12 +47,7 @@ export function ensureSectionAnchors(root = document) {
 
     let id = section.id || heading.id;
     if (!id) {
-      id = generateSlug(label) || `section-${headingIndex + 1}`;
-      if (usedIds.has(id)) {
-        let suffix = 2;
-        while (usedIds.has(`${id}-${suffix}`)) suffix++;
-        id = `${id}-${suffix}`;
-      }
+      id = generateUniqueId(generateSlug(label) || `section-${headingIndex + 1}`, usedIds);
       section.id = id;
     }
     usedIds.add(id);
@@ -55,6 +58,11 @@ export function ensureSectionAnchors(root = document) {
 /** `TH07 · Title` → 'TH07'; an uncoded label (`Summary`) → null. */
 export function getChapterCode(label) {
   return String(label).match(CHAPTER_CODE_PATTERN)?.[1] ?? null;
+}
+
+/** `TH07 · Title` → 'Title'; an uncoded label is its own title. */
+export function getChapterTitle(label) {
+  return String(label).replace(CHAPTER_CODE_PATTERN, '');
 }
 
 /** Comparison key for a code: case and leading zeros don't matter (`TH07`, `th7` → 'th7'). */

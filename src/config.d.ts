@@ -184,3 +184,5 @@ export function mapToPascalCase(id: string): string;
 export function getKmwcConfig(root?: string): KmwcConfig;
 export function mapKmwcConfig(packageJson: Record<string, any>, root?: string): KmwcConfig;
 export function generateBuildDefines(config: KmwcConfig): Record<string, string>;
+/** The dist/ file name of one library format: `es` → `<fileName>.js`, else `<fileName>.<format>.js`. */
+export function getLibraryOutputFileName(library: Pick<KmwcConfig['library'], 'fileName'>, format: string): string;

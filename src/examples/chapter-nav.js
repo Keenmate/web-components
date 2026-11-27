@@ -14,7 +14,8 @@
  * Styles: css/chapter-nav.css.
  */
 import { ensureSectionAnchors } from './sections.js';
-import { ACTIVE_CHAPTER_OFFSET_PX, CHAPTER_NAV_CLASSES, CHAPTER_NAV_PANEL_ID, DEFAULT_INDEX_HREF } from './constants.js';
+import { createButton } from './dom.js';
+import { ACTIVE_CHAPTER_OFFSET_PX, CHAPTER_NAV_CLASSES, CHAPTER_NAV_ITEMS_GLOBAL, CHAPTER_NAV_PANEL_ID, DEFAULT_INDEX_HREF } from './constants.js';
 
 let floatingUiPromise = null;
 function loadFloatingUi() {
@@ -46,7 +47,7 @@ export function mountChapterNav(navConfig = {}) {
   mountedChapterNav?.unmount();
   mountedChapterNav = null;
 
-  const crossPageItems = navConfig.items || (Array.isArray(window.CHAPTER_NAV_ITEMS) ? window.CHAPTER_NAV_ITEMS : null);
+  const crossPageItems = navConfig.items || (Array.isArray(window[CHAPTER_NAV_ITEMS_GLOBAL]) ? window[CHAPTER_NAV_ITEMS_GLOBAL] : null);
   const isCrossPage = !!crossPageItems;
   const indexHref = navConfig.indexHref ?? DEFAULT_INDEX_HREF;
 
@@ -101,9 +102,7 @@ export function mountChapterNav(navConfig = {}) {
   }
   panelElement.appendChild(listElement);
 
-  const toggleButton = document.createElement('button');
-  toggleButton.type = 'button';
-  toggleButton.className = CHAPTER_NAV_CLASSES.toggle;
+  const toggleButton = createButton(CHAPTER_NAV_CLASSES.toggle);
   toggleButton.setAttribute('aria-expanded', 'false');
   toggleButton.setAttribute('aria-controls', CHAPTER_NAV_PANEL_ID);
   toggleButton.setAttribute('aria-label', isCrossPage ? 'Jump to an example page' : 'Jump to a section on this page');

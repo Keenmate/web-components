@@ -14,6 +14,7 @@
  * the rest — each in index order. Pure, so it is unit-tested.
  */
 import { mapToCodeKey } from './sections.js';
+import { mapToEscapedHtml } from '../helpers/html.js';
 
 const RANK_EXACT_CODE = 0;
 const RANK_CODE_PREFIX = 1;
@@ -89,15 +90,6 @@ export function mapToNormalizedText(value) {
   return foldWithSourceMap(text.normalize('NFC')).folded;
 }
 
-// mirrors web-components-core dom/escape-html.ts escapeHtml() (what wcp calls)
-export function mapToEscapedHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
 
 /** Substring match of `needle` against any of `fields`. Empty needle matches all. */
 // mirrors web-commandpalette src/helpers/filter.ts matchesAny()

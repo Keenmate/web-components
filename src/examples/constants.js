@@ -171,9 +171,16 @@ export const STACKED_TABLE_ROLES = {
   cell: 'cell',
 };
 
-export const VERSION_BADGE_SELECTOR = '[data-kmwc-version], #version-badge';
+/** The attribute that marks a version badge; `#version-badge` is the legacy id. */
+export const VERSION_BADGE_ATTRIBUTE = 'data-kmwc-version';
+export const VERSION_BADGE_SELECTOR = `[${VERSION_BADGE_ATTRIBUTE}], #version-badge`;
 
 export const DEFAULT_INDEX_HREF = 'index.html';
+
+/** `window[PAGE_CONFIG_GLOBAL]`: the page config the Vite plugin injects into every example page's <head>. */
+export const PAGE_CONFIG_GLOBAL = '__KMWC__';
+/** `window[CHAPTER_NAV_ITEMS_GLOBAL]`: the index page's cross-page list for the chapter nav. */
+export const CHAPTER_NAV_ITEMS_GLOBAL = 'CHAPTER_NAV_ITEMS';
 
 /** Page theme: `data-theme` on <html> — the same signal components react to. */
 export const THEME_ATTRIBUTE = 'theme';
