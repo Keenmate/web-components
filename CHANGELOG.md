@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.0-rc16] - 2026-11-27
+
+### Fixed
+
+- **The registry still gave web-editor the CSS prefix `km`.** The editor renamed its prefix to `we`
+  (its `refactor(css)!` commit), so its doctor failed with `[registry] kmwc.prefix "we" ≠ registry
+  prefix "km"`. `components.json` and the README catalogue now say `we`.
+
 ## [1.0.0-rc15] - 2026-11-27 [PUBLISHED]
 
 ### Added

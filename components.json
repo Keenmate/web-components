@@ -76,7 +76,7 @@
     {
       "id": "web-editor",
       "kind": "component",
-      "prefix": "km",
+      "prefix": "we",
       "port": 12700,
       "accent": ["#e11d48", "#881337"],
       "path": "../web-editor",
