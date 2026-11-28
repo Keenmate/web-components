@@ -14,6 +14,7 @@ import {
   setAttribute,
   callMethod,
   attachEventRecorder,
+  attachCallRecorder,
   attachClipboardRecorder,
   attachFixtureInitScript,
   expectUnchanged,
@@ -125,10 +126,10 @@ test.describe('fixture kit', () => {
     expect(await getLogLines(page, 'fixture-kit')).toEqual([]);
   });
 
-  test('mapDetail projects what is recorded; logTestId picks the log', async ({ page }) => {
+  test('mapDetail projects what is recorded; logTestId picks the log; renderLogLine writes the line', async ({ page }) => {
     await loadFixture(page, 'fixture-kit');
     await page.locator('#second .pg__root').click();
-    await expect.poll(() => getLogLines(page, 'fixture-kit-second')).toEqual(['change: on']);
+    await expect.poll(() => getLogLines(page, 'fixture-kit-second')).toEqual(['change:on']);
     expect(await getLogLines(page, 'fixture-kit')).toEqual([]);
     expect((await getRecordedEvents(page, 'change')).map((event) => event.detail)).toEqual(['on']);
   });
@@ -142,6 +143,10 @@ test.describe('fixture kit', () => {
       expect.objectContaining({ target: '<div#holder>', currentTarget: '<div#holder>', detail: 1, bubbles: true }),
       expect.objectContaining({ target: '<div#holder>', currentTarget: '[#document]', detail: 1, bubbles: true }),
     ]);
+    // A filter keeps one recorder's records: by where it listens ('#id', '<tag#id>', '[#document]') or what dispatched.
+    expect((await getRecordedEvents(page, { name: 'ping', currentTarget: '#holder' })).map((event) => event.currentTarget)).toEqual(['<div#holder>']);
+    expect((await getRecordedEvents(page, { currentTarget: '[#document]' })).map((event) => event.name)).toEqual(['ping']);
+    expect(await getRecordedEvents(page, { target: '<span#holder>' })).toEqual([]);
   });
 
   test("createCallRecorder records calls, returns the implementation's result and shares the timeline with events", async ({ page }) => {
@@ -150,6 +155,23 @@ test.describe('fixture kit', () => {
     expect(await getRecordedCalls(page, 'formatLabel')).toEqual([{ name: 'formatLabel', args: ['abc'], order: expect.any(Number) }]);
     await page.locator('#subject .pg__root').click();
     await expect.poll(async () => (await getRecordedTimeline(page)).map((entry) => `${entry.kind}:${entry.name}`)).toEqual(['call:formatLabel', 'event:change']);
+  });
+
+  test('attachCallRecorder records a callback property from the spec and returns its returnValue', async ({ page }) => {
+    await loadFixture(page, 'fixture-kit');
+    const holder = page.locator('#holder');
+    await attachCallRecorder(holder, 'onPing', { returnValue: false, mapArgs: (ping: { count: number }) => [ping.count] });
+    // mapDetail reaches what serializing the detail loses — here a non-enumerable property.
+    await attachEventRecorder(holder, ['ping'], { mapDetail: (detail: any) => ({ hidden: detail.hidden }) });
+    const returned = await holder.evaluate((element: any) => {
+      const result = element.onPing({ count: 1 }, element);
+      element.dispatchEvent(new CustomEvent('ping', { detail: Object.defineProperty({}, 'hidden', { value: 'seen', enumerable: false }) }));
+      return result;
+    });
+    expect(returned).toBe(false);
+    expect(await getRecordedCalls(page, 'onPing')).toEqual([{ name: 'onPing', args: [1], order: expect.any(Number) }]);
+    expect((await getRecordedEvents(page, 'ping'))[0].detail).toEqual({ hidden: 'seen' });
+    expect((await getRecordedTimeline(page)).map((entry) => `${entry.kind}:${entry.name}`)).toEqual(['call:onPing', 'event:ping']);
   });
 
   test('getProperty / setProperty / setAttribute / callMethod drive the element', async ({ page }) => {

@@ -96,7 +96,15 @@ export function getFixtureUrl(area: string): string;
 export function waitForFixtureReady(page: Page): Promise<void>;
 /** Open a fixture page and wait for its ready signal (waitForFixtureReady). */
 export function loadFixture(page: Page, area: string): Promise<Response | null>;
-export function getRecordedEvents<TDetail = unknown>(page: Page, eventName?: string): Promise<RecordedEvent<TDetail>[]>;
+export interface RecordedEventFilter {
+  name?: string;
+  /** Where the recorder listens: `'<tag#id>'` as recorded, `'#id'`, or `'[#document]'`. */
+  currentTarget?: string;
+  /** What dispatched the event, same forms. */
+  target?: string;
+}
+/** The recorded events — all, those named `filter`, or those matching a RecordedEventFilter. */
+export function getRecordedEvents<TDetail = unknown>(page: Page, filter?: string | RecordedEventFilter): Promise<RecordedEvent<TDetail>[]>;
 export function getRecordedCalls<TArgs extends unknown[] = unknown[]>(page: Page, name?: string): Promise<RecordedCall<TArgs>[]>;
 /** Events and calls in the order they happened. */
 export function getRecordedTimeline(page: Page): Promise<RecordedTimelineEntry[]>;
@@ -112,8 +120,10 @@ export function setProperty(locator: Locator, propertyName: string, value: unkno
 export function setAttribute(locator: Locator, attributeName: string, value: string | number | boolean | null): Promise<void>;
 /** Call an element method; its awaited result is made serializable like getProperty's. */
 export function callMethod<TResult = unknown>(locator: Locator, methodName: string, ...args: unknown[]): Promise<TResult>;
-/** Record events from a spec: on the locator's element, or on `document` for a Page. The page must have loaded the fixture module. */
-export function attachEventRecorder(target: Locator | Page, eventNames: string[], config?: { logTestId?: string }): Promise<void>;
+/** Record events from a spec: on the locator's element, or on `document` for a Page. `mapDetail` / `mapArgs` are sent as source (no closures). The page must have loaded the fixture module. */
+export function attachEventRecorder(target: Locator | Page, eventNames: string[], config?: { logTestId?: string; mapDetail?: (detail: any, event: Event) => unknown }): Promise<void>;
+/** Set an element's callback property to a call recorder (calls → getRecordedCalls / getRecordedTimeline); it returns `returnValue`. */
+export function attachCallRecorder(locator: Locator, propertyName: string, config?: { returnValue?: unknown; logTestId?: string; mapArgs?: (...args: any[]) => unknown[] }): Promise<void>;
 /**
  * Run `script` in every page before the page's own scripts, with the page's `window.fixture`
  * (created here, kept by the page) and `arg`. Sent as source: pass spec values in `arg` (JSON).

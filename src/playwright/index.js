@@ -37,6 +37,7 @@ export {
   setAttribute,
   callMethod,
   attachEventRecorder,
+  attachCallRecorder,
   attachFixtureInitScript,
   attachClipboardRecorder,
   setClipboardFailing,

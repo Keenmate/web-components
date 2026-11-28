@@ -81,6 +81,8 @@
         attachEventRecorder(document.getElementById('second'), ['change'], {
             mapDetail: (detail) => (detail.isActive ? 'on' : 'off'),
             logTestId: 'fixture-kit-second-log',
+            // A suite whose specs read an older line format writes its own.
+            renderLogLine: (name, detail) => `${name}:${detail}`,
         });
         const hooks = ensureFixtureHooks();
         hooks.formatLabel = createCallRecorder('formatLabel', (label) => label.toUpperCase());

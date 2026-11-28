@@ -40,6 +40,8 @@ export interface EventRecorderConfig {
   mapDetail?: (detail: any, event: Event) => unknown;
   /** The log to print to, on a page with several (`data-testid`); default: the page's first `-log`. */
   logTestId?: string;
+  /** The log line for one event; default `name: detail` (a string detail bare, anything else JSON). */
+  renderLogLine?: (name: string, detail: any) => string;
 }
 
 /**

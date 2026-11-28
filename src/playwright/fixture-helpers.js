@@ -41,10 +41,28 @@ export async function loadFixture(page, area) {
   return response;
 }
 
-/** The events the page's recorders recorded, optionally only those named `eventName`. */
-export async function getRecordedEvents(page, eventName) {
+/** `'<tag#id>'` as recorded, or `'#id'` for any tag with that id. */
+function isSameElement(recorded, wanted) {
+  return wanted.startsWith('#') ? recorded.endsWith(`${wanted}>`) : recorded === wanted;
+}
+
+/**
+ * The events the page's recorders recorded — all, those named `filter`, or those matching a
+ * `{ name, currentTarget, target }` filter (`currentTarget: '#single'`: what the recorder on
+ * #single stored, not a document recorder's copy of the same event).
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {string | { name?: string, currentTarget?: string, target?: string }} [filter]
+ */
+export async function getRecordedEvents(page, filter) {
   const events = await page.evaluate((globalName) => window[globalName]?.events ?? [], FIXTURE_PAGE_CONTRACT.globalName);
-  return eventName === undefined ? events : events.filter((event) => event.name === eventName);
+  const { name, currentTarget, target } = typeof filter === 'string' ? { name: filter } : (filter ?? {});
+  return events.filter(
+    (event) =>
+      (name === undefined || event.name === name) &&
+      (currentTarget === undefined || isSameElement(event.currentTarget, currentTarget)) &&
+      (target === undefined || isSameElement(event.target, target))
+  );
 }
 
 /** The calls the page's createCallRecorder() callbacks recorded, optionally only those named `name`. */
@@ -132,20 +150,48 @@ export function callMethod(locator, methodName, ...args) {
  * `document`. Records land in `window.fixture.events` like the page's own; the page must have
  * loaded the fixture module (every fixture page does, through markFixtureReady).
  *
+ * `mapDetail(detail, event)` projects what is recorded, as on the page — a fact the serialized
+ * detail loses (a getter, a non-enumerable `controller`). It is sent as its source, like an init
+ * script: it can't close over spec variables.
+ *
  * @param {import('@playwright/test').Locator | import('@playwright/test').Page} target
  * @param {string[]} eventNames
- * @param {{ logTestId?: string }} [config]
+ * @param {{ logTestId?: string, mapDetail?: (detail: any, event: Event) => unknown }} [config]
  */
-export async function attachEventRecorder(target, eventNames, config = {}) {
+export async function attachEventRecorder(target, eventNames, { logTestId, mapDetail } = {}) {
   const isPage = 'goto' in target;
   const elementLocator = isPage ? target.locator(':root') : target;
   await elementLocator.evaluate(
-    (element, [names, recorderConfig, isDocument, { globalName, kitName }]) => {
+    (element, [names, recorderLogTestId, mapDetailSource, isDocument, { globalName, kitName }]) => {
       const kit = window[globalName]?.[kitName];
       if (!kit) throw new Error('attachEventRecorder: the page has not loaded @keenmate/web-components-devkit/fixtures (markFixtureReady)');
-      kit.attachEventRecorder(isDocument ? document : element, names, recorderConfig);
+      const mapDetail = mapDetailSource ? new Function(`return (${mapDetailSource});`)() : undefined;
+      kit.attachEventRecorder(isDocument ? document : element, names, { logTestId: recorderLogTestId, mapDetail });
     },
-    [eventNames, config, isPage, FIXTURE_PAGE_CONTRACT]
+    [eventNames, logTestId, mapDetail?.toString(), isPage, FIXTURE_PAGE_CONTRACT]
+  );
+}
+
+/**
+ * Record a callback property from a spec: sets `element[propertyName]` to the page-side
+ * createCallRecorder(propertyName) — calls land in `window.fixture.calls` (getRecordedCalls,
+ * getRecordedTimeline) with the arguments made serializable. `returnValue` is what the callback
+ * returns (a `before*` veto: `false`); without it, undefined. `mapArgs(...args)` returns the
+ * arguments to record (sent as source, like attachEventRecorder's mapDetail).
+ *
+ * @param {import('@playwright/test').Locator} locator
+ * @param {string} propertyName
+ * @param {{ returnValue?: unknown, logTestId?: string, mapArgs?: (...args: any[]) => unknown[] }} [config]
+ */
+export async function attachCallRecorder(locator, propertyName, { returnValue, logTestId, mapArgs } = {}) {
+  await locator.evaluate(
+    (element, [name, result, recorderLogTestId, mapArgsSource, { globalName, kitName }]) => {
+      const kit = window[globalName]?.[kitName];
+      if (!kit) throw new Error('attachCallRecorder: the page has not loaded @keenmate/web-components-devkit/fixtures (markFixtureReady)');
+      const mapArgs = mapArgsSource ? new Function(`return (${mapArgsSource});`)() : undefined;
+      element[name] = kit.createCallRecorder(name, () => result, { logTestId: recorderLogTestId, mapArgs });
+    },
+    [propertyName, returnValue, logTestId, mapArgs?.toString(), FIXTURE_PAGE_CONTRACT]
   );
 }
 

@@ -159,10 +159,11 @@ devkit never loads a second copy.
 |---|---|
 | `loadFixture(page, 'area')` | opens `/test/area.html` and waits for its ready signal; fails with the page's message when it timed out |
 | `waitForFixtureReady(page)` | the same wait after a `page.reload()` |
-| `getRecordedEvents(page, name?)`, `getRecordedCalls(page, name?)` | what the recorders stored |
+| `getRecordedEvents(page, name \| { name, currentTarget, target }?)`, `getRecordedCalls(page, name?)` | what the recorders stored; `currentTarget: '#single'` keeps one recorder's records (`'[#document]'` the spec-side document recorder's) |
 | `getRecordedTimeline(page)` | events and calls in one order (`kind: 'event' \| 'call'`) — "callback, then event" |
 | `clearRecordings(page)` | forget events and calls, empty the logs |
 | `attachEventRecorder(locator \| page, names)` | record from the spec — an element a test creates, `document` for a Page |
+| `attachCallRecorder(locator, 'onOpen', { returnValue? })` | the same for a callback property: the element's `onOpen` records its calls (`getRecordedCalls`, in the timeline with events) |
 | `getLogLines(page, 'area')` | lines of `<pre data-testid="area-log">` |
 | `getProperty` / `callMethod(locator, …)` | a property / a method's awaited result, made serializable in the page (a `Set` arrives as an array, a `File` as `{ name, size, type }` — `page.evaluate` alone gives `{}`) |
 | `setProperty` / `setAttribute(locator, …)` | then await the element's `whenSettled()` when it has one; `setAttribute(…, null)` removes |
@@ -204,10 +205,11 @@ devkit never loads a second copy.
 - **An event record** is `{ name, target, currentTarget, detail, bubbles, composed, order }`:
   `target` dispatched it, `currentTarget` is where the recorder listens (`[#document]` on
   `document`), `order` is its place in the page's one timeline of events and calls.
-- **`attachEventRecorder(element, names, { mapDetail, logTestId })`** — `mapDetail(detail, event)`
+- **`attachEventRecorder(element, names, { mapDetail, logTestId, renderLogLine })`** — `mapDetail(detail, event)`
   replaces what is recorded and printed (a projection of a big detail, or a fact only true at
   dispatch time: `() => picker.selectedValue`); a string prints as is (`change: on`).
-  `logTestId` picks the log on a page with several. `createCallRecorder(name, impl, { mapArgs })`
+  `logTestId` picks the log on a page with several; `renderLogLine(name, detail)` writes the line
+  itself, for a suite whose specs read an older format (`` (name, detail) => `${name}:${detail}` ``). `createCallRecorder(name, impl, { mapArgs })`
   does the same for arguments (a file name instead of the `File`).
 - **`mapToSerializable`** (what every recorder stores): `Set` → array, `Map` → object,
   `File` / `Blob` → `{ name, size, type }`, `Error` → `{ name, message }`, `AbortSignal` →

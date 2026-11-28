@@ -188,13 +188,15 @@ function renderLogLine(name, detail) {
  *
  * `config.mapDetail(detail, event)` replaces what is recorded and printed: a projection that
  * keeps a big detail readable (`(detail) => detail.file.name`), or a fact only true at dispatch
- * time (`() => element.selectedValue`). `config.logTestId` picks the log on a page with several.
+ * time (`() => element.selectedValue`). `config.logTestId` picks the log on a page with several;
+ * `config.renderLogLine(name, detail)` writes the log line itself (a suite whose specs read an
+ * older `name:detail` format).
  *
  * @param {EventTarget} element
  * @param {string[]} eventNames
- * @param {{ mapDetail?: (detail: unknown, event: Event) => unknown, logTestId?: string }} [config]
+ * @param {{ mapDetail?: (detail: unknown, event: Event) => unknown, logTestId?: string, renderLogLine?: (name: string, detail: unknown) => string }} [config]
  */
-export function attachEventRecorder(element, eventNames, { mapDetail, logTestId } = {}) {
+export function attachEventRecorder(element, eventNames, { mapDetail, logTestId, renderLogLine: renderLine = renderLogLine } = {}) {
   const hooks = ensureFixtureHooks();
   const currentTarget = mapToSerializable(element);
   const handleEvent = (event) => {
@@ -208,7 +210,7 @@ export function attachEventRecorder(element, eventNames, { mapDetail, logTestId 
       composed: event.composed,
       order: ++recordingOrder,
     });
-    appendLogLine(renderLogLine(event.type, detail), logTestId);
+    appendLogLine(renderLine(event.type, detail), logTestId);
   };
   for (const eventName of eventNames) element.addEventListener(eventName, handleEvent);
   return () => {

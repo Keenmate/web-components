@@ -15,6 +15,17 @@
   page's scripts with `window.fixture` already made, for a hook a test needs before load (a spy on
   a prototype and the list it fills). A bare `page.addInitScript` writing `window.fixture.x` threw
   inside the init script (nothing existed yet) and the test failed later on an undefined list.
+- **Recorders from the spec, completed (`/playwright`).** `attachCallRecorder(locator, 'onOpen', {
+  returnValue, mapArgs })` sets a callback property to a call recorder (calls land in the timeline
+  with events); the spec-side `attachEventRecorder` takes `mapDetail` too. Both functions are sent as
+  their source, like an init script. `getRecordedEvents(page, filter)` also takes `{ name,
+  currentTarget, target }` (`'#id'`, `'<tag#id>'` or `'[#document]'`) — one recorder's records
+  when a page and a spec both listen. Found moving web-multiselect's hand-written logs onto the
+  recorders: an `open` detail's `controller` is non-enumerable and vanished from the recorded
+  detail, and three specs grouped records by element by hand.
+- **`renderLogLine(name, detail)` on the page recorder (`/fixtures`)** — writes the log line
+  itself; web-treeview's 57 log assertions read `type:summary` (no space), so its `logEvents()`
+  moved onto the recorder without rewriting them.
 - **`scripts/migrate-e2e.mjs`** (maintainer script, not shipped) — the mechanical part of moving a
   component's suite onto `testing.md`: `markFixtureReady()` / `ensureFixtureHooks()` wiring in
   every fixture page, `window.__x` → `window.fixture.x`, `/test/` navigations → `loadFixture`; then
