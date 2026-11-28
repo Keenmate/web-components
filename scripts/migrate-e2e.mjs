@@ -11,6 +11,12 @@
  *   script (after `whenDefined().then(…)` setups and top-level awaits — both run before it);
  * - `window.__x` → `window.fixture.x` in pages; `(window as any).__x` and, behind
  *   `const w = window as any`, `w.__x` → `.fixture.x` in specs;
+ * - the same for per-repo page globals (`window.tree = …`, `window.make = …`): every name a page
+ *   assigns on `window` — besides the platform's and the library's (NON_HOOK_GLOBALS) — moves
+ *   under window.fixture in pages, specs and the code strings specs evaluate; pages that now use
+ *   window.fixture call ensureFixtureHooks() first;
+ * - page constants (`'area'`) used as `goto(PAGE + query)` / ``goto(`${PAGE}…`)`` → loadFixture;
+ * Running it again changes nothing.
  * - `const PAGE = '/test/x.html'` → `'x'`, `page.goto(PAGE)` / `page.goto('/test/x.html')` →
  *   `loadFixture(page, …)`, with loadFixture added to the `./fixtures` import.
  * Then it lists what needs a person (multiselect's migration hit each of these):
@@ -23,6 +29,13 @@ import { join, resolve } from 'node:path';
 
 const FIXTURES_IMPORT = '@keenmate/web-components-devkit/fixtures';
 const RESERVED_KEYS = ['events', 'calls', 'clipboard', 'kit'];
+/** `window.x = …` in a page that is the platform's or the library's, not a page hook. */
+const NON_HOOK_GLOBALS = new Set([
+  'fixture', 'components', 'location', 'name', 'onerror', 'onload', 'onunhandledrejection', 'requestIdleCallback',
+  'requestAnimationFrame', 'scrollTo', 'scrollBy', 'matchMedia', 'open', 'alert', 'confirm', 'prompt', 'fetch',
+  'setTimeout', 'setInterval', 'getComputedStyle', 'dispatchEvent', 'addEventListener', 'removeEventListener',
+  'ResizeObserver', 'IntersectionObserver', 'MutationObserver', 'customElements',
+]);
 
 const argv = process.argv.slice(2);
 const rootIndex = argv.indexOf('--root');
@@ -74,18 +87,21 @@ function migratePage(name) {
     } else {
       const moduleEnd = html.indexOf('</script>', moduleStart);
       let body = html.slice(moduleStart, moduleEnd);
-      const imports = [...body.matchAll(/^[ \t]*import\b[^\n]*;[ \t]*$/gm)];
+      // Static imports only (`import('…')` is code); with hooks, the fixtures import and
+      // ensureFixtureHooks() go first — code before the page's imports may already use a hook.
+      const imports = [...body.matchAll(/^[ \t]*import\s+(?!\()[^\n]*;[ \t]*$/gm)];
       const lastImport = imports.at(-1);
-      if (!lastImport) {
+      const usesHooks = /window\.__[a-zA-Z]/.test(body);
+      if (!lastImport && !usesHooks) {
         addFollowUp(label, getLineNumber(html, moduleStart), 'module script without an import — wire markFixtureReady() by hand');
       } else {
-        const usesHooks = /window\.__[a-zA-Z]/.test(body);
         const indent = (body.match(/\n([ \t]+)\S/) ?? [undefined, '        '])[1];
         const names = usesHooks ? 'ensureFixtureHooks, markFixtureReady' : 'markFixtureReady';
         let insertion = `\n${indent}import { ${names} } from '${FIXTURES_IMPORT}';`;
         if (usesHooks) insertion += `\n\n${indent}ensureFixtureHooks();`;
-        const insertAt = lastImport.index + lastImport[0].length;
-        body = body.slice(0, insertAt) + insertion + body.slice(insertAt);
+        const scriptOpening = '<script type="module">';
+        const insertAt = usesHooks ? scriptOpening.length : lastImport.index + lastImport[0].length;
+        body = body.slice(0, insertAt) + insertion + (usesHooks ? '\n' : '') + body.slice(insertAt);
         body = `${body.replace(/\s*$/, '')}\n\n${indent}markFixtureReady();\n${indent.slice(0, Math.max(0, indent.length - 4))}`;
         html = html.slice(0, moduleStart) + body + html.slice(moduleEnd);
       }
@@ -99,6 +115,15 @@ function migratePage(name) {
     }
   }
   html = html.replace(/window\.__([a-zA-Z])/g, 'window.fixture.$1');
+
+  // Per-repo page globals (window.tree, window.make, …) → window.fixture.x as well.
+  for (const match of html.matchAll(/<script(?![^>]*type="module")[^>]*>([\s\S]*?)<\/script>/g)) {
+    if ([...pageGlobals].some((globalName) => new RegExp(`window\\.${globalName}\\s*=[^=]`).test(match[1]))) {
+      addFollowUp(label, getLineNumber(html, match.index), 'classic script sets a page global — use (window.fixture ??= {}).x = …');
+    }
+  }
+  html = renamePageGlobals(html, 'window');
+  html = ensureHooksCall(html, label);
 
   for (const key of RESERVED_KEYS) {
     for (const match of html.matchAll(new RegExp(`window\\.fixture\\.${key}\\s*=`, 'g'))) {
@@ -121,14 +146,25 @@ function migrateSpec(name) {
 
   text = text.replace(/\(window as any\)\.__([a-zA-Z])/g, '(window as any).fixture.$1');
   if (/const w = window as any;/.test(text)) text = text.replace(/\bw\.__([a-zA-Z])/g, 'w.fixture.$1');
+  text = renamePageGlobals(text, '(window as any)');
+  text = renamePageGlobals(text, 'window'); // inside code strings / evaluate bodies
+  if (/const w = window as any;/.test(text)) text = renamePageGlobals(text, 'w');
 
-  const pageConstants = [];
-  text = text.replace(/const ([A-Z_]+) = '\/test\/([\w-]+)\.html([^']*)';/g, (_, constant, area, suffix) => {
-    pageConstants.push(constant);
-    return `const ${constant} = '${area}${suffix}';`;
-  });
+  text = text.replace(/const ([A-Z_]+) = '\/test\/([\w-]+)\.html([^']*)';/g, (_, constant, area, suffix) => `const ${constant} = '${area}${suffix}';`);
+  // Page constants — converted now or on an earlier run: `'area'` naming an existing test/area.html.
+  const pageConstants = [...text.matchAll(/const ([A-Z_]+) = '([\w-]+)(?:[?#][^']*)?';/g)]
+    .filter((match) => existsSync(join(root, 'test', `${match[2]}.html`)))
+    .map((match) => match[1]);
   for (const constant of pageConstants) {
+    // goto(PAGE), goto(PAGE + query), goto(`${PAGE}?…`) — an area is no URL any more.
     text = text.replace(new RegExp(`(\\w+)\\.goto\\(${constant}\\)`, 'g'), `loadFixture($1, ${constant})`);
+    text = text.replace(new RegExp(`(\\w+)\\.goto\\(${constant}(\\s*\\+)`, 'g'), `loadFixture($1, ${constant}$2`);
+    text = text.replace(new RegExp(`(\\w+)\\.goto\\(\`\\$\\{${constant}\\}`, 'g'), `loadFixture($1, \`\${${constant}}`);
+    for (const match of text.matchAll(new RegExp(`\\b${constant}\\b`, 'g'))) {
+      const linePrefix = text.slice(text.lastIndexOf('\n', match.index) + 1, match.index);
+      if (/const\s+$/.test(linePrefix) || /loadFixture\(\w+,\s*`?(\$\{)?$/.test(linePrefix) || isCommentLine(text, match.index)) continue;
+      addFollowUp(label, getLineNumber(text, match.index), `${constant} is an area now ('x', not '/test/x.html') — check this use`);
+    }
   }
   text = text.replace(/(\w+)\.goto\('\/test\/([\w-]+)\.html([^']*)'\)/g, `loadFixture($1, '$2$3')`);
   if (text.includes('loadFixture(') && !/import \{[^}]*\bloadFixture\b/.test(text)) {
@@ -155,10 +191,61 @@ function migrateSpec(name) {
   for (const match of text.matchAll(/addEventListener\(\s*['"][\w-]+['"][^\n]*push\(/g)) {
     addFollowUp(label, getLineNumber(text, match.index), 'hand-written event log in a spec — attachEventRecorder(locator | page, names)');
   }
+  for (const match of text.matchAll(/waitForFunction\([^\n]*\b(ready|fixtureReady|isReady)\b/g)) {
+    addFollowUp(label, getLineNumber(text, match.index), `the suite's own ready flag (${match[1]}) — loadFixture waits; drop it and the page's flag`);
+  }
+  for (const match of text.matchAll(/^import \{([^}]*)\} from '@playwright\/test';/gm)) {
+    addFollowUp(label, getLineNumber(text, match.index), `imports {${match[1]}} from @playwright/test — take them from ./fixtures (C-TE-3; types: import type)`);
+  }
 
   return writeIfChanged(file, original, text, newline);
 }
 
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** `<receiver>.tree` → `<receiver>.fixture.tree` for every page global (not already under fixture). */
+function renamePageGlobals(text, receiver) {
+  if (pageGlobals.size === 0) return text;
+  const names = [...pageGlobals].join('|');
+  // Not a property of something else (`x.window.tree`), but a spread (`...window.tree`) is fine.
+  const pattern = new RegExp(`(?<=^|[^\\w.$]|\\.\\.\\.)${escapeRegExp(receiver)}\\.(${names})\\b`, 'gm');
+  return text.replace(pattern, `${receiver}.fixture.$1`);
+}
+
+/** A page whose module script now uses window.fixture calls ensureFixtureHooks() first. */
+function ensureHooksCall(html, label) {
+  const moduleStart = html.indexOf('<script type="module">');
+  if (moduleStart < 0) return html;
+  const moduleEnd = html.indexOf('</script>', moduleStart);
+  let body = html.slice(moduleStart, moduleEnd);
+  if (!body.includes('window.fixture.') || body.includes('ensureFixtureHooks()')) return html;
+  const importMatch = body.match(new RegExp(`import \\{ ([^}]*) \\} from '${escapeRegExp(FIXTURES_IMPORT)}';`));
+  if (!importMatch) {
+    addFollowUp(label, getLineNumber(html, moduleStart), 'uses window.fixture without the fixtures import — add ensureFixtureHooks()');
+    return html;
+  }
+  const names = [...new Set([...importMatch[1].split(',').map((importName) => importName.trim()), 'ensureFixtureHooks'])].sort();
+  const indent = (body.match(/\n([ \t]+)\S/) ?? [undefined, '        '])[1];
+  body = body.replace(importMatch[0], `import { ${names.join(', ')} } from '${FIXTURES_IMPORT}';\n\n${indent}ensureFixtureHooks();`);
+  return html.slice(0, moduleStart) + body + html.slice(moduleEnd);
+}
+
+/** Names the pages assign as `window.x = …` (their hooks), besides the platform's and the library's. */
+function getPageGlobals() {
+  const names = new Set();
+  for (const name of listFiles(join(root, 'test'), '.html')) {
+    const html = readFileSync(join(root, 'test', name), 'utf8');
+    // `window.x =` — and `window.fixture.x =`, so a second run still knows what the first renamed.
+    for (const match of html.matchAll(/(?<![\w.$])window\.(?:fixture\.)?([a-zA-Z_$][\w$]*)\s*=(?!=)/g)) {
+      if (!NON_HOOK_GLOBALS.has(match[1]) && !RESERVED_KEYS.includes(match[1]) && !match[1].startsWith('__')) names.add(match[1]);
+    }
+  }
+  return names;
+}
+
+const pageGlobals = getPageGlobals();
 const changedPages = listFiles(join(root, 'test'), '.html').filter(migratePage);
 const changedSpecs = listFiles(join(root, 'e2e'), '.spec.ts').filter(migrateSpec);
 
