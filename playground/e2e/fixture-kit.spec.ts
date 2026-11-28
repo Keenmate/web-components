@@ -98,6 +98,16 @@ test.describe('fixture kit', () => {
     expect(await readOpacities()).toEqual(['1', '1']);
   });
 
+  test('waitForAnimations on a shadow host waits for the transition inside its shadow tree', async ({ page }) => {
+    await loadFixture(page, 'fixture-kit');
+    const readShadowOpacity = () =>
+      page.evaluate(() => getComputedStyle(document.getElementById('fade-shadow')!.shadowRoot!.querySelector('div')!).opacity);
+    await page.locator('#fade-in').click();
+    expect(Number(await readShadowOpacity())).toBeLessThan(1);
+    await waitForAnimations(page.locator('#fade-shadow'));
+    expect(await readShadowOpacity()).toBe('1');
+  });
+
   test('waitForFixtureReady waits for the signal again after a reload', async ({ page }) => {
     await loadFixture(page, 'fixture-kit');
     await page.reload();

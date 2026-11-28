@@ -128,13 +128,14 @@
             }
         });
 
-        // Its transition runs in its shadow tree: the host's class toggles the inner element.
+        // Its transition runs in its shadow tree — and outlasts the light-DOM one: the host's class
+        // toggles the inner element.
         customElements.define('pg-fade-element', class extends HTMLElement {
             static observedAttributes = ['class'];
             constructor() {
                 super();
                 this.attachShadow({ mode: 'open' }).innerHTML =
-                    '<style>div { opacity: 0; transition: opacity 400ms linear; } :host(.is-shown) div { opacity: 1; }</style><div part="inner">shadow tree</div>';
+                    '<style>div { opacity: 0; transition: opacity 800ms linear; } :host(.is-shown) div { opacity: 1; }</style><div part="inner">shadow tree</div>';
             }
         });
 

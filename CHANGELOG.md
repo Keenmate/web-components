@@ -48,6 +48,9 @@
 - The dev server no longer watches Playwright output (`test-results*/`, `playwright-report*/`,
   `blob-report*/`): a run with its own `--output` folder left a `video.webm` a browser still held, the
   watcher threw `EBUSY` on Windows and the server exited under every other run sharing it.
+- `waitForAnimations` waits for transitions inside shadow trees: it read `document.getAnimations()`,
+  which leaves them out, so on a shadow host (core's menu sheet) it returned while the sheet still slid.
+  It now asks the element's own root and every open shadow root inside it.
 
 ### Internal
 

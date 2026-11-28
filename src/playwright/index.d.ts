@@ -145,7 +145,7 @@ export function getClipboardText(page: Page): Promise<string | null>;
 export const UNCHANGED_DURATION: number;
 /** Read a value now, keep reading it for `duration` ms (default UNCHANGED_DURATION), fail on the first change; returns the value. */
 export function expectUnchanged<TValue>(read: () => TValue | Promise<TValue>, config?: { duration?: number; message?: string }): Promise<TValue>;
-/** Wait for every finite CSS transition / animation on the element and inside it (light DOM and shadow trees) to finish. */
+/** Wait for every finite CSS transition / animation on the element and inside it (light DOM and open shadow trees) to finish. */
 export function waitForAnimations(locator: Locator): Promise<void>;
 
 // ── Viewports ────────────────────────────────────────────────────────────────

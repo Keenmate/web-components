@@ -46,7 +46,19 @@ export async function waitForAnimations(locator) {
       }
       return false;
     };
-    const animations = document.getAnimations().filter((animation) => {
+    // getAnimations() on a document or shadow root leaves out the shadow trees below it: ask the
+    // element's own root and every shadow root inside the element (open ones — closed ones can't
+    // be reached).
+    const roots = [element.getRootNode()];
+    const addShadowRoots = (node) => {
+      if (node.shadowRoot) {
+        roots.push(node.shadowRoot);
+        for (const child of node.shadowRoot.querySelectorAll('*')) addShadowRoots(child);
+      }
+    };
+    addShadowRoots(element);
+    for (const descendant of element.querySelectorAll('*')) addShadowRoots(descendant);
+    const animations = roots.flatMap((root) => root.getAnimations()).filter((animation) => {
       const target = animation.effect?.target;
       return target && isInside(target) && animation.effect.getComputedTiming().iterations !== Infinity;
     });
