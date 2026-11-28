@@ -1,5 +1,70 @@
 # Changelog
 
+## [1.0.0-rc17] - 2026-11-28 [PUBLISHED]
+
+### Added
+
+- **e2e suites — one shape, devkit-backed (rulebook `testing.md`, C-TE-1 … C-TE-12).** Eight
+  component repos had grown their own suites from the same seed: eight copies of the page-error
+  guard, four of the WCAG contrast maths, four page-side "fixture kits", seven ways to wait for a
+  page and about thirty `window.__*` globals. `/playwright` now also exports the **base test**
+  (`pageErrors` auto guard, `consoleMessages`, `fixedTime` option — built on the runner's own
+  `@playwright/test`) and the spec helpers: `loadFixture`, `getRecordedEvents` /
+  `getRecordedCalls` / `getRecordedTimeline` / `clearRecordings`, `waitForFixtureReady` (after a
+  reload), a spec-side `attachEventRecorder(locator | page, names)`, `getLogLines`, `getProperty`
+  / `callMethod` (results made serializable in the page — `page.evaluate` alone turns a `Set`,
+  `Map` or `File` into `{}`), `setProperty` / `setAttribute` (both await the element's
+  `whenSettled()`), `attachClipboardRecorder` / `setClipboardFailing` / `getClipboardText`
+  (`writeText`, `readText` and the `execCommand('copy')` fallback; `shouldFail` for the error
+  path), `VIEWPORTS`, the `ignoredPageErrors` option, and the contrast helpers
+  (`getRenderedColors` → `{ foreground, background }` over the page's real canvas — dark in dark
+  mode, `getRenderedContrast`, `getContrastRatio`, `parseColor`, `getCompositeColor`,
+  `getRelativeLuminance`, `getRgbaColors` — `oklch()` / `color-mix()` included). The new
+  browser-side **`/fixtures`** entry is what fixture pages import: `markFixtureReady()` (sets
+  `<html data-fixture-ready>` once every custom element is defined and every core element has
+  settled — the same in Chromium, Firefox and WebKit; a page that never gets there sets
+  `data-fixture-error` after 10 s and `loadFixture` fails with what it waited for),
+  `attachEventRecorder` (records `target` / `currentTarget` / `bubbles` / `composed` and an
+  `order` shared with the call recorders; `mapDetail` and `logTestId` options),
+  `createCallRecorder` (`mapArgs`), `ensureFixtureHooks` (`window.fixture`; a hooks object the
+  page made itself gets the missing lists), `mapToSerializable` (`File`, `Error`,
+  `AbortSignal`, `Set`, `Map`) and `fixtures/style.css`. The API was checked against all eight
+  component suites before release, so each can migrate without a local workaround.
+- **`kmwc doctor` runs the rulebook's `testing` suite** (repo-wide). Existing suites fail it until
+  they migrate (D-TE-4 order: fixtures.ts → ready signal → `window.fixture` → shared helpers →
+  sleeps).
+
+### Changed
+
+- **The Playwright preset runs Chromium, Firefox and WebKit** by default (Firefox at most 2
+  workers), at 1440×1024; `hasTouchProjects` adds `touch-chromium` / `touch-webkit` for
+  `*.touch.spec.ts`. `getDefaultProjects(devices)` returns the list for configs that extend it.
+- **Standard scripts:** `test:e2e` = `playwright test --project=chromium` (development and the
+  `/publish` gate), new `test:e2e:all` = every project, `test:e2e:install` installs all three
+  browsers; the Makefile gets `test-e2e-all`. `kmwc sync` only adds missing scripts — an existing
+  `test:e2e` is updated by hand (C-TE-8 reports it).
+- **The dev and preview servers bind `127.0.0.1`** (`DEV_SERVER_HOST`), and the Playwright preset
+  and `kmwc check-pages` target it. "localhost" could resolve to ::1 only, and Firefox then got
+  connection refused under parallel load (web-treeview patched it locally; web-multiselect forced
+  `--workers=4`). A browser opening `http://localhost:<port>` still reaches the server.
+- **The Playwright preset no longer drops to 1 worker on CI** — Playwright's default (half the
+  cores) everywhere; Firefox stays at 2.
+- **`kmwc new`** scaffolds `e2e/fixtures.ts`, `test/COVERAGE.md` and `test/NOTES.md`, and its
+  specs and fixture pages use `loadFixture` / `markFixtureReady` / the event recorder.
+
+### Fixed
+
+- **Spotlight — focus returns to the Search button in Safari.** WebKit doesn't focus a clicked
+  button, so closing the spotlight opened from the trigger left focus on `<body>`. The trigger now
+  focuses itself before opening.
+
+### Internal
+
+- The playground suite follows `testing.md` (fixtures.ts on the devkit base, fixture pages ready
+  via `markFixtureReady`, a `fixture-kit` spec for every helper) and passes in Chromium, Firefox
+  and WebKit; `npm run test:e2e:all` runs the three. Its projects are now `chromium` / `firefox` /
+  `webkit` (dev server) and `built`.
+
 ## [1.0.0-rc16] - 2026-11-27 [PUBLISHED]
 
 ### Added

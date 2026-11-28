@@ -33,6 +33,18 @@ green. Two components shared a dev port and three shared an image port.
 The devkit owns all of that. A component states what's specific to it **once**,
 in `package.json#kmwc`, and gets the rest.
 
+## What's New in v1.0.0-rc17
+
+Upgrade guide: the [1.0.0-rc17 release notes](release-notes/1.0.0-rc17.md); full list: the
+[CHANGELOG 1.0.0-rc17 section](CHANGELOG.md).
+
+- **e2e — one shared test kit for every component suite** — The eight component repos grew their Playwright suites from the same seed and drifted apart: eight copies of the page-error guard, four of the WCAG contrast maths, four page-side "fixture kits", seven ways to wait for a page and about thirty `window.__*` globals. `@keenmate/web-components-devkit/playwright` now exports a base `test` (an automatic page-error guard with an `ignoredPageErrors` option, `consoleMessages`, a `fixedTime` clock) built on the component's own `@playwright/test`. It also exports the spec helpers: `loadFixture` / `waitForFixtureReady`, the event and call readers (`getRecordedTimeline` puts both in one order), `getProperty` / `setProperty` / `setAttribute` / `callMethod`, a clipboard recorder for every engine, `VIEWPORTS` and the contrast helpers (`getRenderedColors` / `getRenderedContrast` measure against the page's real background, dark in dark mode). The getters convert values in the page, so a `Set`, `Map` or `File` no longer arrives as `{}`, and the setters await `whenSettled()`. Before release, the API was checked against all eight suites, so each can migrate without a local workaround.
+- **Fixture pages — `/fixtures`, one ready signal and one hooks object** — The new browser-side entry is what `test/*.html` pages import. `markFixtureReady()` sets `<html data-fixture-ready>` once every custom element is defined and every core element has settled. The signal reads the same in Chromium, Firefox and WebKit; a page that never gets there says what it waited for, and `loadFixture` fails with that message instead of a 30-second timeout. `attachEventRecorder` stores each event under `window.fixture.events` with its target, flags and a place in one timeline it shares with `createCallRecorder`. `mapDetail` / `mapArgs` keep big payloads readable, and `logTestId` picks a log on a page with several. A spec can attach the same recorder to an element it created. The rules are the rulebook's new `testing.md` (C-TE-1 … C-TE-12).
+- **Playwright preset — three engines, touch projects, standard scripts** — `definePlaywrightConfig()` now runs Chromium, Firefox (at most 2 workers) and WebKit at 1440×1024. `hasTouchProjects` adds a Pixel 7 and an iPhone 14 that run only `*.touch.spec.ts`, and `getDefaultProjects(devices)` returns the list for configs that extend it. `test:e2e` runs Chromium only, for development and the `/publish` gate; `test:e2e:all` runs every engine before a release, and `make test-e2e-all` runs the same. The preset no longer drops to one worker on CI.
+- **Dev server — `127.0.0.1`, so Firefox stops getting refused** — Vite's "localhost" can bind IPv6 only, and Firefox then got connection refused under parallel load. web-treeview patched this locally, and web-multiselect forced `--workers=4` to hide it. The Vite preset now binds the dev and preview servers to `127.0.0.1` (`DEV_SERVER_HOST`), and the Playwright preset and `kmwc check-pages` target it. A browser opening `http://localhost:<port>` still reaches the server.
+- **Doctor and `kmwc new` — the testing rules are checked** — `kmwc doctor` runs the rulebook's `testing` suite, so an existing suite fails it until it migrates (fixtures.ts → ready signal → `window.fixture` → shared helpers → sleeps). `kmwc new` scaffolds `e2e/fixtures.ts`, `test/COVERAGE.md` and `test/NOTES.md`, and its specs and pages already follow the rules.
+- **Spotlight — focus returns in Safari** — WebKit doesn't focus a clicked button, so after opening the spotlight from its trigger and closing it, focus was left on `<body>`. The trigger now focuses itself before it opens the spotlight. Running the playground suite in WebKit for the first time caught it.
+
 ## What's New in v1.0.0-rc16
 
 Upgrade guide: the [1.0.0-rc16 release notes](release-notes/1.0.0-rc16.md); full list: the
@@ -44,19 +56,7 @@ Upgrade guide: the [1.0.0-rc16 release notes](release-notes/1.0.0-rc16.md); full
 - **Docs — the manual moved to `docs/`** — The 700-line README is now a 273-line landing page in the rulebook's shape, and every `readme-structure` check passes. The reference text moved unchanged into `docs/usage.md` (`package.json#kmwc`, presets, the `/examples` API), `docs/cli.md` (every command, doctor, scaffolding) and `docs/examples.md` (the kit). Two pages are new: `docs/theming.md` (tokens, repo colours, dark mode, focus) and `docs/accessibility.md` (the kit controls' keyboard, ARIA, focus and motion). `docs/` ships in the package, and doctor's hints link to it.
 - **Link previews, doctor and `kmwc new` — fixes from the rc15 rollout** — Previews showed a literal `&mdash;` because the composer decoded only six HTML entities. The composer, the spotlight index and doctor now share one decoder that also handles every numeric reference. `kmwc social-image` no longer gives a library a `<tag>`; it shows the npm package name. Doctor now skips pages that `excludedPages` keeps out of the build, finds a `vite.config.mts`, and no longer counts `.cms-loader` as a loader class. The registry had web-editor's CSS prefix wrong (it is `we`). `kmwc new` now takes core's `rc` dist-tag from npm instead of a hard-coded rc21. The spotlight's highlighted row also follows the pointer at once instead of fading in.
 
-## What's New in v1.0.0-rc15
-
-Upgrade guide: the [1.0.0-rc15 release notes](release-notes/1.0.0-rc15.md); full list: the
-[CHANGELOG 1.0.0-rc15 section](CHANGELOG.md).
-
-- **Examples kit — link previews with a card image** — A link to an example site pasted into Slack, Teams or a social network showed only the page title. Every page now carries a description, Open Graph tags, a Twitter card and `<link rel="canonical">`, written by the layout from `kmwc:title`, the new `kmwc:description` (else the subtitle, else `kmwc.tagline`) and `kmwc.examples.canonicalOrigin`. The new `kmwc social-image` command draws `social.png` (1200×630): the component's title, tag and tagline on its colours, with the official Keenmate logo on a translucent dark plate so its red stays visible on every gradient. Commit the file; the config picks it up as `examples.socialImage`, pages get a large-image card, and the examples build copies it next to the pages. Doctor warns when a site's previews would have no URL, no description or no image.
-- **Registry — every repo has its own colours** — Five repos shared one purple accent. `components.json` entries now carry an `accent` pair (`[start, end]`), which is both the example site's accent and the preview card's gradient; daterangepicker, commandpalette, dropzone and core got their own, and multiselect and treeview keep theirs. A unit test rejects a pair two repos share and a colour too light for white text (WCAG 3:1). `kmwc.theme` in a component's `package.json` still overrides the registry, but doctor now warns about it, so the colours live in one place.
-- **Examples kit — the kit's buttons no longer cover a component's phone sheet** — The chapter nav, theme switch and spotlight trigger had a bare `z-index: 9000`, above core's modal tier (7000) where every phone sheet opens. On web-multiselect's phone sheet they sat over the ✕, and a tap on the chapter nav did nothing. The kit's chrome now sits just under `--base-z-modal-backdrop` (`--kmwc-z-index-chrome`), so every core overlay covers it, and the spotlight dialog takes the modal tier like web-commandpalette.
-- **Spotlight — caught up with web-commandpalette and core** — The chapter spotlight mirrors web-commandpalette, which had moved 45 commits ahead, mostly onto core; where wcp now calls a core function, the kit mirrors that function (it still imports neither). Search is core's standard Keenmate search, so accents and case are ignored (`ces` finds `Český`) and the highlight covers the source letters. Closing plays wcp's exit animation, and the phone sheet's header is core's sheet chrome with its 44px round ✕. Ctrl/⌘+K matches exactly like core's `Mod+K`, and the body lock is core rc26's shared `lockBodyScroll`, so closing the spotlight no longer unlocks the page under a component's open sheet.
-- **Make — `image-logs`, `image-push` and the new registry** — The generated Makefile gains `make image-logs` (follow the examples container) and `make image-push` (push the image named in `IMAGE_NAME`). The default examples image is now `registry.keenmate.dev/<id>-examples:prod` (was `registry.km8.es`); a repo that sets `kmwc.image.name` keeps its own. Run `kmwc sync` to pick both up.
-- **Examples kit — pages with `İ` and renamed options** — The kit never loaded on a page with an `İ` before its last `</body>`: `'İ'` lower-cases to two characters, so the script tag was cut into `</body>` and the page had no kit CSS or JS (web-components-core's search page, since rc07). Controls persistence also left a `<select>` empty when a saved value's option had been renamed, and a stacking table didn't label rows a script wrote after load. All three are fixed.
-
-Earlier releases: the [1.0.0-rc14 release notes](release-notes/1.0.0-rc14.md); the [1.0.0-rc13 release notes](release-notes/1.0.0-rc13.md); [CHANGELOG](CHANGELOG.md).
+Earlier releases: the [1.0.0-rc15 release notes](release-notes/1.0.0-rc15.md); the [1.0.0-rc14 release notes](release-notes/1.0.0-rc14.md); the [1.0.0-rc13 release notes](release-notes/1.0.0-rc13.md); [CHANGELOG](CHANGELOG.md).
 
 ## Catalogue
 
@@ -174,6 +174,7 @@ npm run dev        # the example site on kmwc.ports.dev, with the kit on every p
 | Fragment pages | `<meta name="kmwc:title">` pages + `<kmwc-include>` partials + `<kmwc-demo>` (live markup = snippet) | the head / header / container boilerplate copied into every page, hand-copied `.code-block` snippets |
 | Examples helpers | `@keenmate/web-components-devkit/examples` → `attachControlsPersistence`, `renderExamplesIndex`, `appendLogLine` | `examples-controls-store.js`, 150 lines of inline index-page CSS |
 | Playwright preset | `@keenmate/web-components-devkit/playwright` → `definePlaywrightConfig()` | per-repo `playwright.config.ts` |
+| e2e base test + helpers | `/playwright` → `test` (page-error guard, console, fixed clock), `loadFixture`, recorders, contrast, `VIEWPORTS`; `/fixtures` → `markFixtureReady`, `attachEventRecorder` | 8 copies of `e2e/fixtures.ts`, 4 of the contrast maths, 4 page-side fixture kits |
 | Generated files | `kmwc sync` | hand-edited `Dockerfile`, `nginx.conf`, `Makefile`, `.dockerignore` |
 | Standard check | `kmwc doctor` (devkit checks + the rulebook's `*.checks.sh`) | — |
 | Manifest check | `kmwc check-vars` | 3 diverged `check-variable-manifest.mjs` |
@@ -185,7 +186,8 @@ npm run dev        # the example site on kmwc.ports.dev, with the kit on every p
 ```
 npm install
 npm test                 # unit tests (config, sync, cli, checks, kit, vite, helpers) + doctor / commands / build
-npm run test:e2e         # playground: the kit + scaffold in a real browser, dev server AND built site
+npm run test:e2e         # playground: the kit + scaffold in Chromium, dev server AND built site
+npm run test:e2e:all     # + Firefox and WebKit (on Windows: run --project=webkit on its own)
 npm run test:e2e:coverage   # the same specs on the dev server + line coverage of the kit's browser code
 npm run readme           # regenerate the catalogue
 npm run check:spotlight-mirror   # what changed in web-commandpalette since the spotlight was aligned
@@ -205,7 +207,8 @@ src/
   vite/                public entry (`./vite`): the preset, the examples plugin,
                        page-composer.js (layout, includes, demos, link previews),
                        chapter-index.js (the spotlight's index), code-highlighter.js
-  playwright/          public entry (`./playwright`): the Playwright preset
+  playwright/          public entry (`./playwright`): the Playwright preset, the base test, spec helpers
+  fixtures/            public entry (`./fixtures`): the browser module e2e fixture pages import
   examples/            public entry (`./examples`): the kit injected into every example page
     constants.js         every class, selector and storage key the kit emits
     auto.js, kit.js      the side-effect entry and mountExamplesKit()
