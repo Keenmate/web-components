@@ -40,6 +40,12 @@
   key. Three web-multiselect pages had replaced the recorder's `events` list with their own object
   and nothing noticed.
 
+### Fixed
+
+- The dev server no longer watches Playwright output (`test-results*/`, `playwright-report*/`,
+  `blob-report*/`): a run with its own `--output` folder left a `video.webm` a browser still held, the
+  watcher threw `EBUSY` on Windows and the server exited under every other run sharing it.
+
 ### Internal
 
 - Playground: `fixture-kit` covers the reserved keys, the init script, `expectUnchanged` and

@@ -38,6 +38,8 @@ const KIT_STYLESHEET_PATH = mapToPosixPath(join(DEVKIT_ROOT, 'src', 'examples', 
 // Vite's dev-server URL for a file outside the project root.
 const KIT_STYLESHEET_DEV_URL = `/@fs/${mapToPathWithoutLeadingSlash(KIT_STYLESHEET_PATH)}`;
 const EXAMPLES_MODE = 'examples';
+/** Playwright's output folders, however a run names them — the dev server never watches them. */
+const TEST_OUTPUT_GLOBS = ['**/test-results*/**', '**/playwright-report*/**', '**/blob-report*/**'];
 
 /** Root-level HTML pages to build as the examples site. */
 export function getExamplePages(config) {
@@ -234,6 +236,9 @@ export function defineComponentConfig(presetConfig = {}) {
         host: DEV_SERVER_HOST,
         port: config.ports.dev,
         strictPort: true,
+        // Playwright output under any name (a run's --output, the HTML / blob report): a browser
+        // still holding a video.webm makes the watcher throw EBUSY on Windows and the server exit.
+        watch: { ignored: TEST_OUTPUT_GLOBS },
         fs: {
           // The devkit may be a sibling checkout (file: link) — let the dev
           // server read its example-kit files.
