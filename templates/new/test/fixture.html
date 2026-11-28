@@ -6,6 +6,11 @@
 </head>
 <body>
     <{{TAG}} id="subject" label="fixture"></{{TAG}}>
-    <script type="module" src="/src/index.ts"></script>
+    <script type="module">
+        import '/src/index.ts';
+        import { attachEventRecorder, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+        attachEventRecorder(document.getElementById('subject'), ['change']);
+        markFixtureReady();
+    </script>
 </body>
 </html>

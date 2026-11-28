@@ -107,19 +107,105 @@ The preset defines `__VERSION__`, `__PACKAGE_NAME__`, `__AUTHOR__`,
 `__LICENSE__`, `__REPOSITORY__` and `__HOMEPAGE__`. For a hand-assembled config
 (monorepos, showcases), use the plugin on its own: `createExamplesPlugin()`.
 
-## Playwright preset
+## e2e suites — `/playwright` and `/fixtures`
+
+The shape of a suite is the rulebook's `testing.md` (C-TE checks, run by `kmwc doctor`);
+these two entries implement it. Types: `src/playwright/index.d.ts`, `src/fixtures/index.d.ts`.
+
+### The preset
 
 ```ts
-import { definePlaywrightConfig, devices } from '@keenmate/web-components-devkit/playwright';
-export default definePlaywrightConfig({
-  projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: ['**/mobile.spec.ts'] },
-    { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: ['**/mobile.spec.ts'] },
-  ],
-});
+// playwright.config.ts
+import { definePlaywrightConfig } from '@keenmate/web-components-devkit/playwright';
+export default definePlaywrightConfig();                       // chromium, firefox, webkit
+export default definePlaywrightConfig({ hasTouchProjects: true }); // + touch-chromium, touch-webkit
 ```
 
-baseURL and the `npm run dev` web server come from `kmwc.ports.dev`.
+baseURL (`http://127.0.0.1:<port>` — the Vite preset binds IPv4, because "localhost" can resolve
+to ::1 only and Firefox then gets connection refused) and the `npm run dev` web server come from
+`kmwc.ports.dev`; workers are Playwright's default (half the cores), on CI too. The default projects are
+Chromium, Firefox (at most 2 workers) and WebKit at 1440×1024; `hasTouchProjects` adds a
+Pixel 7 and an iPhone 14 that run only `*.touch.spec.ts` (the desktop projects skip them).
+`projects` replaces the list — `getDefaultProjects(devices)` gives you the defaults to extend.
+Scripts: `test:e2e` = `--project=chromium` (development, the `/publish` gate), `test:e2e:all` =
+every project. On Windows, run WebKit on its own (`--project=webkit`).
+
+### The base test
+
+```ts
+// e2e/fixtures.ts — specs import test / expect (and the helpers) from here
+import { test as base } from '@keenmate/web-components-devkit/playwright';
+export * from '@keenmate/web-components-devkit/playwright';
+export * from './helpers';
+export const test = base.extend<{ /* the repo's own fixtures */ }>({});
+```
+
+| Fixture | Does |
+|---|---|
+| `pageErrors` (auto) | fails a test whose page threw an uncaught error; a test that provokes one empties the list |
+| `consoleMessages` | the page's console as `{ type, text }` |
+| `fixedTime` (option) | `test.use({ fixedTime: '2026-01-15T10:00:00Z' })` fixes every page's clock (`Date`); timers keep running, `page.clock.install()` + `runFor` still work after it |
+| `ignoredPageErrors` (option) | RegExps the guard lets pass — a browser's own noise (WebKit's `ResizeObserver loop …`), with a comment why |
+
+Options go in `test.use(…)`, `base.extend({ fixedTime: ['…', { option: true }] })` or the
+config's `use`.
+
+It extends the runner's own `@playwright/test` (resolved from the component), so a linked
+devkit never loads a second copy.
+
+### Spec helpers (`/playwright`)
+
+| Export | Does |
+|---|---|
+| `loadFixture(page, 'area')` | opens `/test/area.html` and waits for its ready signal; fails with the page's message when it timed out |
+| `waitForFixtureReady(page)` | the same wait after a `page.reload()` |
+| `getRecordedEvents(page, name?)`, `getRecordedCalls(page, name?)` | what the recorders stored |
+| `getRecordedTimeline(page)` | events and calls in one order (`kind: 'event' \| 'call'`) — "callback, then event" |
+| `clearRecordings(page)` | forget events and calls, empty the logs |
+| `attachEventRecorder(locator \| page, names)` | record from the spec — an element a test creates, `document` for a Page |
+| `getLogLines(page, 'area')` | lines of `<pre data-testid="area-log">` |
+| `getProperty` / `callMethod(locator, …)` | a property / a method's awaited result, made serializable in the page (a `Set` arrives as an array, a `File` as `{ name, size, type }` — `page.evaluate` alone gives `{}`) |
+| `setProperty` / `setAttribute(locator, …)` | then await the element's `whenSettled()` when it has one; `setAttribute(…, null)` removes |
+| `attachClipboardRecorder(page, { shouldFail? })`, `setClipboardFailing(page, bool)`, `getClipboardText(page)` | `writeText`, `readText` and the `execCommand('copy')` fallback in every engine (no permissions, no OS clipboard); `shouldFail` for the "copy failed" path |
+| `VIEWPORTS.phonePortrait` / `.phoneLandscape` / `.tabletPortrait` / `.desktop` | shared sizes |
+| `getRenderedColors(locator, { canvasColor? })` | `{ foreground, background }` — the text colour and the opaque background behind it (own + ancestors' backgrounds in the flat tree, over the page canvas: white in light mode, dark in dark mode) |
+| `getRenderedContrast(locator, { canvasColor? })` | the WCAG ratio of those two |
+| `getContrastRatio`, `parseColor`, `getCompositeColor`, `getRelativeLuminance`, `getRgbaColors` | the parts (`getRgbaColors` converts `oklch()` / `color-mix()` in the page) |
+
+### Fixture pages (`/fixtures`, browser-side)
+
+```html
+<script type="module">
+  import '/src/index.ts';
+  import '@keenmate/web-components-devkit/fixtures/style.css';
+  import { attachEventRecorder, createCallRecorder, ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+  const picker = document.getElementById('single');
+  attachEventRecorder(picker, ['change']);            // → window.fixture.events (+ the page's -log <pre>)
+  picker.onBeforeOpen = createCallRecorder('onBeforeOpen', () => true); // → window.fixture.calls
+  ensureFixtureHooks().pump = (count) => { /* … */ };  // the page's own hooks, under window.fixture
+  markFixtureReady();                                 // <html data-fixture-ready> once defined + settled
+</script>
+```
+
+- **`markFixtureReady({ shouldAwaitDefinitions, shouldAwaitSettled, timeout })`** — waits for every
+  custom element to be defined, then for `whenSettled()` of every element that has one (core
+  elements; a `defer`red one is skipped — it settles only once released), then two frames. Call it
+  after the page's own setup (data fetched, options set). After `timeout` (10 s) it sets
+  `<html data-fixture-error="…">` naming what it waited for, and `loadFixture` fails with that.
+- **An event record** is `{ name, target, currentTarget, detail, bubbles, composed, order }`:
+  `target` dispatched it, `currentTarget` is where the recorder listens (`[#document]` on
+  `document`), `order` is its place in the page's one timeline of events and calls.
+- **`attachEventRecorder(element, names, { mapDetail, logTestId })`** — `mapDetail(detail, event)`
+  replaces what is recorded and printed (a projection of a big detail, or a fact only true at
+  dispatch time: `() => picker.selectedValue`); a string prints as is (`change: on`).
+  `logTestId` picks the log on a page with several. `createCallRecorder(name, impl, { mapArgs })`
+  does the same for arguments (a file name instead of the `File`).
+- **`mapToSerializable`** (what every recorder stores): `Set` → array, `Map` → object,
+  `File` / `Blob` → `{ name, size, type }`, `Error` → `{ name, message }`, `AbortSignal` →
+  `{ aborted, reason }`, element → `<tag#id>`, function → `[function name]`, deeper than 6
+  levels → `[…]`.
+- A page that creates `window.fixture` itself (a classic script, an init script) keeps it —
+  `ensureFixtureHooks()` only adds the missing lists.
 
 ## `/examples` — what a page script can import
 

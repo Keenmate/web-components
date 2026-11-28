@@ -1,0 +1,59 @@
+export interface FixtureHooks {
+  /** Events recorded by `attachEventRecorder()`. */
+  events: Array<{ name: string; target: string; currentTarget: string; detail: unknown; bubbles: boolean; composed: boolean; order: number }>;
+  /** Calls recorded by `createCallRecorder()` callbacks. */
+  calls: Array<{ name: string; args: unknown[]; order: number }>;
+  /** Texts written by copy buttons, when the spec attached the clipboard recorder. */
+  clipboard?: string[];
+  /** Set by the spec's clipboard recorder: writes reject while true. */
+  isClipboardFailing?: boolean;
+  [hookName: string]: unknown;
+}
+
+declare global {
+  interface Window {
+    /** The fixture page's hooks (rulebook testing.md → "Page hooks"). */
+    fixture?: FixtureHooks;
+  }
+}
+
+/** `window.fixture`, created on first use; a hooks object the page made itself gets the missing lists. */
+export function ensureFixtureHooks(): FixtureHooks;
+
+export interface FixtureReadyConfig {
+  /** Wait for every custom element on the page to be defined (default true). */
+  shouldAwaitDefinitions?: boolean;
+  /** Wait for `whenSettled()` of every element that has one, except `defer`red ones (default true). */
+  shouldAwaitSettled?: boolean;
+  /** Give up after this many ms and set `<html data-fixture-error>` instead (default 10 000). */
+  timeout?: number;
+}
+
+/**
+ * Set `<html data-fixture-ready>` once every custom element on the page is defined, every core
+ * element has settled and two frames have rendered.
+ */
+export function markFixtureReady(config?: FixtureReadyConfig): Promise<void>;
+
+export interface EventRecorderConfig {
+  /** What to record and print instead of the event's detail (a projection, or a fact at dispatch time). */
+  mapDetail?: (detail: any, event: Event) => unknown;
+  /** The log to print to, on a page with several (`data-testid`); default: the page's first `-log`. */
+  logTestId?: string;
+}
+
+/**
+ * Record `eventNames` on `element` (or `document` / `window`) into `window.fixture.events`
+ * (and the page's log when there is one). Returns a detach function.
+ */
+export function attachEventRecorder(element: EventTarget, eventNames: string[], config?: EventRecorderConfig): () => void;
+
+/** A callback that records its calls in `window.fixture.calls`, then returns `implementation`'s result. */
+export function createCallRecorder<T extends (...args: any[]) => any>(
+  name: string,
+  implementation?: T,
+  config?: { mapArgs?: (...args: Parameters<T>) => unknown[]; logTestId?: string }
+): (...args: Parameters<T>) => ReturnType<T> | undefined;
+
+/** A value page.evaluate can return: Set → array, Map → object, File → `{ name, size, type }`, elements → `<tag#id>`, functions → their name, depth-limited. */
+export function mapToSerializable(value: unknown, config?: { maxDepth?: number }): unknown;

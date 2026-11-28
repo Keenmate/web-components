@@ -25,13 +25,13 @@
     <pre id="cv-value" data-kmwc-value-readout="cv-source" data-kmwc-event="input"></pre>
     <script type="module">
         import { attachControlsPersistence, attachCssVariableControls, attachValueReadouts, FONT_LINK_LOAD_EVENT } from '@keenmate/web-components-devkit/examples';
-        window.fontLinkLoads = [];
-        document.addEventListener(FONT_LINK_LOAD_EVENT, (event) => window.fontLinkLoads.push(event.detail));
+        import { attachEventRecorder, ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+        attachEventRecorder(document, [FONT_LINK_LOAD_EVENT]);
         attachCssVariableControls();
         attachValueReadouts();
         // As a page does: persistence last, so its replayed input events reach the controls.
-        window.controlsPersistence = attachControlsPersistence('css-variables-fixture');
-        window.isFixtureReady = true;
+        ensureFixtureHooks().controlsPersistence = attachControlsPersistence('css-variables-fixture');
+        markFixtureReady();
     </script>
 </body>
 </html>

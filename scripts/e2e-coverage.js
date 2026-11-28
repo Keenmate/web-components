@@ -3,7 +3,7 @@
  * by the playground e2e suite. Unit tests only load these modules in Node; the e2e specs run
  * them in Chromium, and this is how much of them they reach.
  *
- * Runs the dev-server project with KMWC_E2E_COVERAGE_DIR set (playground/e2e/coverage-fixture.ts
+ * Runs the dev-server project with KMWC_E2E_COVERAGE_DIR set (playground/e2e/fixtures.ts
  * records Chromium's JS coverage per test), merges the files and prints covered / code lines per
  * module. `--report-only` re-prints the last run.
  *
@@ -29,7 +29,7 @@ const COMMENT_LINE_PATTERN = /^(\/\/|\/\*|\*)/;
 
 function runSpecs() {
   rmSync(COVERAGE_DIR, { recursive: true, force: true });
-  const testRun = spawnSync('npx', ['playwright', 'test', '--project=dev', ...process.argv.slice(2).filter((arg) => arg !== '--report-only')], {
+  const testRun = spawnSync('npx', ['playwright', 'test', '--project=chromium', ...process.argv.slice(2).filter((arg) => arg !== '--report-only')], {
     cwd: PLAYGROUND_ROOT,
     stdio: 'inherit',
     shell: process.platform === 'win32',

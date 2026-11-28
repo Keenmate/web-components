@@ -1,8 +1,8 @@
-import { test, expect } from './coverage-fixture';
+import { test, expect, loadFixture, getRecordedEvents } from './fixtures';
 
 test.describe('<web-playground>', () => {
   test('renders the label and reacts to attribute changes', async ({ page }) => {
-    await page.goto('/test/fixture.html');
+    await loadFixture(page, 'fixture');
     const label = page.locator('#subject .pg__label');
     await expect(label).toHaveText('fixture');
 
@@ -11,15 +11,9 @@ test.describe('<web-playground>', () => {
   });
 
   test('click toggles the active state, reflects it and fires change', async ({ page }) => {
-    await page.goto('/test/fixture.html');
-    const changeDetails = page.evaluate(
-      () =>
-        new Promise<unknown>((resolve) =>
-          document.getElementById('subject')!.addEventListener('change', (event) => resolve((event as CustomEvent).detail), { once: true })
-        )
-    );
+    await loadFixture(page, 'fixture');
     await page.locator('#subject .pg__root').click();
-    expect(await changeDetails).toEqual({ isActive: true });
+    await expect.poll(() => getRecordedEvents(page, 'change')).toMatchObject([{ name: 'change', target: '<web-playground#subject>', detail: { isActive: true } }]);
     await expect(page.locator('#subject')).toHaveAttribute('active', '');
     await expect(page.locator('#subject .pg__root')).toHaveClass(/pg__root--active/);
   });

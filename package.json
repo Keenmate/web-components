@@ -26,6 +26,11 @@
       "types": "./src/playwright/index.d.ts",
       "import": "./src/playwright/index.js"
     },
+    "./fixtures": {
+      "types": "./src/fixtures/index.d.ts",
+      "import": "./src/fixtures/index.js"
+    },
+    "./fixtures/style.css": "./src/fixtures/style.css",
     "./examples": {
       "types": "./src/examples/index.d.ts",
       "import": "./src/examples/index.js"
@@ -48,7 +53,8 @@
     "readme": "node src/cli/kmwc.js readme",
     "readme:check": "node src/cli/kmwc.js readme --check",
     "test": "node --test \"test/**/*.test.js\"",
-    "test:e2e": "cd playground && npx playwright test",
+    "test:e2e": "cd playground && npx playwright test --project=chromium --project=built",
+    "test:e2e:all": "cd playground && npx playwright test",
     "test:e2e:coverage": "node scripts/e2e-coverage.js",
     "check:contract": "base-contract-check src templates playground",
     "check:spotlight-mirror": "node scripts/check-spotlight-mirror.js",

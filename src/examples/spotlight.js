@@ -281,7 +281,11 @@ export function mountSpotlight() {
   }
 
   // ── events ───────────────────────────────────────────────────────────────
-  triggerButton.addEventListener('click', open);
+  // Safari doesn't focus a clicked button: focus the trigger first, so closing returns focus to it.
+  triggerButton.addEventListener('click', () => {
+    triggerButton.focus({ preventScroll: true });
+    open();
+  });
   input.addEventListener('input', renderResults);
 
   // mirrors web-commandpalette src/keyboard.ts handleInputKeydown() (no wizard / paging / favorites keys)

@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { getKmwcConfig } from '../../config.js';
 import { getExamplePages } from '../../vite/index.js';
-import { LOCAL_STYLESHEET_FILE, VITE_CONFIG_FILES } from '../../constants.js';
+import { DEV_SERVER_HOST, LOCAL_STYLESHEET_FILE, VITE_CONFIG_FILES } from '../../constants.js';
 import { getRuleSelectors, getStyleElements } from '../../helpers/css.js';
 import { getFileTextOrNull, getFirstExistingFile } from '../../helpers/file-system.js';
 import { getPlaywright, loadPeerModule } from '../../helpers/peer-modules.js';
@@ -203,13 +203,13 @@ async function startDevServer(config) {
   // and Vite looks for vite.config there too.
   process.chdir(config.root);
   const configFile = getFirstExistingFile(config.root, VITE_CONFIG_FILES);
-  const server = await createServer({ root: config.root, configFile: configFile ? join(config.root, configFile) : false, logLevel: 'error', server: { port: config.ports.dev, strictPort: true } });
+  const server = await createServer({ root: config.root, configFile: configFile ? join(config.root, configFile) : false, logLevel: 'error', server: { host: DEV_SERVER_HOST, port: config.ports.dev, strictPort: true } });
   try {
     await server.listen();
   } catch (error) {
     await server.close();
     throw new Error(
-      `port ${config.ports.dev} is busy (${error.code || error.message}). If that is this repo's dev server, run: kmwc check-pages --url http://localhost:${config.ports.dev}`
+      `port ${config.ports.dev} is busy (${error.code || error.message}). If that is this repo's dev server, run: kmwc check-pages --url http://${DEV_SERVER_HOST}:${config.ports.dev}`
     );
   }
   return server;
@@ -227,7 +227,7 @@ export async function run(args) {
   const { chromium } = getPlaywright(config.root);
 
   const server = args.url ? null : await startDevServer(config);
-  const baseUrl = mapToUrlWithoutTrailingSlash(args.url || `http://localhost:${config.ports.dev}`);
+  const baseUrl = mapToUrlWithoutTrailingSlash(args.url || `http://${DEV_SERVER_HOST}:${config.ports.dev}`);
   const browser = await chromium.launch();
   let problemCount = 0;
   try {

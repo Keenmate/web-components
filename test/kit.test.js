@@ -17,9 +17,19 @@ import { findSectionByHash, getChapterCode, mapToCodeKey } from '../src/examples
 test('package: every runtime export of a public entry is declared in its hand-written .d.ts', async () => {
   const packageExports = JSON.parse(readFileSync(join(DEVKIT_ROOT, 'package.json'), 'utf8')).exports;
   const typedEntries = Object.entries(packageExports).filter(([, target]) => typeof target === 'object' && target.types);
-  assert.ok(typedEntries.length >= 4);
-  for (const [entryName, target] of typedEntries) {
-    const runtimeModule = await import(pathToFileURL(join(DEVKIT_ROOT, target.import)).href);
+  assert.ok(typedEntries.length >= 5);
+  // /playwright builds its base test on the component's @playwright/test: import it from the
+  // playground, as a component's specs do.
+  const workingDirectory = process.cwd();
+  process.chdir(join(DEVKIT_ROOT, 'playground'));
+  const runtimeModules = [];
+  try {
+    for (const [, target] of typedEntries) runtimeModules.push(await import(pathToFileURL(join(DEVKIT_ROOT, target.import)).href));
+  } finally {
+    process.chdir(workingDirectory);
+  }
+  for (const [entryIndex, [entryName, target]] of typedEntries.entries()) {
+    const runtimeModule = runtimeModules[entryIndex];
     const declarationText = readFileSync(join(DEVKIT_ROOT, target.types), 'utf8');
     const undeclaredNames = Object.keys(runtimeModule).filter(
       (exportName) => !new RegExp(`export\\s+(?:declare\\s+)?(?:const|function|class|let)\\s+${exportName}\\b`).test(declarationText)
@@ -41,7 +51,7 @@ test('kit: nothing the browser loads imports a Node module (the shared helpers s
       else if (specifier.startsWith('.') && specifier.endsWith('.js')) visit(join(filePath, '..', specifier));
     }
   };
-  for (const entryFile of ['auto.js', 'index.js']) visit(join(DEVKIT_ROOT, 'src', 'examples', entryFile));
+  for (const entryFile of ['examples/auto.js', 'examples/index.js', 'fixtures/index.js']) visit(join(DEVKIT_ROOT, 'src', entryFile));
   assert.deepEqual(nodeImports, [], 'a kit module (or a helper it imports) pulls in a Node built-in — the examples build fails');
   assert.ok([...visitedPaths].some((filePath) => filePath.includes(`${join('src', 'helpers')}`)), 'the walk reaches the shared helpers');
 });
@@ -189,4 +199,23 @@ test('kit: the CSS-variables readout lists what the controls set, one block per 
   ];
   assert.equal(renderCssVariablesText(controls), ':root {\n  --a: 12px;\n}\n\n#demo {\n  --c: red;\n}');
   assert.match(renderCssVariablesText([controls[1]]), /no overrides/);
+});
+
+test('playwright helpers: fixture URLs, colour parsing, compositing and WCAG contrast', async () => {
+  const { getFixtureUrl } = await import('../src/playwright/fixture-helpers.js');
+  const { parseColor, getCompositeColor, getContrastRatio } = await import('../src/playwright/contrast.js');
+  assert.equal(getFixtureUrl('selection'), '/test/selection.html');
+  assert.equal(getFixtureUrl('selection.html?x=1'), '/test/selection.html?x=1');
+  assert.equal(getFixtureUrl('/test/a/b'), '/test/a/b.html');
+  assert.deepEqual(parseColor('rgb(10, 20, 30)'), [10, 20, 30, 1]);
+  assert.deepEqual(parseColor('rgb(10 20 30 / 50%)'), [10, 20, 30, 0.5]);
+  assert.deepEqual(parseColor('color(srgb 1 0 0.5 / 0.25)'), [255, 0, 127.5, 0.25]);
+  assert.deepEqual(parseColor('#f00'), [255, 0, 0, 1]);
+  assert.deepEqual(parseColor('transparent'), [0, 0, 0, 0]);
+  assert.throws(() => parseColor('oklch(1 0 0)'), /getRgbaColors/);
+  assert.deepEqual(getCompositeColor([0, 0, 0, 0.5], [255, 255, 255, 1]), [127.5, 127.5, 127.5, 1]);
+  assert.ok(Math.abs(getContrastRatio('#000', '#fff') - 21) < 1e-9);
+  assert.ok(Math.abs(getContrastRatio('#777', '#fff') - 4.48) < 0.01);
+  // A translucent background sits on white; translucent text on the background.
+  assert.ok(Math.abs(getContrastRatio('rgb(0 0 0 / 0)', 'rgb(0 0 0 / 0)') - 1) < 1e-9);
 });

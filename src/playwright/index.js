@@ -1,26 +1,85 @@
 /**
- * `@keenmate/web-components-devkit/playwright` — the shared Playwright preset.
+ * `@keenmate/web-components-devkit/playwright` — the shared Playwright preset, base test and
+ * spec helpers (rulebook testing.md).
  *
+ *     // playwright.config.ts
  *     import { definePlaywrightConfig } from '@keenmate/web-components-devkit/playwright';
  *     export default definePlaywrightConfig();
  *
- * Specs live in e2e/ and target fixture pages under test/*.html, served by the
- * component's own dev server on kmwc.ports.dev (read from package.json, so the
- * port can't drift from vite.config / the Makefile). Pass `projects` to add
- * e.g. a touch-only mobile project; anything else is shallow-merged on top.
+ *     // e2e/fixtures.ts
+ *     import { test as base } from '@keenmate/web-components-devkit/playwright';
+ *     export * from '@keenmate/web-components-devkit/playwright';
+ *     export const test = base.extend({});
+ *
+ * Specs live in e2e/ and target fixture pages under test/*.html, served by the component's own
+ * dev server on 127.0.0.1:kmwc.ports.dev (read from package.json, so the port can't drift from
+ * vite.config / the Makefile). Workers: Playwright's default (half the cores), on CI too.
+ * Default projects: Chromium, Firefox (at most two workers) and WebKit at a desktop size;
+ * `hasTouchProjects` adds a phone on Chromium and on WebKit that run only `*.touch.spec.ts`. Pass `projects` to replace them; anything else is shallow-merged on top.
  */
 import { getKmwcConfig } from '../config.js';
+import { DEV_SERVER_HOST } from '../constants.js';
 import { getPlaywright } from '../helpers/peer-modules.js';
+import { VIEWPORTS } from './viewports.js';
+
+export { test, expect } from './base-test.js';
+export {
+  getFixtureUrl,
+  waitForFixtureReady,
+  loadFixture,
+  getRecordedEvents,
+  getRecordedCalls,
+  getRecordedTimeline,
+  clearRecordings,
+  getLogLines,
+  getProperty,
+  setProperty,
+  setAttribute,
+  callMethod,
+  attachEventRecorder,
+  attachClipboardRecorder,
+  setClipboardFailing,
+  getClipboardText,
+} from './fixture-helpers.js';
+export { parseColor, getCompositeColor, getRelativeLuminance, getContrastRatio, getRgbaColors, getRenderedColors, getRenderedContrast } from './contrast.js';
+export { VIEWPORTS } from './viewports.js';
+export { DEV_SERVER_HOST };
+
+/** Specs that need real touch input or the phone presentation: run only in the touch projects. */
+export const TOUCH_SPEC_PATTERN = '**/*.touch.spec.ts';
+
+/** Firefox is slow to start several instances at once; more workers make it flaky, not faster. */
+const FIREFOX_MAX_WORKERS = 2;
 
 /** Playwright's device descriptors, from the component's install (the config runs in its root). */
 export const devices = new Proxy({}, { get: (_, deviceName) => getPlaywright(process.cwd()).devices[deviceName] });
 
+/** The preset's projects: three desktop engines, plus the touch pair when asked for. */
+export function getDefaultProjects(playwrightDevices, { hasTouchProjects = false } = {}) {
+  const desktopProjects = [
+    { name: 'chromium', device: 'Desktop Chrome' },
+    { name: 'firefox', device: 'Desktop Firefox', workers: FIREFOX_MAX_WORKERS },
+    { name: 'webkit', device: 'Desktop Safari' },
+  ].map(({ name, device, workers }) => ({
+    name,
+    testIgnore: TOUCH_SPEC_PATTERN,
+    ...(workers ? { workers } : {}),
+    use: { ...playwrightDevices[device], viewport: { ...VIEWPORTS.desktop } },
+  }));
+  if (!hasTouchProjects) return desktopProjects;
+  return [
+    ...desktopProjects,
+    { name: 'touch-chromium', testMatch: TOUCH_SPEC_PATTERN, use: { ...playwrightDevices['Pixel 7'] } },
+    { name: 'touch-webkit', testMatch: TOUCH_SPEC_PATTERN, use: { ...playwrightDevices['iPhone 14'] } },
+  ];
+}
+
 /** @param {import('./index.js').PlaywrightPresetConfig} [presetConfig] */
 export function definePlaywrightConfig(presetConfig = {}) {
-  const { root, projects, use, webServer, ...restConfig } = presetConfig;
+  const { root, projects, hasTouchProjects, use, webServer, ...restConfig } = presetConfig;
   const config = getKmwcConfig(root);
   const { defineConfig, devices: playwrightDevices } = getPlaywright(config.root);
-  const baseUrl = `http://localhost:${config.ports.dev}`;
+  const baseUrl = `http://${DEV_SERVER_HOST}:${config.ports.dev}`;
   const isCi = !!process.env.CI;
 
   return defineConfig({
@@ -30,7 +89,6 @@ export function definePlaywrightConfig(presetConfig = {}) {
     fullyParallel: true,
     forbidOnly: isCi,
     retries: isCi ? 2 : 0,
-    workers: isCi ? 1 : undefined,
     reporter: isCi ? 'github' : 'list',
     use: {
       baseURL: baseUrl,
@@ -39,12 +97,7 @@ export function definePlaywrightConfig(presetConfig = {}) {
       video: 'retain-on-failure',
       ...use,
     },
-    projects: projects || [
-      {
-        name: 'chromium',
-        use: { ...playwrightDevices['Desktop Chrome'], viewport: { width: 1440, height: 1024 } },
-      },
-    ],
+    projects: projects || getDefaultProjects(playwrightDevices, { hasTouchProjects }),
     // An array (e.g. dev server + examples preview) is taken as-is.
     webServer: Array.isArray(webServer)
       ? webServer

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" data-kmwc="off">
+<head>
+    <meta charset="UTF-8">
+    <title>Test — fixture kit</title>
+    <script>
+        // A hooks object made before the fixture module loads (an init script or a classic
+        // script does this): ensureFixtureHooks() must add the lists the recorders need.
+        window.fixture = { madeByPage: true };
+    </script>
+</head>
+<body>
+    <h1>fixture kit</h1>
+    <p>Targeted by <code>e2e/fixture-kit.spec.ts</code> — the devkit's /fixtures module and /playwright helpers.</p>
+
+    <div class="fixture">
+        <div class="fixture-label">recorded component</div>
+        <web-playground id="subject" label="fixture kit"></web-playground>
+        <pre data-testid="fixture-kit-log"></pre>
+    </div>
+
+    <div class="fixture">
+        <div class="fixture-label">second log, projected detail</div>
+        <web-playground id="second" label="second"></web-playground>
+        <pre data-testid="fixture-kit-second-log"></pre>
+    </div>
+
+    <div class="fixture">
+        <div class="fixture-label">values page.evaluate can't carry</div>
+        <div id="holder"></div>
+    </div>
+
+    <div class="fixture">
+        <div class="fixture-label">clipboard</div>
+        <button type="button" id="copy-api">copy (clipboard API)</button>
+        <button type="button" id="copy-fallback">copy (execCommand)</button>
+        <output id="copy-status"></output>
+    </div>
+
+    <div class="fixture">
+        <div class="fixture-label">contrast</div>
+        <div id="contrast-dark" style="background: oklch(0.25 0.02 260); padding: 8px">
+            <span id="contrast-text" style="color: color-mix(in oklch, white 90%, transparent)">light text on a dark oklch panel</span>
+        </div>
+        <div style="background: rgb(255 255 255)">
+            <span id="contrast-stacked" style="display: block; background: rgb(0 0 0 / 0.5); color: rgb(255 255 255)">white on 50% black over white</span>
+        </div>
+        <span id="contrast-on-canvas" style="color: rgb(255 255 255)">white text, nothing painted behind it</span>
+    </div>
+
+    <div class="fixture">
+        <div class="fixture-label">late, slow and deferred elements</div>
+        <pg-late-element id="late"></pg-late-element>
+        <pg-slow-element id="slow"></pg-slow-element>
+        <pg-slow-element id="deferred" defer></pg-slow-element>
+    </div>
+
+    <script type="module">
+        import '/src/index.ts';
+        import '@keenmate/web-components-devkit/fixtures/style.css';
+        import { attachEventRecorder, createCallRecorder, ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        attachEventRecorder(document.getElementById('subject'), ['change']);
+        attachEventRecorder(document.getElementById('second'), ['change'], {
+            mapDetail: (detail) => (detail.isActive ? 'on' : 'off'),
+            logTestId: 'fixture-kit-second-log',
+        });
+        const hooks = ensureFixtureHooks();
+        hooks.formatLabel = createCallRecorder('formatLabel', (label) => label.toUpperCase());
+        hooks.today = new Date().toISOString().slice(0, 10);
+
+        const holder = document.getElementById('holder');
+        holder.paths = new Set(['b', 'a']);
+        holder.file = new File(['xyz'], 'a.txt', { type: 'text/plain' });
+        holder.getLookup = () => new Map([['one', 1]]);
+
+        document.getElementById('copy-api').addEventListener('click', () => {
+            const status = document.getElementById('copy-status');
+            navigator.clipboard.writeText('copied by the API').then(() => (status.textContent = 'copied'), () => (status.textContent = 'failed'));
+        });
+        document.getElementById('copy-fallback').addEventListener('click', () => {
+            const field = document.createElement('textarea');
+            field.value = 'copied by the fallback';
+            document.body.append(field);
+            field.select();
+            document.getElementById('copy-status').textContent = document.execCommand('copy') ? 'copied' : 'failed';
+            field.remove();
+        });
+
+        // Defined after a delay: markFixtureReady() must wait for it.
+        setTimeout(() => {
+            customElements.define('pg-late-element', class extends HTMLElement {
+                connectedCallback() {
+                    this.textContent = 'defined';
+                }
+            });
+        }, 300);
+        // whenSettled() resolves 300 ms after connecting (like a core element building late);
+        // a `defer`red one never settles on its own — markFixtureReady() must skip it.
+        customElements.define('pg-slow-element', class extends HTMLElement {
+            connectedCallback() {
+                this.settled = this.hasAttribute('defer') ? new Promise(() => {}) : new Promise((resolve) => setTimeout(() => {
+                    this.textContent = 'settled';
+                    resolve();
+                }, 300));
+            }
+            whenSettled() {
+                return this.settled;
+            }
+        });
+
+        if (new URLSearchParams(location.search).has('stuck')) {
+            // An element nobody defines: the page gives up and says why.
+            document.body.append(document.createElement('pg-never-defined'));
+            markFixtureReady({ timeout: 500 });
+        } else {
+            markFixtureReady();
+        }
+    </script>
+</body>
+</html>

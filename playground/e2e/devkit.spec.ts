@@ -1,14 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { test, expect } from './coverage-fixture';
+import { test, expect, loadFixture, getRecordedEvents, attachClipboardRecorder, getClipboardText } from './fixtures';
+import { FONT_LINK_LOAD_EVENT } from '../../src/examples/constants.js';
 import { findShadowOnlyRules } from '../../src/cli/commands/check-pages.js';
 
 // The devkit repo's own version (the playground links it via file:..).
 const DEVKIT_VERSION = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
 
 // Exercises the devkit examples kit as a component consumes it. Runs against
-// both the dev server ("dev" project) and the built examples site ("built").
+// the dev server (chromium, firefox, webkit projects) and the built examples site ("built").
 
 test.describe('examples kit', () => {
   test('injects page config, styles, copy-links and chapter nav', async ({ page }) => {
@@ -57,14 +58,14 @@ test.describe('examples kit', () => {
     await expect(page.locator('.kmwc-chapter-nav__item', { hasText: 'BU02' })).toHaveClass(/kmwc-chapter-nav__item--active/);
   });
 
-  test('copy-link copies a deep link to the section', async ({ page, context, baseURL }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseURL });
+  test('copy-link copies a deep link to the section', async ({ page }) => {
+    await attachClipboardRecorder(page);
     await page.goto('/examples-basic.html');
     const copyButton = page.locator('#bu01-label-active-state h2 .kmwc-copy-link');
     await page.locator('#bu01-label-active-state h2').hover();
     await copyButton.click();
     await expect(copyButton).toHaveClass(/kmwc-copy-link--copied/);
-    const copiedUrl = await page.evaluate(() => navigator.clipboard.readText());
+    const copiedUrl = await getClipboardText(page);
     expect(copiedUrl).toMatch(/\/examples-basic\.html#bu01-label-active-state$/);
   });
 
@@ -109,6 +110,8 @@ test.describe('examples kit', () => {
     await page.goto('/examples-basic.html');
     await expect(page.locator('.kmwc-spotlight__trigger')).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 400));
+    // The kit's smooth scrolling animates the jump in WebKit: lock only once the page is there.
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(400);
     const getLock = () => page.evaluate(() => {
       const state = globalThis[Symbol.for('km-scroll-lock')];
       return { count: state?.count ?? 0, position: document.body.style.position, top: document.body.style.top, scrollY: window.scrollY };
@@ -618,7 +621,7 @@ test.describe('examples kit', () => {
     const hookLine = page.locator('#wg-timeline .log-line--info'); // long source name
     const [nameBox, detailBox, lineBox] = await hookLine.evaluate((line) =>
       [line.querySelector('.log-line__name')!, line.lastElementChild!, line].map((element) => element.getBoundingClientRect().toJSON()));
-    expect(detailBox.top).toBeGreaterThanOrEqual(nameBox.bottom); // its own line
+    expect(detailBox.top).toBeGreaterThanOrEqual(nameBox.bottom - 0.5); // its own line (sub-pixel rounding differs per engine)
     expect(detailBox.width).toBeGreaterThan(lineBox.width * 0.9); // at full width
     const widths = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
     expect(widths[0]).toBeLessThanOrEqual(widths[1]);
@@ -827,10 +830,11 @@ test.describe('examples kit', () => {
   });
 
   test('CSS-variable controls: an empty value removes the variable; a font link loads, fills its family input and is announced', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'dev', 'fixtures are not part of the built site');
-    await page.goto('/test/css-variables.html');
-    await page.waitForFunction(() => (window as any).isFixtureReady);
-    const getRootVariable = (name: string) => page.evaluate((name) => document.documentElement.style.getPropertyValue(name), name);
+    test.skip(testInfo.project.name === 'built', 'fixtures are not part of the built site');
+    await loadFixture(page, 'css-variables');
+    // WebKit re-serializes a custom property's quotes as double quotes: compare with single ones.
+    const getRootVariable = (name: string) =>
+      page.evaluate((name) => document.documentElement.style.getPropertyValue(name), name).then((value) => value.replaceAll('"', "'"));
     // No target: the variable goes on :root; the start value applies.
     expect(await getRootVariable('--cv-size')).toBe('1.4');
     await page.locator('#cv-number').fill('');
@@ -844,7 +848,7 @@ test.describe('examples kit', () => {
     await expect(page.locator('#kmwc-font-link')).toHaveAttribute('href', 'https://fonts.example.test/css2?family=Fira+Sans:wght@400');
     await expect(page.locator('#cv-family')).toHaveValue("'Fira Sans', sans-serif");
     expect(await getRootVariable('--cv-font-family')).toBe("'Fira Sans', sans-serif");
-    expect(await page.evaluate(() => (window as any).fontLinkLoads)).toEqual([{ url: 'https://fonts.example.test/css2?family=Fira+Sans:wght@400', fontFamily: "'Fira Sans', sans-serif" }]);
+    expect((await getRecordedEvents(page, FONT_LINK_LOAD_EVENT)).map((event) => event.detail)).toEqual([{ url: 'https://fonts.example.test/css2?family=Fira+Sans:wght@400', fontFamily: "'Fira Sans', sans-serif" }]);
 
     // Reset: every control back to its start value, the font unloaded and announced as gone.
     await page.locator('#cv-reset').click();
@@ -853,13 +857,12 @@ test.describe('examples kit', () => {
     await expect(page.locator('#kmwc-font-link')).toHaveCount(0);
     await expect(page.locator('#cv-font-link')).toHaveValue('');
     expect(await getRootVariable('--cv-font-family')).toBe('');
-    expect(await page.evaluate(() => (window as any).fontLinkLoads.at(-1))).toEqual({ url: '', fontFamily: '' });
+    expect((await getRecordedEvents(page, FONT_LINK_LOAD_EVENT)).at(-1)?.detail).toEqual({ url: '', fontFamily: '' });
   });
 
   test('CSS-variable controls: a radio group sets the checked radio\'s value; an empty one removes it', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'dev', 'fixtures are not part of the built site');
-    await page.goto('/test/css-variables.html');
-    await page.waitForFunction(() => (window as any).isFixtureReady);
+    test.skip(testInfo.project.name === 'built', 'fixtures are not part of the built site');
+    await loadFixture(page, 'css-variables');
     const getMotion = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--cv-motion'));
     // The checked radio is the empty "default": the unchecked ones (applied after it) don't override it.
     expect(await getMotion()).toBe('');
@@ -872,9 +875,8 @@ test.describe('examples kit', () => {
   });
 
   test('CSS-variable controls: a start-is-default control stays unset until changed, and Reset unsets it again', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'dev', 'fixtures are not part of the built site');
-    await page.goto('/test/css-variables.html');
-    await page.waitForFunction(() => (window as any).isFixtureReady);
+    test.skip(testInfo.project.name === 'built', 'fixtures are not part of the built site');
+    await loadFixture(page, 'css-variables');
     const getAccent = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--cv-accent'));
     // A colour input can't be empty: its start value only shows the default, so the theme keeps working.
     expect(await getAccent()).toBe('');
@@ -890,9 +892,8 @@ test.describe('examples kit', () => {
   });
 
   test('a value readout shows the property as JSON at first and after each event', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'dev', 'fixtures are not part of the built site');
-    await page.goto('/test/css-variables.html');
-    await page.waitForFunction(() => (window as any).isFixtureReady);
+    test.skip(testInfo.project.name === 'built', 'fixtures are not part of the built site');
+    await loadFixture(page, 'css-variables');
     await expect(page.locator('#cv-value')).toHaveText('"first"');
     await page.locator('#cv-source').fill('second');
     await expect(page.locator('#cv-value')).toHaveText('"second"');
@@ -907,17 +908,15 @@ test.describe('examples kit', () => {
   });
 
   test('CSS-variable controls survive a reload through controls persistence', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'dev', 'fixtures are not part of the built site');
-    await page.goto('/test/css-variables.html');
-    await page.waitForFunction(() => (window as any).isFixtureReady);
+    test.skip(testInfo.project.name === 'built', 'fixtures are not part of the built site');
+    await loadFixture(page, 'css-variables');
     await page.locator('#cv-gap').fill('24');
     expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--cv-gap'))).toBe('24px');
-    await page.reload();
-    await page.waitForFunction(() => (window as any).isFixtureReady);
+    await loadFixture(page, 'css-variables');
     await expect(page.locator('#cv-gap')).toHaveValue('24');
     expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--cv-gap'))).toBe('24px');
     await expect(page.locator('#cv-gap-value')).toHaveText('24px');
-    await page.evaluate(() => (window as any).controlsPersistence.clear());
+    await page.evaluate(() => (window as any).fixture.controlsPersistence.clear());
   });
 
   test('a resize frame never starts wider than a phone screen', async ({ browser, baseURL }) => {
@@ -1063,8 +1062,8 @@ test.describe('examples kit', () => {
     await expect(callout.locator('.unknown-placeholder')).toHaveText('{{notAParameter}}');
   });
 
-  test('demos: live markup, generated code blocks, shown script runs, copy works', async ({ page, context, baseURL }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseURL });
+  test('demos: live markup, generated code blocks, shown script runs, copy works', async ({ page }) => {
+    await attachClipboardRecorder(page);
     await page.goto('/examples-devkit.html');
     const demo = page.locator('.kmwc-demo').filter({ has: page.locator('#dk-demo') });
     const codeBlocks = demo.locator('.kmwc-demo__code code');
@@ -1078,7 +1077,7 @@ test.describe('examples kit', () => {
     await expect(page.locator('#dk-demo .pg__label')).toHaveText('On');
 
     await demo.locator('.kmwc-demo__copy').first().click();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('<web-playground id="dk-demo" label="Off"></web-playground>');
+    expect(await getClipboardText(page)).toBe('<web-playground id="dk-demo" label="Off"></web-playground>');
 
     // "Copied!" passes WCAG AA on the code surface, which is dark in both themes
     // (the page's success colour is dark green in light mode).
@@ -1106,8 +1105,8 @@ test.describe('examples kit', () => {
     }
   });
 
-  test('code highlighting: demo code and opted-in blocks are coloured by the kit tokens, readable in both themes', async ({ page, context, baseURL }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseURL });
+  test('code highlighting: demo code and opted-in blocks are coloured by the kit tokens, readable in both themes', async ({ page }) => {
+    await attachClipboardRecorder(page);
     await page.goto('/examples-devkit.html');
     const demoCode = page.locator('.kmwc-demo').filter({ has: page.locator('#dk-demo') }).locator('.kmwc-demo__code code');
     await expect(demoCode.nth(1).locator('span[style*="--kmwc-code-keyword-color"]').first()).toHaveText('const');
@@ -1119,8 +1118,7 @@ test.describe('examples kit', () => {
     await expect(page.locator('#dk-command .kmwc-demo__copy')).toHaveCount(1);
     await expect(page.locator('#dk-plain button')).toHaveCount(0);
     await page.locator('#dk-highlighted .kmwc-demo__copy').click();
-    // The Windows clipboard hands lines back as \r\n.
-    expect((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n')).toBe(
+    expect(await getClipboardText(page)).toBe(
       [
         '<script>',
         "    // Closed again by the modal's onclose.",
@@ -1158,8 +1156,8 @@ test.describe('examples kit', () => {
   });
 
   test('test fixtures stay bare (no kit injected)', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'dev', 'fixtures are not part of the built site');
-    await page.goto('/test/fixture.html');
+    test.skip(testInfo.project.name === 'built', 'fixtures are not part of the built site');
+    await loadFixture(page, 'fixture');
     await expect(page.locator('#subject .pg__label')).toHaveText('fixture');
     expect(await page.evaluate(() => window.__KMWC__)).toBeUndefined();
     await expect(page.locator('.kmwc-chapter-nav')).toHaveCount(0);

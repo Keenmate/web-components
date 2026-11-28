@@ -25,6 +25,7 @@ test('doctor: rulebook suite output is parsed into failures', () => {
   assert.deepEqual(parseSuiteFailures(suiteOutput), [{ checkId: 'C-CSS-7', reason: '2 class(es) not BEM' }]);
   assert.ok(RULEBOOK_SUITES.some((suite) => suite.name === 'publish-command'));
   assert.ok(RULEBOOK_SUITES.some((suite) => suite.name === 'example-pages'));
+  assert.ok(RULEBOOK_SUITES.some((suite) => suite.name === 'testing' && suite.isRepoWide));
 });
 
 test('doctor: packed dev-only files are leaks; the scaffold excludes AI guidance', () => {
@@ -49,7 +50,7 @@ test('doctor: a library runs only the suites that apply to it', () => {
   assert.equal(mapKmwcConfig(createPackageJson({ kind: 'library' })).kind, 'library');
   assert.deepEqual(getRulebookSuites('component'), RULEBOOK_SUITES);
   const librarySuiteNames = getRulebookSuites('library').map((suite) => suite.name);
-  assert.deepEqual(librarySuiteNames, ['naming-conventions', 'readme-structure', 'release-notes', 'publish-command', 'example-pages']);
+  assert.deepEqual(librarySuiteNames, ['naming-conventions', 'readme-structure', 'release-notes', 'publish-command', 'example-pages', 'testing']);
 });
 
 test('doctor: VALIDATION-NOTES.md headings accept check ids; prose mentions do not', () => {

@@ -1,0 +1,54 @@
+/*
+ * The shared chrome of e2e fixture pages (test/*.html, rulebook testing.md). Deliberately
+ * minimal: enough to lay out labelled variants for a spec and a human reading a trace.
+ * A page imports it from its module script:
+ *     import '@keenmate/web-components-devkit/fixtures/style.css';
+ * Page-specific layout stays in the page (or a test/test-fixtures.css of the repo's own).
+ */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 16px;
+    font: 14px/1.4 system-ui, -apple-system, sans-serif;
+    color: #1a1a1a;
+}
+
+h1 {
+    font-size: 18px;
+    margin: 0 0 4px;
+}
+
+p {
+    margin: 4px 0 12px;
+    color: #555;
+}
+
+.fixture {
+    margin-bottom: 24px;
+}
+
+.fixture-label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #6b7280;
+    margin-bottom: 6px;
+}
+
+pre[data-testid$="-log"] {
+    min-height: 2lh;
+    max-height: 240px;
+    overflow: auto;
+    margin: 8px 0 0;
+    padding: 8px;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    background: #f9fafb;
+    font: 12px/1.4 ui-monospace, monospace;
+    white-space: pre-wrap;
+}

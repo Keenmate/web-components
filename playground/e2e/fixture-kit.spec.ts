@@ -1,0 +1,245 @@
+import {
+  test,
+  expect,
+  loadFixture,
+  waitForFixtureReady,
+  getFixtureUrl,
+  getRecordedEvents,
+  getRecordedCalls,
+  getRecordedTimeline,
+  clearRecordings,
+  getLogLines,
+  getProperty,
+  setProperty,
+  setAttribute,
+  callMethod,
+  attachEventRecorder,
+  attachClipboardRecorder,
+  setClipboardFailing,
+  getClipboardText,
+  getRenderedColors,
+  getRenderedContrast,
+  getRelativeLuminance,
+  getRgbaColors,
+  getContrastRatio,
+  parseColor,
+  VIEWPORTS,
+} from './fixtures';
+
+// The devkit's fixture kit (rulebook testing.md): the ready signal, the recorders, the spec
+// helpers and the base test's fixtures — test:e2e:all runs it in chromium, firefox and webkit.
+
+test.describe('fixture kit', () => {
+  test('getFixtureUrl maps an area to its page', () => {
+    expect(getFixtureUrl('selection')).toBe('/test/selection.html');
+    expect(getFixtureUrl('selection?mode=x#a')).toBe('/test/selection.html?mode=x#a');
+    expect(getFixtureUrl('/test/sub/page.html')).toBe('/test/sub/page.html');
+  });
+
+  test('loadFixture waits until every element is defined and settled; deferred elements are skipped', async ({ page }) => {
+    await loadFixture(page, 'fixture-kit');
+    await expect(page.locator('html')).toHaveAttribute('data-fixture-ready', '');
+    // Defined 300 ms after the page's script ran, and settled 300 ms after connecting — the signal waited for both.
+    expect(await page.locator('#late').textContent()).toBe('defined');
+    expect(await page.locator('#slow').textContent()).toBe('settled');
+    expect(await page.locator('#deferred').textContent()).toBe('');
+  });
+
+  test('a page that never gets ready fails loadFixture with what it waited for', async ({ page }) => {
+    await expect(loadFixture(page, 'fixture-kit?stuck')).rejects.toThrow(/not ready after 500 ms — waiting for definition of .*pg-never-defined/);
+  });
+
+  test('waitForFixtureReady waits for the signal again after a reload', async ({ page }) => {
+    await loadFixture(page, 'fixture-kit');
+    await page.reload();
+    await waitForFixtureReady(page);
+    expect(await page.locator('#slow').textContent()).toBe('settled');
+  });
+
+  test('ensureFixtureHooks keeps a hooks object the page made itself and adds the lists', async ({ page }) => {
+    await loadFixture(page, 'fixture-kit');
+    expect(await page.evaluate(() => (window as any).fixture.madeByPage)).toBe(true);
+    await page.locator('#subject .pg__root').click();
+    await expect.poll(async () => (await getRecordedEvents(page, 'change')).length).toBe(1);
+  });
+
+  test('attachEventRecorder records the event, its target and flags, and prints it in the log', async ({ page }) => {
+    await loadFixture(page, 'fixture-kit');
+    await page.locator('#subject .pg__root').click();
+    await expect.poll(() => getRecordedEvents(page, 'change')).toEqual([
+      expect.objectContaining({ name: 'change', target: '<web-playground#subject>', currentTarget: '<web-playground#subject>', detail: { isActive: true } }),
+    ]);
+    const [record] = await getRecordedEvents(page, 'change');
+    expect(record).toEqual(expect.objectContaining({ bubbles: expect.any(Boolean), composed: expect.any(Boolean), order: expect.any(Number) }));
+    expect(await getLogLines(page, 'fixture-kit')).toEqual(['change: {"isActive":true}']);
+    await clearRecordings(page);
+    expect(await getRecordedEvents(page)).toEqual([]);
+    expect(await getLogLines(page, 'fixture-kit')).toEqual([]);
+  });
+
+  test('mapDetail projects what is recorded; logTestId picks the log', async ({ page }) => {
+    await loadFixture(page, 'fixture-kit');
+    await page.locator('#second .pg__root').click();
+    await expect.poll(() => getLogLines(page, 'fixture-kit-second')).toEqual(['change: on']);
+    expect(await getLogLines(page, 'fixture-kit')).toEqual([]);
+    expect((await getRecordedEvents(page, 'change')).map((event) => event.detail)).toEqual(['on']);
+  });
+
+  test('a spec-side recorder listens on an element or on the document', async ({ page }) => {
+    await loadFixture(page, 'fixture-kit');
+    await attachEventRecorder(page.locator('#holder'), ['ping']);
+    await attachEventRecorder(page, ['ping']);
+    await page.locator('#holder').evaluate((holder) => holder.dispatchEvent(new CustomEvent('ping', { detail: 1, bubbles: true })));
+    expect(await getRecordedEvents(page, 'ping')).toEqual([
+      expect.objectContaining({ target: '<div#holder>', currentTarget: '<div#holder>', detail: 1, bubbles: true }),
+      expect.objectContaining({ target: '<div#holder>', currentTarget: '[#document]', detail: 1, bubbles: true }),
+    ]);
+  });
+
+  test("createCallRecorder records calls, returns the implementation's result and shares the timeline with events", async ({ page }) => {
+    await loadFixture(page, 'fixture-kit');
+    expect(await page.evaluate(() => (window as any).fixture.formatLabel('abc'))).toBe('ABC');
+    expect(await getRecordedCalls(page, 'formatLabel')).toEqual([{ name: 'formatLabel', args: ['abc'], order: expect.any(Number) }]);
+    await page.locator('#subject .pg__root').click();
+    await expect.poll(async () => (await getRecordedTimeline(page)).map((entry) => `${entry.kind}:${entry.name}`)).toEqual(['call:formatLabel', 'event:change']);
+  });
+
+  test('getProperty / setProperty / setAttribute / callMethod drive the element', async ({ page }) => {
+    await loadFixture(page, 'fixture-kit');
+    const subject = page.locator('#subject');
+    await setProperty(subject, 'label', 'set by spec');
+    expect(await getProperty(subject, 'label')).toBe('set by spec');
+    // setProperty awaited whenSettled(): the render is done, no polling needed.
+    expect(await subject.locator('.pg__label').textContent()).toBe('set by spec');
+    await setAttribute(subject, 'label', 'set by attribute');
+    expect(await subject.locator('.pg__label').textContent()).toBe('set by attribute');
+    expect(await callMethod(subject, 'getAttribute', 'label')).toBe('set by attribute');
+    await setAttribute(subject, 'data-flag', null);
+    expect(await callMethod(subject, 'hasAttribute', 'data-flag')).toBe(false);
+  });
+
+  test("getProperty / callMethod carry values page.evaluate alone can't (Set, File, Map)", async ({ page }) => {
+    await loadFixture(page, 'fixture-kit');
+    const holder = page.locator('#holder');
+    expect(await getProperty(holder, 'paths')).toEqual(['b', 'a']);
+    expect(await getProperty(holder, 'file')).toEqual({ name: 'a.txt', size: 3, type: 'text/plain' });
+    expect(await callMethod(holder, 'getLookup')).toEqual({ one: 1 });
+  });
+
+  test.describe('clipboard recorder', () => {
+    test('records writeText and the execCommand fallback; readText returns the last text', async ({ page }) => {
+      await attachClipboardRecorder(page);
+      await loadFixture(page, 'fixture-kit');
+      await page.locator('#copy-api').click();
+      await expect(page.locator('#copy-status')).toHaveText('copied');
+      expect(await getClipboardText(page)).toBe('copied by the API');
+      await page.locator('#copy-fallback').click();
+      expect(await getClipboardText(page)).toBe('copied by the fallback');
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('copied by the fallback');
+    });
+
+    test('shouldFail / setClipboardFailing drive the "copy failed" path', async ({ page }) => {
+      await attachClipboardRecorder(page, { shouldFail: true });
+      await loadFixture(page, 'fixture-kit');
+      await page.locator('#copy-api').click();
+      await expect(page.locator('#copy-status')).toHaveText('failed');
+      await page.locator('#copy-status').evaluate((status) => (status.textContent = ''));
+      await page.locator('#copy-fallback').click();
+      await expect(page.locator('#copy-status')).toHaveText('failed');
+      expect(await getClipboardText(page)).toBeNull();
+      await setClipboardFailing(page, false);
+      await page.locator('#copy-api').click();
+      await expect(page.locator('#copy-status')).toHaveText('copied');
+    });
+
+    test('a test can still replace the stub', async ({ page }) => {
+      await attachClipboardRecorder(page);
+      await loadFixture(page, 'fixture-kit');
+      await page.evaluate(() => {
+        navigator.clipboard.writeText = () => Promise.reject(new Error('replaced'));
+      });
+      await page.locator('#copy-api').click();
+      await expect(page.locator('#copy-status')).toHaveText('failed');
+    });
+  });
+
+  test('contrast helpers read oklch / color-mix colours and stacked translucent backgrounds', async ({ page }) => {
+    await loadFixture(page, 'fixture-kit');
+    expect(await getRenderedContrast(page.locator('#contrast-text'))).toBeGreaterThan(7);
+    // White on 50% black over white = white on mid grey (the canvas rounds alpha to 128/255), about 4.0.
+    expect(await getRenderedContrast(page.locator('#contrast-stacked'))).toBeCloseTo(4, 1);
+    const [converted] = await getRgbaColors(page, ['oklch(1 0 0)']);
+    expect(parseColor(converted)).toEqual([255, 255, 255, 1]);
+    expect(getContrastRatio('#000', '#fff')).toBeCloseTo(21, 5);
+    expect(getContrastRatio('rgb(0 0 0 / 0)', '#fff')).toBeCloseTo(1, 5);
+  });
+
+  test("getRenderedColors ends on the page's canvas: white in light mode, dark in dark mode, or the given colour", async ({ page }) => {
+    await loadFixture(page, 'fixture-kit');
+    const text = page.locator('#contrast-on-canvas');
+    expect((await getRenderedColors(text)).background).toEqual([255, 255, 255, 1]);
+    expect(await getRenderedContrast(text, { canvasColor: '#121212' })).toBeGreaterThan(15);
+    await page.evaluate(() => (document.documentElement.style.colorScheme = 'dark'));
+    const { foreground, background } = await getRenderedColors(text);
+    expect(getRelativeLuminance(background)).toBeLessThan(0.1);
+    expect(foreground).toEqual([255, 255, 255, 1]);
+  });
+
+  test('VIEWPORTS are the shared presets', async ({ page }) => {
+    await page.setViewportSize(VIEWPORTS.phonePortrait);
+    await loadFixture(page, 'fixture-kit');
+    expect(await page.evaluate(() => window.innerWidth)).toBe(VIEWPORTS.phonePortrait.width);
+  });
+
+  test("consoleMessages collects the page's console output", async ({ page, consoleMessages }) => {
+    await loadFixture(page, 'fixture-kit');
+    await page.evaluate(() => console.warn('fixture-kit warning'));
+    await expect.poll(() => consoleMessages.filter((message) => message.type === 'warning').map((message) => message.text)).toContain('fixture-kit warning');
+  });
+
+  test('pageErrors collects uncaught errors (emptied here: this test provokes one)', async ({ page, pageErrors }) => {
+    await loadFixture(page, 'fixture-kit');
+    await page.evaluate(() => {
+      setTimeout(() => {
+        throw new Error('provoked');
+      });
+    });
+    await expect.poll(() => [...pageErrors]).toEqual([expect.stringContaining('provoked')]);
+    pageErrors.length = 0;
+  });
+
+  test.describe('with ignored page errors', () => {
+    test.use({ ignoredPageErrors: [/browser noise/] });
+
+    test('ignoredPageErrors lets a matching error pass, and only that one', async ({ page, pageErrors }) => {
+      await loadFixture(page, 'fixture-kit');
+      await page.evaluate(() => {
+        setTimeout(() => {
+          throw new Error('browser noise');
+        });
+        setTimeout(() => {
+          throw new Error('a real error');
+        }, 50);
+      });
+      await expect.poll(() => [...pageErrors]).toEqual([expect.stringContaining('a real error')]);
+      pageErrors.length = 0;
+    });
+  });
+
+  test.describe('with a fixed clock', () => {
+    test.use({ fixedTime: '2026-01-15T10:00:00Z' });
+
+    test('fixedTime fixes "today" for every page', async ({ page }) => {
+      await loadFixture(page, 'fixture-kit');
+      expect(await page.evaluate(() => (window as any).fixture.today)).toBe('2026-01-15');
+    });
+
+    test('page.clock.install() still drives timers after fixedTime', async ({ page }) => {
+      await loadFixture(page, 'fixture-kit');
+      await page.clock.install();
+      await page.evaluate(() => setTimeout(() => ((window as any).fixture.timerFired = true), 60_000));
+      await page.clock.runFor(61_000);
+      expect(await page.evaluate(() => (window as any).fixture.timerFired)).toBe(true);
+    });
+  });
+});

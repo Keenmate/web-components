@@ -50,7 +50,8 @@ src/devkit-root.js       DEVKIT_ROOT (Node only)
 src/helpers/             side layer: html, text, css, url, file-system, peer-modules, npm, template
 src/vite/                defineComponentConfig() + createExamplesPlugin()
   page-composer.js         fragment pages → layout, <kmwc-include>, <kmwc-demo> (pure, unit-tested)
-src/playwright/          definePlaywrightConfig()
+src/playwright/          definePlaywrightConfig(), the base test, spec helpers (loadFixture, contrast, …)
+src/fixtures/            the browser module e2e fixture pages import (markFixtureReady, recorders) — browser-safe
 src/examples/            the kit injected into example pages
   constants.js             every class / selector / storage key the kit emits (side layer)
   auto.js                  side-effect entry (virtual:kmwc-examples)
@@ -118,6 +119,7 @@ scripts/                 maintainer scripts, not shipped (spotlight ↔ web-comm
 make dev              # playground (the demo site) dev server, http://localhost:17300
 npm test              # unit tests
 npm run test:e2e      # playground e2e — dev server AND built site (Chromium)
+npm run test:e2e:all  # + Firefox and WebKit (after kit focus / keyboard / layout changes, before a release)
 npm run test:e2e:coverage   # dev-server e2e + line coverage of src/examples/*.js
 npm run readme        # regenerate catalogue (readme:check in CI)
 npm run check:contract   # --base-* reads / sets in kit, templates, playground vs the contract

@@ -82,10 +82,11 @@
     "prepublishOnly": "npm run clean:dist && npm run build",
     "clean:dist": "node -e \"for (const p of ['dist']) require('fs').rmSync(p,{recursive:true,force:true})\"",
     "clean": "node -e \"for (const p of ['dist','dist-examples']) require('fs').rmSync(p,{recursive:true,force:true})\"",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --project=chromium --project=built",
+    "test:e2e:all": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:e2e:headed": "playwright test --headed",
-    "test:e2e:install": "playwright install chromium",
+    "test:e2e:headed": "playwright test --project=chromium --headed",
+    "test:e2e:install": "playwright install chromium firefox webkit",
     "check:pages": "kmwc check-pages"
   },
   "dependencies": {

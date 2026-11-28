@@ -8,7 +8,7 @@
  *
  * Everything else comes from package.json#kmwc. Three modes:
  *
- *   vite                          dev server on kmwc.ports.dev (strict — no port hopping)
+ *   vite                          dev server on 127.0.0.1:kmwc.ports.dev (strict — no port hopping)
  *   vite build                    library build → dist/<fileName>.js + .umd.js + style.css (+ .d.ts)
  *   vite build --mode examples    static example site → dist-examples/ (every root *.html is a page)
  *
@@ -20,7 +20,7 @@ import { readdirSync, existsSync, cpSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { getKmwcConfig, getDevkitPackageJson, generateBuildDefines, getLibraryOutputFileName } from '../config.js';
 import { DEVKIT_ROOT } from '../devkit-root.js';
-import { NON_PAGE_HTML_FILES } from '../constants.js';
+import { DEV_SERVER_HOST, NON_PAGE_HTML_FILES } from '../constants.js';
 import { loadPeerModule } from '../helpers/peer-modules.js';
 import { isAbsoluteUrl, mapToPathWithoutLeadingSlash, mapToPosixPath, mapToUrlWithoutTrailingSlash } from '../helpers/url.js';
 import { PAGE_CONFIG_GLOBAL } from '../examples/constants.js';
@@ -231,6 +231,7 @@ export function defineComponentConfig(presetConfig = {}) {
       define: generateBuildDefines(config),
       plugins,
       server: {
+        host: DEV_SERVER_HOST,
         port: config.ports.dev,
         strictPort: true,
         fs: {
@@ -240,6 +241,7 @@ export function defineComponentConfig(presetConfig = {}) {
         },
       },
       preview: {
+        host: DEV_SERVER_HOST,
         port: config.ports.preview,
         strictPort: true,
       },

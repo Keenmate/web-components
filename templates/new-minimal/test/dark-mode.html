@@ -14,6 +14,10 @@
     <div style="--base-main-bg: rgb(255, 0, 0)">
         <{{TAG}} id="base-themed">--base-main-bg</{{TAG}}>
     </div>
-    <script type="module" src="/src/index.ts"></script>
+    <script type="module">
+        import '/src/index.ts';
+        import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+        markFixtureReady();
+    </script>
 </body>
 </html>

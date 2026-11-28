@@ -33,3 +33,21 @@ export function getPlaywright(root) {
     throw new Error(`${PLAYWRIGHT_MODULE_ID} is not installed in this repo — npm i -D ${PLAYWRIGHT_MODULE_ID} && npx playwright install chromium`);
   }
 }
+
+/**
+ * The @playwright/test instance running the current tests. A spec must extend the very
+ * instance the runner loaded (a second copy throws "Requiring @playwright/test second
+ * time"), so it is resolved from the runner's own script (`process.argv[1]`, inside the
+ * component's node_modules in the runner and in its workers), then from the working directory.
+ */
+export function getRunningPlaywright() {
+  const runnerScript = process.argv[1];
+  if (runnerScript && /[\/]node_modules[\/]/.test(runnerScript)) {
+    try {
+      return createRequire(resolve(runnerScript))(PLAYWRIGHT_MODULE_ID);
+    } catch {
+      // Not resolvable from the runner (an unusual install) — fall back to the working directory.
+    }
+  }
+  return getPlaywright(process.cwd());
+}

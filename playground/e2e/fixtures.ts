@@ -1,7 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { test as base, expect } from '@playwright/test';
+import { test as base } from '@keenmate/web-components-devkit/playwright';
 
+export * from '@keenmate/web-components-devkit/playwright';
+
+// The playground's base test: the devkit's (rulebook testing.md), plus coverage recording.
+//
 // `npm run test:e2e:coverage` (devkit root) sets this: every test on the dev server records
 // Chromium's JS coverage of the devkit's browser code (src/examples/*, served unbundled), and
 // scripts/e2e-coverage-report.mjs merges the files into a per-file line report. The built
@@ -12,7 +16,7 @@ const COVERED_URL_PATTERN = /\/src\/examples\/[^?]+\.js(\?|$)/;
 export const test = base.extend<{ recordCoverage: void }>({
   recordCoverage: [
     async ({ page, browserName }, use, testInfo) => {
-      const isRecording = !!COVERAGE_DIR && browserName === 'chromium' && testInfo.project.name === 'dev';
+      const isRecording = !!COVERAGE_DIR && browserName === 'chromium' && testInfo.project.name === 'chromium';
       if (!isRecording) return use();
       // Chromium only reports the scripts of the CURRENT document (resetOnNavigation: false
       // doesn't bring back a replaced one), so take a snapshot before every navigation the
@@ -38,5 +42,3 @@ export const test = base.extend<{ recordCoverage: void }>({
     { auto: true },
   ],
 });
-
-export { expect };

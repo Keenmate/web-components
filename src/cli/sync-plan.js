@@ -80,10 +80,12 @@ export function getStandardScripts(config) {
   if (existsSync(join(config.root, CEM_CONFIG_FILE))) scripts.analyze = 'cem analyze';
   if (getFirstExistingFile(config.root, PLAYWRIGHT_CONFIG_FILES)) {
     Object.assign(scripts, {
-      'test:e2e': 'playwright test',
+      // Rulebook testing.md: test:e2e = Chromium (development, the /publish gate); test:e2e:all = every project.
+      'test:e2e': 'playwright test --project=chromium',
+      'test:e2e:all': 'playwright test',
       'test:e2e:ui': 'playwright test --ui',
-      'test:e2e:headed': 'playwright test --headed',
-      'test:e2e:install': 'playwright install chromium',
+      'test:e2e:headed': 'playwright test --project=chromium --headed',
+      'test:e2e:install': 'playwright install chromium firefox webkit',
       'check:pages': 'kmwc check-pages',
     });
   }

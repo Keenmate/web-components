@@ -64,3 +64,25 @@ export const PACKAGE_FILES_EXCLUSIONS = ['!**/CLAUDE.md', '!**/.claude'];
 
 /** The variable manifest's `$schema` (Keenmate/schemas, served by schemas.keenmate.dev). */
 export const MANIFEST_SCHEMA_URL = 'https://schemas.keenmate.dev/component-variables/v1.schema.json';
+
+/**
+ * The host the dev and preview servers bind and the e2e preset targets: IPv4, because
+ * "localhost" can resolve to ::1 only, and Firefox then sometimes gets connection refused under
+ * parallel load. A browser opening http://localhost:<port> still reaches it.
+ */
+export const DEV_SERVER_HOST = '127.0.0.1';
+
+/**
+ * The fixture-page contract (rulebook testing.md), shared by the page module (/fixtures)
+ * and the spec helpers (/playwright): the ready attribute on <html> (and the one a page that
+ * timed out sets instead), the one page-hooks global and the recorders it carries, where
+ * fixture pages live and the test-id suffix of a page's event log.
+ */
+export const FIXTURE_PAGE_CONTRACT = {
+  readyAttribute: 'data-fixture-ready',
+  errorAttribute: 'data-fixture-error',
+  globalName: 'fixture',
+  kitName: 'kit',
+  pagesPath: '/test/',
+  logTestIdSuffix: '-log',
+};
