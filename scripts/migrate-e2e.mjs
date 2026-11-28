@@ -37,6 +37,8 @@ const NON_HOOK_GLOBALS = new Set([
   'requestAnimationFrame', 'scrollTo', 'scrollBy', 'matchMedia', 'open', 'alert', 'confirm', 'prompt', 'fetch',
   'setTimeout', 'setInterval', 'getComputedStyle', 'dispatchEvent', 'addEventListener', 'removeEventListener',
   'ResizeObserver', 'IntersectionObserver', 'MutationObserver', 'customElements',
+  // Element properties: a callback parameter named `window` (core's virtual window) is no global.
+  'innerHTML', 'textContent', 'innerText', 'className', 'hidden',
 ]);
 
 const argv = process.argv.slice(2);
@@ -71,8 +73,17 @@ function isCommentLine(text, index) {
   return /^\s*(\*|\/\*)/.test(linePrefix) || linePrefix.includes('//');
 }
 
+/** A static import (`import('…')` is code), through its module specifier — `import {` may span lines. */
+const IMPORT_STATEMENT = String.raw`import\s+(?!\()[^;'"]*?['"][^'"\n]+['"][ \t]*;?[ \t]*$`;
+
 function listFiles(directory, suffix) {
   return existsSync(directory) ? readdirSync(directory).filter((name) => name.endsWith(suffix)) : [];
+}
+
+/** The page modules the pages import: test/*.js and test/*.ts (core writes them in TS), not .d.ts. */
+function listPageModules() {
+  const directory = join(root, 'test');
+  return [...listFiles(directory, '.js'), ...listFiles(directory, '.ts').filter((name) => !name.endsWith('.d.ts'))];
 }
 
 function migratePage(name) {
@@ -91,7 +102,7 @@ function migratePage(name) {
       let body = html.slice(moduleStart, moduleEnd);
       // Static imports only (`import('…')` is code); with hooks, the fixtures import and
       // ensureFixtureHooks() go first — code before the page's imports may already use a hook.
-      const imports = [...body.matchAll(/^[ \t]*import\s+(?!\()[^\n]*?;?[ \t]*$/gm)];
+      const imports = [...body.matchAll(new RegExp(`^[ \t]*${IMPORT_STATEMENT}`, 'gm'))];
       const lastImport = imports.at(-1);
       const semicolon = !lastImport || lastImport[0].trimEnd().endsWith(';') ? ';' : ''; // the page's style
       const usesHooks = /window\.__[a-zA-Z]/.test(body);
@@ -247,13 +258,16 @@ function ensureHooksCall(html, label) {
   return html.slice(0, moduleStart) + body + html.slice(moduleEnd);
 }
 
-/** Names the pages assign as `window.x = …` (their hooks), besides the platform's and the library's. */
+/** Names the pages and page modules assign as `window.x = …` (their hooks), besides the platform's and the library's. */
 function getPageGlobals() {
   const names = new Set();
-  for (const name of listFiles(join(root, 'test'), '.html')) {
-    const html = readFileSync(join(root, 'test', name), 'utf8');
-    // `window.x =` — and `window.fixture.x =`, so a second run still knows what the first renamed.
-    for (const match of html.matchAll(/(?<![\w.$])window\.(?:fixture\.)?([a-zA-Z_$][\w$]*)\s*=(?!=)/g)) {
+  // `window.x =`, a TS module's `(window as unknown as T).x =` — and `….fixture.x =`, so a second
+  // run still knows what the first renamed.
+  const receiver = `(?:(?<![\\w.$])window|\\(window as (?:unknown as )?${CAST_TYPE}\\))`;
+  const pattern = new RegExp(`${receiver}\\.(?:fixture\\.)?([a-zA-Z_$][\\w$]*)\\s*=(?!=)`, 'g');
+  for (const name of [...listFiles(join(root, 'test'), '.html'), ...listPageModules()]) {
+    const text = readFileSync(join(root, 'test', name), 'utf8');
+    for (const match of text.matchAll(pattern)) {
       if (!NON_HOOK_GLOBALS.has(match[1]) && !RESERVED_KEYS.includes(match[1]) && !match[1].startsWith('__')) names.add(match[1]);
     }
   }
@@ -262,13 +276,13 @@ function getPageGlobals() {
 
 /**
  * After the rewrite: a name something sets on window.fixture, still read the old way — `window.x`,
- * `globalThis.x`, `(window as …).x` — in a page, a page module (test/*.js) or a spec. The rename
+ * `globalThis.x`, `(window as …).x` — in a page, a page module (test/*.js, *.ts) or a spec. The rename
  * can miss a form (multiselect shipped a typed cast it didn't know); this finds what is left.
  */
 function addStaleReadFollowUps() {
   const labels = [
     ...listFiles(join(root, 'test'), '.html').map((name) => `test/${name}`),
-    ...listFiles(join(root, 'test'), '.js').map((name) => `test/${name}`),
+    ...listPageModules().map((name) => `test/${name}`),
     ...listFiles(join(root, 'e2e'), '.ts').map((name) => `e2e/${name}`),
   ];
   const sources = labels.map((label) => ({ label, text: readFileSync(join(root, label), 'utf8').replace(/\r\n/g, '\n') }));
@@ -291,7 +305,7 @@ function addStaleReadFollowUps() {
 }
 
 /**
- * A page module (test/*.js, imported by the pages): `window.__x` and page globals → window.fixture.x,
+ * A page module (test/*.js or *.ts, imported by the pages): `window.__x` and page globals → window.fixture.x,
  * and it makes window.fixture itself — its top-level code runs before the importing page's body.
  */
 function migratePageModule(name) {
@@ -299,9 +313,11 @@ function migratePageModule(name) {
   const original = readFileSync(file, 'utf8');
   const newline = original.includes('\r\n') ? '\r\n' : '\n';
   let text = original.replace(/\r\n/g, '\n').replace(/window\.__([a-zA-Z])/g, 'window.fixture.$1');
+  text = renameCastPageGlobals(text);
+  text = renamePageGlobals(text, '(window as any)');
   text = renamePageGlobals(text, 'window');
   if (text.includes('window.fixture.') && !text.includes('ensureFixtureHooks')) {
-    const imports = [...text.matchAll(/^import\s+(?!\()[^\n]*$/gm)];
+    const imports = [...text.matchAll(new RegExp(`^${IMPORT_STATEMENT}`, 'gm'))];
     const semicolon = imports.length === 0 || imports.at(-1)[0].trimEnd().endsWith(';') ? ';' : '';
     const insertion = `import { ensureFixtureHooks } from '${FIXTURES_IMPORT}'${semicolon}\n\nensureFixtureHooks()${semicolon}\n`;
     const insertAt = imports.length ? imports.at(-1).index + imports.at(-1)[0].length + 1 : getModuleStart(text);
@@ -323,7 +339,7 @@ function getModuleStart(text) {
 
 const pageGlobals = getPageGlobals();
 const changedPages = listFiles(join(root, 'test'), '.html').filter(migratePage);
-const changedPageModules = listFiles(join(root, 'test'), '.js').filter(migratePageModule);
+const changedPageModules = listPageModules().filter(migratePageModule);
 // Specs and the suite's helper modules (fixtures.ts is rewritten by hand: it extends the devkit base).
 const changedSpecs = listFiles(join(root, 'e2e'), '.ts').filter((name) => name !== 'fixtures.ts').filter(migrateSpec);
 if (!isDryRun) addStaleReadFollowUps(); // reads the files as written
