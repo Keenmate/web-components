@@ -149,6 +149,23 @@ test.describe('fixture kit', () => {
     expect(await getRecordedEvents(page, { target: '<span#holder>' })).toEqual([]);
   });
 
+  test('shouldPrintToLog: false records without printing — a log the spec reads line by line stays as it was', async ({ page }) => {
+    await loadFixture(page, 'fixture-kit');
+    const holder = page.locator('#holder');
+    await attachEventRecorder(holder, ['ping'], { shouldPrintToLog: false });
+    await attachCallRecorder(holder, 'onPing', { shouldPrintToLog: false });
+    await holder.evaluate((element: any) => {
+      element.onPing(1);
+      element.dispatchEvent(new CustomEvent('ping', { detail: 1 }));
+    });
+    expect((await getRecordedTimeline(page)).map((entry) => `${entry.kind}:${entry.name}`)).toEqual(['call:onPing', 'event:ping']);
+    expect(await getLogLines(page, 'fixture-kit')).toEqual([]);
+    // the default still prints
+    await attachEventRecorder(holder, ['pong']);
+    await holder.evaluate((element) => element.dispatchEvent(new CustomEvent('pong', { detail: 2 })));
+    expect(await getLogLines(page, 'fixture-kit')).toEqual(['pong: 2']);
+  });
+
   test("createCallRecorder records calls, returns the implementation's result and shares the timeline with events", async ({ page }) => {
     await loadFixture(page, 'fixture-kit');
     expect(await page.evaluate(() => (window as any).fixture.formatLabel('abc'))).toBe('ABC');

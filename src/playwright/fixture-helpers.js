@@ -156,19 +156,19 @@ export function callMethod(locator, methodName, ...args) {
  *
  * @param {import('@playwright/test').Locator | import('@playwright/test').Page} target
  * @param {string[]} eventNames
- * @param {{ logTestId?: string, mapDetail?: (detail: any, event: Event) => unknown }} [config]
+ * @param {{ logTestId?: string, shouldPrintToLog?: boolean, mapDetail?: (detail: any, event: Event) => unknown }} [config]
  */
-export async function attachEventRecorder(target, eventNames, { logTestId, mapDetail } = {}) {
+export async function attachEventRecorder(target, eventNames, { logTestId, shouldPrintToLog = true, mapDetail } = {}) {
   const isPage = 'goto' in target;
   const elementLocator = isPage ? target.locator(':root') : target;
   await elementLocator.evaluate(
-    (element, [names, recorderLogTestId, mapDetailSource, isDocument, { globalName, kitName }]) => {
+    (element, [names, recorderLogTestId, isPrinting, mapDetailSource, isDocument, { globalName, kitName }]) => {
       const kit = window[globalName]?.[kitName];
       if (!kit) throw new Error('attachEventRecorder: the page has not loaded @keenmate/web-components-devkit/fixtures (markFixtureReady)');
       const mapDetail = mapDetailSource ? new Function(`return (${mapDetailSource});`)() : undefined;
-      kit.attachEventRecorder(isDocument ? document : element, names, { logTestId: recorderLogTestId, mapDetail });
+      kit.attachEventRecorder(isDocument ? document : element, names, { logTestId: recorderLogTestId, shouldPrintToLog: isPrinting, mapDetail });
     },
-    [eventNames, logTestId, mapDetail?.toString(), isPage, FIXTURE_PAGE_CONTRACT]
+    [eventNames, logTestId, shouldPrintToLog, mapDetail?.toString(), isPage, FIXTURE_PAGE_CONTRACT]
   );
 }
 
@@ -181,17 +181,17 @@ export async function attachEventRecorder(target, eventNames, { logTestId, mapDe
  *
  * @param {import('@playwright/test').Locator} locator
  * @param {string} propertyName
- * @param {{ returnValue?: unknown, logTestId?: string, mapArgs?: (...args: any[]) => unknown[] }} [config]
+ * @param {{ returnValue?: unknown, logTestId?: string, shouldPrintToLog?: boolean, mapArgs?: (...args: any[]) => unknown[] }} [config]
  */
-export async function attachCallRecorder(locator, propertyName, { returnValue, logTestId, mapArgs } = {}) {
+export async function attachCallRecorder(locator, propertyName, { returnValue, logTestId, shouldPrintToLog = true, mapArgs } = {}) {
   await locator.evaluate(
-    (element, [name, result, recorderLogTestId, mapArgsSource, { globalName, kitName }]) => {
+    (element, [name, result, recorderLogTestId, isPrinting, mapArgsSource, { globalName, kitName }]) => {
       const kit = window[globalName]?.[kitName];
       if (!kit) throw new Error('attachCallRecorder: the page has not loaded @keenmate/web-components-devkit/fixtures (markFixtureReady)');
       const mapArgs = mapArgsSource ? new Function(`return (${mapArgsSource});`)() : undefined;
-      element[name] = kit.createCallRecorder(name, () => result, { logTestId: recorderLogTestId, mapArgs });
+      element[name] = kit.createCallRecorder(name, () => result, { logTestId: recorderLogTestId, shouldPrintToLog: isPrinting, mapArgs });
     },
-    [propertyName, returnValue, logTestId, mapArgs?.toString(), FIXTURE_PAGE_CONTRACT]
+    [propertyName, returnValue, logTestId, shouldPrintToLog, mapArgs?.toString(), FIXTURE_PAGE_CONTRACT]
   );
 }
 

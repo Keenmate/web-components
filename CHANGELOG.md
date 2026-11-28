@@ -26,6 +26,9 @@
 - **`renderLogLine(name, detail)` on the page recorder (`/fixtures`)** — writes the log line
   itself; web-treeview's 57 log assertions read `type:summary` (no space), so its `logEvents()`
   moved onto the recorder without rewriting them.
+- **`shouldPrintToLog: false` on every recorder** (page `attachEventRecorder` / `createCallRecorder`,
+  spec `attachEventRecorder` / `attachCallRecorder`) — records without printing. web-dropzone's
+  upload-handler call recorder would otherwise add lines to logs its specs read line by line.
 - **`scripts/migrate-e2e.mjs`** (maintainer script, not shipped) — the mechanical part of moving a
   component's suite onto `testing.md`: `markFixtureReady()` / `ensureFixtureHooks()` wiring in
   every fixture page, `window.__x` → `window.fixture.x`, `/test/` navigations → `loadFixture`; then

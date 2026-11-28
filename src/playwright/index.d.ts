@@ -121,9 +121,9 @@ export function setAttribute(locator: Locator, attributeName: string, value: str
 /** Call an element method; its awaited result is made serializable like getProperty's. */
 export function callMethod<TResult = unknown>(locator: Locator, methodName: string, ...args: unknown[]): Promise<TResult>;
 /** Record events from a spec: on the locator's element, or on `document` for a Page. `mapDetail` / `mapArgs` are sent as source (no closures). The page must have loaded the fixture module. */
-export function attachEventRecorder(target: Locator | Page, eventNames: string[], config?: { logTestId?: string; mapDetail?: (detail: any, event: Event) => unknown }): Promise<void>;
+export function attachEventRecorder(target: Locator | Page, eventNames: string[], config?: { logTestId?: string; shouldPrintToLog?: boolean; mapDetail?: (detail: any, event: Event) => unknown }): Promise<void>;
 /** Set an element's callback property to a call recorder (calls → getRecordedCalls / getRecordedTimeline); it returns `returnValue`. */
-export function attachCallRecorder(locator: Locator, propertyName: string, config?: { returnValue?: unknown; logTestId?: string; mapArgs?: (...args: any[]) => unknown[] }): Promise<void>;
+export function attachCallRecorder(locator: Locator, propertyName: string, config?: { returnValue?: unknown; logTestId?: string; shouldPrintToLog?: boolean; mapArgs?: (...args: any[]) => unknown[] }): Promise<void>;
 /**
  * Run `script` in every page before the page's own scripts, with the page's `window.fixture`
  * (created here, kept by the page) and `arg`. Sent as source: pass spec values in `arg` (JSON).

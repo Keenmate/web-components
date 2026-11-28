@@ -189,14 +189,15 @@ function renderLogLine(name, detail) {
  * `config.mapDetail(detail, event)` replaces what is recorded and printed: a projection that
  * keeps a big detail readable (`(detail) => detail.file.name`), or a fact only true at dispatch
  * time (`() => element.selectedValue`). `config.logTestId` picks the log on a page with several;
+ * `config.shouldPrintToLog: false` records without printing (a log the spec reads line by line);
  * `config.renderLogLine(name, detail)` writes the log line itself (a suite whose specs read an
  * older `name:detail` format).
  *
  * @param {EventTarget} element
  * @param {string[]} eventNames
- * @param {{ mapDetail?: (detail: unknown, event: Event) => unknown, logTestId?: string, renderLogLine?: (name: string, detail: unknown) => string }} [config]
+ * @param {{ mapDetail?: (detail: unknown, event: Event) => unknown, logTestId?: string, shouldPrintToLog?: boolean, renderLogLine?: (name: string, detail: unknown) => string }} [config]
  */
-export function attachEventRecorder(element, eventNames, { mapDetail, logTestId, renderLogLine: renderLine = renderLogLine } = {}) {
+export function attachEventRecorder(element, eventNames, { mapDetail, logTestId, shouldPrintToLog = true, renderLogLine: renderLine = renderLogLine } = {}) {
   const hooks = ensureFixtureHooks();
   const currentTarget = mapToSerializable(element);
   const handleEvent = (event) => {
@@ -210,7 +211,7 @@ export function attachEventRecorder(element, eventNames, { mapDetail, logTestId,
       composed: event.composed,
       order: ++recordingOrder,
     });
-    appendLogLine(renderLine(event.type, detail), logTestId);
+    if (shouldPrintToLog) appendLogLine(renderLine(event.type, detail), logTestId);
   };
   for (const eventName of eventNames) element.addEventListener(eventName, handleEvent);
   return () => {
@@ -223,19 +224,20 @@ export function attachEventRecorder(element, eventNames, { mapDetail, logTestId,
  * the page's log), then returns what `implementation` returns — for callback properties
  * (`onBeforeX`, renderers) a spec asserts were called. `order` is shared with the event
  * recorders, so a spec can assert "callback, then event". `config.mapArgs(...args)` replaces
- * the recorded arguments (an array) — e.g. a file name instead of the File.
+ * the recorded arguments (an array) — e.g. a file name instead of the File; `config.shouldPrintToLog:
+ * false` keeps the calls out of the page's log.
  *
  * @template {(...args: any[]) => any} T
  * @param {string} name
  * @param {T} [implementation]
- * @param {{ mapArgs?: (...args: Parameters<T>) => unknown[], logTestId?: string }} [config]
+ * @param {{ mapArgs?: (...args: Parameters<T>) => unknown[], logTestId?: string, shouldPrintToLog?: boolean }} [config]
  */
-export function createCallRecorder(name, implementation, { mapArgs, logTestId } = {}) {
+export function createCallRecorder(name, implementation, { mapArgs, logTestId, shouldPrintToLog = true } = {}) {
   const hooks = ensureFixtureHooks();
   return (...args) => {
     const recordedArgs = mapToSerializable(mapArgs ? mapArgs(...args) : args);
     hooks.calls.push({ name, args: recordedArgs, order: ++recordingOrder });
-    appendLogLine(`${name}(${recordedArgs.map((arg) => JSON.stringify(arg) ?? 'undefined').join(', ')})`, logTestId);
+    if (shouldPrintToLog) appendLogLine(`${name}(${recordedArgs.map((arg) => JSON.stringify(arg) ?? 'undefined').join(', ')})`, logTestId);
     return implementation?.(...args);
   };
 }

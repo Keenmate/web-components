@@ -40,6 +40,8 @@ export interface EventRecorderConfig {
   mapDetail?: (detail: any, event: Event) => unknown;
   /** The log to print to, on a page with several (`data-testid`); default: the page's first `-log`. */
   logTestId?: string;
+  /** Print each event to the log (default true); false records only — for a log the spec reads line by line. */
+  shouldPrintToLog?: boolean;
   /** The log line for one event; default `name: detail` (a string detail bare, anything else JSON). */
   renderLogLine?: (name: string, detail: any) => string;
 }
@@ -54,7 +56,7 @@ export function attachEventRecorder(element: EventTarget, eventNames: string[], 
 export function createCallRecorder<T extends (...args: any[]) => any>(
   name: string,
   implementation?: T,
-  config?: { mapArgs?: (...args: Parameters<T>) => unknown[]; logTestId?: string }
+  config?: { mapArgs?: (...args: Parameters<T>) => unknown[]; logTestId?: string; shouldPrintToLog?: boolean }
 ): (...args: Parameters<T>) => ReturnType<T> | undefined;
 
 /** A value page.evaluate can return: Set → array, Map → object, File → `{ name, size, type }`, elements → `<tag#id>`, functions → their name, depth-limited. */
