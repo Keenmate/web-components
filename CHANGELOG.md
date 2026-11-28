@@ -1,5 +1,40 @@
 # Changelog
 
+## [1.0.0-rc18] - 2026-11-28
+
+### Added
+
+- **Waits that replace fixed sleeps (`/playwright`).** `waitForAnimations(locator)` waits for every
+  finite CSS transition / animation on the element, its light-DOM subtree and its shadow trees
+  (endless spinners are skipped). `expectUnchanged(read, { duration, message })` reads a value,
+  keeps reading it for `UNCHANGED_DURATION` (300 ms, exported) and fails on the first change with
+  expect's diff; it returns the value. Migrating web-multiselect left six commented
+  `waitForTimeout`s proving an absence, each with its own guess at "long enough" — the rulebook's
+  C-TE-6 now rejects every fixed sleep, so these two (and `page.clock`) are the replacements.
+- **`attachFixtureInitScript(page, (hooks, arg) => …, arg)` (`/playwright`)** — runs before the
+  page's scripts with `window.fixture` already made, for a hook a test needs before load (a spy on
+  a prototype and the list it fills). A bare `page.addInitScript` writing `window.fixture.x` threw
+  inside the init script (nothing existed yet) and the test failed later on an undefined list.
+- **`scripts/migrate-e2e.mjs`** (maintainer script, not shipped) — the mechanical part of moving a
+  component's suite onto `testing.md`: `markFixtureReady()` / `ensureFixtureHooks()` wiring in
+  every fixture page, `window.__x` → `window.fixture.x`, `/test/` navigations → `loadFixture`; then
+  it lists what needs a person (reserved keys, hooks written before `window.fixture` exists,
+  hand-written event logs, fixed sleeps, local helper copies). Never touches CHANGELOG or docs.
+
+### Changed
+
+- **`window.fixture.events` / `.calls` / `.clipboard` / `.kit` are reserved.** `ensureFixtureHooks()`
+  throws when one holds the page's own value (an event log keyed by name, a call counter), and
+  `markFixtureReady()` turns that into the page's `data-fixture-error`, so `loadFixture` names the
+  key. Three web-multiselect pages had replaced the recorder's `events` list with their own object
+  and nothing noticed.
+
+### Internal
+
+- Playground: `fixture-kit` covers the reserved keys, the init script, `expectUnchanged` and
+  `waitForAnimations` (light DOM, shadow tree, an endless spinner); `devkit.spec.ts` drops its last
+  two sleeps and its in-page WCAG maths for `waitForAnimations` / `getRenderedContrast`.
+
 ## [1.0.0-rc17] - 2026-11-28 [PUBLISHED]
 
 ### Added

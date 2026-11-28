@@ -5,8 +5,9 @@
     <title>Test — fixture kit</title>
     <script>
         // A hooks object made before the fixture module loads (an init script or a classic
-        // script does this): ensureFixtureHooks() must add the lists the recorders need.
-        window.fixture = { madeByPage: true };
+        // script does this): ensureFixtureHooks() must add the lists the recorders need. `??=`
+        // keeps one an init script (attachFixtureInitScript) made even earlier.
+        (window.fixture ??= {}).madeByPage = true;
     </script>
 </head>
 <body>
@@ -46,6 +47,22 @@
             <span id="contrast-stacked" style="display: block; background: rgb(0 0 0 / 0.5); color: rgb(255 255 255)">white on 50% black over white</span>
         </div>
         <span id="contrast-on-canvas" style="color: rgb(255 255 255)">white text, nothing painted behind it</span>
+    </div>
+
+    <div class="fixture">
+        <div class="fixture-label">transitions: light DOM, a shadow tree, and an endless spinner</div>
+        <style>
+            .pg-fade { opacity: 0; transition: opacity 400ms linear; }
+            .pg-fade.is-shown { opacity: 1; }
+            .pg-spinner { display: inline-block; animation: pg-spin 1s linear infinite; }
+            @keyframes pg-spin { to { transform: rotate(1turn); } }
+        </style>
+        <button id="fade-in" type="button" onclick="document.querySelectorAll('#fade-light, #fade-shadow').forEach((element) => element.classList.add('is-shown'))">fade in</button>
+        <div id="fade-host">
+            <div id="fade-light" class="pg-fade">light DOM</div>
+            <pg-fade-element id="fade-shadow" class="pg-fade-host"></pg-fade-element>
+            <span class="pg-spinner">◌</span>
+        </div>
     </div>
 
     <div class="fixture">
@@ -109,7 +126,22 @@
             }
         });
 
-        if (new URLSearchParams(location.search).has('stuck')) {
+        // Its transition runs in its shadow tree: the host's class toggles the inner element.
+        customElements.define('pg-fade-element', class extends HTMLElement {
+            static observedAttributes = ['class'];
+            constructor() {
+                super();
+                this.attachShadow({ mode: 'open' }).innerHTML =
+                    '<style>div { opacity: 0; transition: opacity 400ms linear; } :host(.is-shown) div { opacity: 1; }</style><div part="inner">shadow tree</div>';
+            }
+        });
+
+        const searchParams = new URLSearchParams(location.search);
+        if (searchParams.has('reserved')) {
+            // A page hook under a key the devkit owns: the page reports it instead of getting ready.
+            window.fixture.events = { change: [] };
+        }
+        if (searchParams.has('stuck')) {
             // An element nobody defines: the page gives up and says why.
             document.body.append(document.createElement('pg-never-defined'));
             markFixtureReady({ timeout: 500 });

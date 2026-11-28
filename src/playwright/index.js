@@ -37,12 +37,14 @@ export {
   setAttribute,
   callMethod,
   attachEventRecorder,
+  attachFixtureInitScript,
   attachClipboardRecorder,
   setClipboardFailing,
   getClipboardText,
 } from './fixture-helpers.js';
 export { parseColor, getCompositeColor, getRelativeLuminance, getContrastRatio, getRgbaColors, getRenderedColors, getRenderedContrast } from './contrast.js';
 export { VIEWPORTS } from './viewports.js';
+export { expectUnchanged, waitForAnimations, UNCHANGED_DURATION } from './waits.js';
 export { DEV_SERVER_HOST };
 
 /** Specs that need real touch input or the phone presentation: run only in the touch projects. */

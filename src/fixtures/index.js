@@ -23,12 +23,23 @@ let recordingOrder = 0;
  * A hooks object the page (or an init script) created itself gets the missing lists added.
  * The recorders are also reachable as `window.fixture.kit` (not enumerable), which is how the
  * spec-side helpers (attachEventRecorder on a locator, getProperty) use them.
+ * `events`, `calls`, `clipboard` and `kit` are the devkit's: a page that put something else
+ * there gets an error naming the key (markFixtureReady reports it as the page's error).
  */
 export function ensureFixtureHooks() {
   const hooks = (window[FIXTURE_PAGE_CONTRACT.globalName] ??= {});
+  for (const listName of FIXTURE_PAGE_CONTRACT.reservedListNames) {
+    if (hooks[listName] !== undefined && !Array.isArray(hooks[listName])) {
+      throw new Error(`window.${FIXTURE_PAGE_CONTRACT.globalName}.${listName} is the devkit's list — name the page's own hook differently`);
+    }
+  }
   hooks.events ??= [];
   hooks.calls ??= [];
-  if (!Object.hasOwn(hooks, FIXTURE_PAGE_CONTRACT.kitName)) {
+  const kitDescriptor = Object.getOwnPropertyDescriptor(hooks, FIXTURE_PAGE_CONTRACT.kitName);
+  if (kitDescriptor?.enumerable) {
+    throw new Error(`window.${FIXTURE_PAGE_CONTRACT.globalName}.${FIXTURE_PAGE_CONTRACT.kitName} is the devkit's — name the page's own hook differently`);
+  }
+  if (!kitDescriptor) {
     Object.defineProperty(hooks, FIXTURE_PAGE_CONTRACT.kitName, {
       value: { attachEventRecorder, createCallRecorder, mapToSerializable },
       enumerable: false,
@@ -73,12 +84,18 @@ function waitForFrames(count) {
  * - two frames have rendered.
  * Call it after the page's own setup (options assigned, data fetched, recorders attached).
  * When that takes longer than `timeout` ms, the page sets `<html data-fixture-error="…">`
- * instead, naming what it waited for, and loadFixture fails with that message.
+ * instead, naming what it waited for, and loadFixture fails with that message — as it does when
+ * the page put its own value under a reserved `window.fixture` key (ensureFixtureHooks).
  *
  * @param {{ shouldAwaitDefinitions?: boolean, shouldAwaitSettled?: boolean, timeout?: number }} [config]
  */
 export async function markFixtureReady({ shouldAwaitDefinitions = true, shouldAwaitSettled = true, timeout = DEFAULT_READY_TIMEOUT } = {}) {
-  ensureFixtureHooks();
+  try {
+    ensureFixtureHooks();
+  } catch (error) {
+    document.documentElement.setAttribute(FIXTURE_PAGE_CONTRACT.errorAttribute, error.message);
+    return;
+  }
   let waitingFor = '';
   const waitUntilReady = async () => {
     if (shouldAwaitDefinitions) {

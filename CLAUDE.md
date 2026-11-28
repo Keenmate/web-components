@@ -69,7 +69,8 @@ templates/               generated-file templates, examples-layout.html, templat
                          scaffold) + templates/new-minimal (overlay for --minimal)
 playground/              real component made by `kmwc new`, linked via file:.. — the e2e target
 test/                    node:test unit tests
-scripts/                 maintainer scripts, not shipped (spotlight ↔ web-commandpalette mirror check)
+scripts/                 maintainer scripts, not shipped (spotlight ↔ web-commandpalette mirror check,
+                         migrate-e2e.mjs: the mechanical part of moving a repo's e2e suite onto testing.md)
 ```
 
 ## Rules

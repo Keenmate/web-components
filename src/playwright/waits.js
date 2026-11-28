@@ -1,0 +1,55 @@
+/**
+ * Waits that replace fixed sleeps (rulebook testing.md → "Waiting"): a spec waits for a state
+ * (`expect(…)`, `expect.poll`), for the element's animations (waitForAnimations), or proves that
+ * nothing changes for a while (expectUnchanged). `page.waitForTimeout` is never the answer.
+ */
+import { expect } from './base-test.js';
+
+/** How long "nothing happens" is watched: past a frame, a microtask chain and a short timer. */
+export const UNCHANGED_DURATION = 300;
+const UNCHANGED_INTERVAL = 25;
+
+/**
+ * Read a value now, keep reading it for `duration` ms, and fail as soon as it differs (deep
+ * equality, with expect's diff) — for "the dropdown stays open", "no second event". Returns the
+ * value, so `expect(await expectUnchanged(() => isOpen(picker))).toBe(true)` states both.
+ *
+ * @template TValue
+ * @param {() => TValue | Promise<TValue>} read
+ * @param {{ duration?: number, message?: string }} [config]
+ * @returns {Promise<TValue>}
+ */
+export async function expectUnchanged(read, { duration = UNCHANGED_DURATION, message } = {}) {
+  const initialValue = await read();
+  const deadline = Date.now() + duration;
+  while (Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, Math.min(UNCHANGED_INTERVAL, Math.max(0, deadline - Date.now()))));
+    const currentValue = await read();
+    expect(currentValue, message ?? `value changed within ${duration} ms`).toEqual(initialValue);
+  }
+  return initialValue;
+}
+
+/**
+ * Wait until every CSS transition / animation on the locator's element and inside it — its
+ * light-DOM subtree and its shadow trees — has finished (or was cancelled). Call it after the
+ * change that starts them; reading them flushes styles, so a transition the change caused is
+ * already running.
+ *
+ * @param {import('@playwright/test').Locator} locator
+ */
+export async function waitForAnimations(locator) {
+  await locator.evaluate(async (element) => {
+    const isInside = (node) => {
+      for (let current = node; current; current = current.parentNode ?? current.host) {
+        if (current === element) return true;
+      }
+      return false;
+    };
+    const animations = document.getAnimations().filter((animation) => {
+      const target = animation.effect?.target;
+      return target && isInside(target) && animation.effect.getComputedTiming().iterations !== Infinity;
+    });
+    await Promise.all(animations.map((animation) => animation.finished.catch(() => undefined)));
+  });
+}

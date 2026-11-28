@@ -150,6 +150,23 @@ export async function attachEventRecorder(target, eventNames, config = {}) {
 }
 
 /**
+ * Run `script` in every page of `page` before the page's own scripts, with the page's
+ * `window.fixture` (created here; the page's ensureFixtureHooks() keeps it) and `arg` — for a
+ * hook a test needs before load: a spy on a prototype, a list the spy fills. `script` is sent as
+ * its source, like page.addInitScript's, so it can't close over spec variables; pass them in
+ * `arg` (JSON-serializable).
+ *
+ * @template TArg
+ * @param {import('@playwright/test').Page} page
+ * @param {(hooks: Record<string, any>, arg: TArg) => void} script
+ * @param {TArg} [arg]
+ */
+export async function attachFixtureInitScript(page, script, arg) {
+  const { globalName } = FIXTURE_PAGE_CONTRACT;
+  await page.addInitScript({ content: `(${script})((window.${globalName} ??= {}), ${JSON.stringify(arg ?? null)});` });
+}
+
+/**
  * Replace the clipboard in every page of `page` with a recorder: what a copy button writes —
  * through `navigator.clipboard.writeText` or the `document.execCommand('copy')` fallback (the
  * selected text) — lands in `window.fixture.clipboard` (read it with getClipboardText), and

@@ -168,6 +168,9 @@ devkit never loads a second copy.
 | `setProperty` / `setAttribute(locator, …)` | then await the element's `whenSettled()` when it has one; `setAttribute(…, null)` removes |
 | `attachClipboardRecorder(page, { shouldFail? })`, `setClipboardFailing(page, bool)`, `getClipboardText(page)` | `writeText`, `readText` and the `execCommand('copy')` fallback in every engine (no permissions, no OS clipboard); `shouldFail` for the "copy failed" path |
 | `VIEWPORTS.phonePortrait` / `.phoneLandscape` / `.tabletPortrait` / `.desktop` | shared sizes |
+| `waitForAnimations(locator)` | waits for every finite CSS transition / animation on the element, its subtree and its shadow trees — after a hover, a theme switch, an opening panel |
+| `expectUnchanged(read, { duration?, message? })` | reads a value, keeps reading it for `UNCHANGED_DURATION` (300 ms) and fails on the first change; returns it — "stays open", "no second event": `expect(await expectUnchanged(() => isOpen(picker))).toBe(true)` |
+| `attachFixtureInitScript(page, (hooks, arg) => …, arg)` | runs before the page's scripts with `window.fixture` already made — a spy on a prototype, a list it fills; pass spec values in `arg` (it is sent as source) |
 | `getRenderedColors(locator, { canvasColor? })` | `{ foreground, background }` — the text colour and the opaque background behind it (own + ancestors' backgrounds in the flat tree, over the page canvas: white in light mode, dark in dark mode) |
 | `getRenderedContrast(locator, { canvasColor? })` | the WCAG ratio of those two |
 | `getContrastRatio`, `parseColor`, `getCompositeColor`, `getRelativeLuminance`, `getRgbaColors` | the parts (`getRgbaColors` converts `oklch()` / `color-mix()` in the page) |
@@ -192,6 +195,12 @@ devkit never loads a second copy.
   elements; a `defer`red one is skipped — it settles only once released), then two frames. Call it
   after the page's own setup (data fetched, options set). After `timeout` (10 s) it sets
   `<html data-fixture-error="…">` naming what it waited for, and `loadFixture` fails with that.
+  Async work the page starts itself (a fetch, an index built in batches) is the page's to await
+  before the call — the module only knows definitions and `whenSettled()`.
+- **Reserved keys:** `window.fixture.events`, `.calls`, `.clipboard` and `.kit` are the devkit's.
+  A page that puts its own value there (a log keyed by event name) gets an error naming the key
+  instead of the ready signal. A classic script that runs before the module writes
+  `(window.fixture ??= {}).x = …`, never `window.fixture = { … }`.
 - **An event record** is `{ name, target, currentTarget, detail, bubbles, composed, order }`:
   `target` dispatched it, `currentTarget` is where the recorder listens (`[#document]` on
   `document`), `order` is its place in the page's one timeline of events and calls.

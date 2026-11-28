@@ -15,6 +15,10 @@ import {
   callMethod,
   attachEventRecorder,
   attachClipboardRecorder,
+  attachFixtureInitScript,
+  expectUnchanged,
+  waitForAnimations,
+  UNCHANGED_DURATION,
   setClipboardFailing,
   getClipboardText,
   getRenderedColors,
@@ -47,6 +51,50 @@ test.describe('fixture kit', () => {
 
   test('a page that never gets ready fails loadFixture with what it waited for', async ({ page }) => {
     await expect(loadFixture(page, 'fixture-kit?stuck')).rejects.toThrow(/not ready after 500 ms — waiting for definition of .*pg-never-defined/);
+  });
+
+  test("a page hook under a reserved key (events, calls, clipboard, kit) fails loadFixture with the key", async ({ page }) => {
+    await expect(loadFixture(page, 'fixture-kit?reserved')).rejects.toThrow(/window\.fixture\.events is the devkit's list/);
+  });
+
+  test('attachFixtureInitScript runs before the page with its arg; the page keeps the hooks', async ({ page }) => {
+    await attachFixtureInitScript(
+      page,
+      (hooks, arg) => {
+        hooks.fromInitScript = { arg, readyState: document.readyState };
+      },
+      { greeting: 'hi' }
+    );
+    await loadFixture(page, 'fixture-kit');
+    const hooks = await page.evaluate(() => ({ ...(window as any).fixture }));
+    expect(hooks.fromInitScript).toEqual({ arg: { greeting: 'hi' }, readyState: 'loading' });
+    expect(hooks.madeByPage).toBe(true);
+  });
+
+  test('expectUnchanged returns a value that held still, and fails on the first change', async ({ page }) => {
+    await loadFixture(page, 'fixture-kit');
+    const readCounter = () => page.evaluate(() => (window as any).fixture.counter);
+    await page.evaluate(() => ((window as any).fixture.counter = 0));
+    const startedAt = Date.now();
+    expect(await expectUnchanged(readCounter)).toBe(0);
+    expect(Date.now() - startedAt).toBeGreaterThanOrEqual(UNCHANGED_DURATION);
+
+    await page.evaluate(() => setTimeout(() => ((window as any).fixture.counter = 1), 100));
+    await expect(expectUnchanged(readCounter, { message: 'counter' })).rejects.toThrow(/counter/);
+  });
+
+  test('waitForAnimations waits for transitions in the light DOM and shadow trees, not for endless ones', async ({ page }) => {
+    await loadFixture(page, 'fixture-kit');
+    const readOpacities = () =>
+      page.evaluate(() => [
+        getComputedStyle(document.getElementById('fade-light')!).opacity,
+        getComputedStyle(document.getElementById('fade-shadow')!.shadowRoot!.querySelector('div')!).opacity,
+      ]);
+    await page.locator('#fade-in').click();
+    // Mid-transition right after the click: the wait below is what makes them 1.
+    expect((await readOpacities()).map(Number).every((opacity) => opacity < 1)).toBe(true);
+    await waitForAnimations(page.locator('#fade-host'));
+    expect(await readOpacities()).toEqual(['1', '1']);
   });
 
   test('waitForFixtureReady waits for the signal again after a reload', async ({ page }) => {

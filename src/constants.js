@@ -85,4 +85,6 @@ export const FIXTURE_PAGE_CONTRACT = {
   kitName: 'kit',
   pagesPath: '/test/',
   logTestIdSuffix: '-log',
+  /** `window.fixture` lists the devkit owns: the recorders' and the clipboard recorder's. A page names its own hooks differently. */
+  reservedListNames: ['events', 'calls', 'clipboard'],
 };

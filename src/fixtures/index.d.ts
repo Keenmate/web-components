@@ -17,7 +17,7 @@ declare global {
   }
 }
 
-/** `window.fixture`, created on first use; a hooks object the page made itself gets the missing lists. */
+/** `window.fixture`, created on first use; a hooks object the page made itself gets the missing lists. Throws when `events`, `calls`, `clipboard` or `kit` holds the page's own value. */
 export function ensureFixtureHooks(): FixtureHooks;
 
 export interface FixtureReadyConfig {

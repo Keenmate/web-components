@@ -115,6 +115,11 @@ export function callMethod<TResult = unknown>(locator: Locator, methodName: stri
 /** Record events from a spec: on the locator's element, or on `document` for a Page. The page must have loaded the fixture module. */
 export function attachEventRecorder(target: Locator | Page, eventNames: string[], config?: { logTestId?: string }): Promise<void>;
 /**
+ * Run `script` in every page before the page's own scripts, with the page's `window.fixture`
+ * (created here, kept by the page) and `arg`. Sent as source: pass spec values in `arg` (JSON).
+ */
+export function attachFixtureInitScript<TArg = null>(page: Page, script: (hooks: Record<string, any>, arg: TArg) => void, arg?: TArg): Promise<void>;
+/**
  * Replace the clipboard with a recorder (writeText, readText and execCommand('copy'); all engines,
  * no permissions, no OS clipboard). `shouldFail` makes writes reject. Call before the page loads.
  */
@@ -123,6 +128,15 @@ export function attachClipboardRecorder(page: Page, config?: { shouldFail?: bool
 export function setClipboardFailing(page: Page, isFailing: boolean): Promise<void>;
 /** The last text written through the clipboard recorder, or null. */
 export function getClipboardText(page: Page): Promise<string | null>;
+
+// ── Waits ────────────────────────────────────────────────────────────────────
+
+/** How long expectUnchanged watches by default (ms). */
+export const UNCHANGED_DURATION: number;
+/** Read a value now, keep reading it for `duration` ms (default UNCHANGED_DURATION), fail on the first change; returns the value. */
+export function expectUnchanged<TValue>(read: () => TValue | Promise<TValue>, config?: { duration?: number; message?: string }): Promise<TValue>;
+/** Wait for every finite CSS transition / animation on the element and inside it (light DOM and shadow trees) to finish. */
+export function waitForAnimations(locator: Locator): Promise<void>;
 
 // ── Viewports ────────────────────────────────────────────────────────────────
 
