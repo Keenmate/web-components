@@ -29,6 +29,8 @@ import { join, resolve } from 'node:path';
 
 const FIXTURES_IMPORT = '@keenmate/web-components-devkit/fixtures';
 const RESERVED_KEYS = ['events', 'calls', 'clipboard', 'kit'];
+/** The type in `(window as unknown as T)`: a named type or a literal, one level of nesting deep. */
+const CAST_TYPE = '(?:\\w+|\\{(?:[^{}]|\\{[^{}]*\\})*\\})';
 /** `window.x = …` in a page that is the platform's or the library's, not a page hook. */
 const NON_HOOK_GLOBALS = new Set([
   'fixture', 'components', 'location', 'name', 'onerror', 'onload', 'onunhandledrejection', 'requestIdleCallback',
@@ -89,20 +91,22 @@ function migratePage(name) {
       let body = html.slice(moduleStart, moduleEnd);
       // Static imports only (`import('…')` is code); with hooks, the fixtures import and
       // ensureFixtureHooks() go first — code before the page's imports may already use a hook.
-      const imports = [...body.matchAll(/^[ \t]*import\s+(?!\()[^\n]*;[ \t]*$/gm)];
+      const imports = [...body.matchAll(/^[ \t]*import\s+(?!\()[^\n]*?;?[ \t]*$/gm)];
       const lastImport = imports.at(-1);
+      const semicolon = !lastImport || lastImport[0].trimEnd().endsWith(';') ? ';' : ''; // the page's style
       const usesHooks = /window\.__[a-zA-Z]/.test(body);
       if (!lastImport && !usesHooks) {
         addFollowUp(label, getLineNumber(html, moduleStart), 'module script without an import — wire markFixtureReady() by hand');
       } else {
         const indent = (body.match(/\n([ \t]+)\S/) ?? [undefined, '        '])[1];
         const names = usesHooks ? 'ensureFixtureHooks, markFixtureReady' : 'markFixtureReady';
-        let insertion = `\n${indent}import { ${names} } from '${FIXTURES_IMPORT}';`;
-        if (usesHooks) insertion += `\n\n${indent}ensureFixtureHooks();`;
+        let insertion = `\n${indent}import { ${names} } from '${FIXTURES_IMPORT}'${semicolon}`;
+        if (usesHooks) insertion += `\n\n${indent}ensureFixtureHooks()${semicolon}`;
         const scriptOpening = '<script type="module">';
         const insertAt = usesHooks ? scriptOpening.length : lastImport.index + lastImport[0].length;
         body = body.slice(0, insertAt) + insertion + (usesHooks ? '\n' : '') + body.slice(insertAt);
-        body = `${body.replace(/\s*$/, '')}\n\n${indent}markFixtureReady();\n${indent.slice(0, Math.max(0, indent.length - 4))}`;
+        const closingIndent = body.match(/\n([ \t]*)$/)?.[1] ?? ''; // what stood before </script>
+        body = `${body.replace(/\s*$/, '')}\n\n${indent}markFixtureReady()${semicolon}\n${closingIndent}`;
         html = html.slice(0, moduleStart) + body + html.slice(moduleEnd);
       }
     }
@@ -145,15 +149,16 @@ function migrateSpec(name) {
   const label = `e2e/${name}`;
 
   text = text.replace(/\(window as any\)\.__([a-zA-Z])/g, '(window as any).fixture.$1');
+  text = text.replace(new RegExp(`\\(window as unknown as ${CAST_TYPE}\\)\\.__([a-zA-Z])`, 'g'), '(window as any).fixture.$1');
   if (/const w = window as any;/.test(text)) text = text.replace(/\bw\.__([a-zA-Z])/g, 'w.fixture.$1');
   text = renameCastPageGlobals(text);
   text = renamePageGlobals(text, '(window as any)');
   text = renamePageGlobals(text, 'window'); // inside code strings / evaluate bodies
   if (/const w = window as any;/.test(text)) text = renamePageGlobals(text, 'w');
 
-  text = text.replace(/const ([A-Z_]+) = '\/test\/([\w-]+)\.html([^']*)';/g, (_, constant, area, suffix) => `const ${constant} = '${area}${suffix}';`);
+  text = text.replace(/const ([A-Z_]+) = '\/test\/([\w-]+)\.html([^']*)'(;?)/g, (_, constant, area, suffix, semicolon) => `const ${constant} = '${area}${suffix}'${semicolon}`);
   // Page constants — converted now or on an earlier run: `'area'` naming an existing test/area.html.
-  const pageConstants = [...text.matchAll(/const ([A-Z_]+) = '([\w-]+)(?:[?#][^']*)?';/g)]
+  const pageConstants = [...text.matchAll(/const ([A-Z_]+) = '([\w-]+)(?:[?#][^']*)?'/g)]
     .filter((match) => existsSync(join(root, 'test', `${match[2]}.html`)))
     .map((match) => match[1]);
   for (const constant of pageConstants) {
@@ -169,7 +174,7 @@ function migrateSpec(name) {
   }
   text = text.replace(/(\w+)\.goto\('\/test\/([\w-]+)\.html([^']*)'\)/g, `loadFixture($1, '$2$3')`);
   if (text.includes('loadFixture(') && !/import \{[^}]*\bloadFixture\b/.test(text)) {
-    text = text.replace(/import \{ ([^}]*) \} from '\.\/fixtures';/, (_, names) => `import { ${names}, loadFixture } from './fixtures';`);
+    text = text.replace(/import \{ ([^}]*) \} from '\.\/fixtures'(;?)/, (_, names, semicolon) => `import { ${names}, loadFixture } from './fixtures'${semicolon}`);
   }
 
   for (const match of text.matchAll(/\b__[a-z]\w*/g)) {
@@ -219,8 +224,7 @@ function renamePageGlobals(text, receiver) {
 function renameCastPageGlobals(text) {
   if (pageGlobals.size === 0) return text;
   const names = [...pageGlobals].join('|');
-  const typeLiteral = '\\{(?:[^{}]|\\{[^{}]*\\})*\\}'; // one level of nesting: { x: { open(): void } }
-  const pattern = new RegExp(`\\(window as unknown as ${typeLiteral}\\)\\.(${names})\\b`, 'g');
+  const pattern = new RegExp(`\\(window as unknown as ${CAST_TYPE}\\)\\.(${names})\\b`, 'g');
   return text.replace(pattern, '(window as any).fixture.$1');
 }
 
@@ -231,14 +235,15 @@ function ensureHooksCall(html, label) {
   const moduleEnd = html.indexOf('</script>', moduleStart);
   let body = html.slice(moduleStart, moduleEnd);
   if (!body.includes('window.fixture.') || body.includes('ensureFixtureHooks()')) return html;
-  const importMatch = body.match(new RegExp(`import \\{ ([^}]*) \\} from '${escapeRegExp(FIXTURES_IMPORT)}';`));
+  const importMatch = body.match(new RegExp(`import \\{ ([^}]*) \\} from '${escapeRegExp(FIXTURES_IMPORT)}'(;?)`));
   if (!importMatch) {
     addFollowUp(label, getLineNumber(html, moduleStart), 'uses window.fixture without the fixtures import — add ensureFixtureHooks()');
     return html;
   }
   const names = [...new Set([...importMatch[1].split(',').map((importName) => importName.trim()), 'ensureFixtureHooks'])].sort();
   const indent = (body.match(/\n([ \t]+)\S/) ?? [undefined, '        '])[1];
-  body = body.replace(importMatch[0], `import { ${names.join(', ')} } from '${FIXTURES_IMPORT}';\n\n${indent}ensureFixtureHooks();`);
+  const semicolon = importMatch[2];
+  body = body.replace(importMatch[0], `import { ${names.join(', ')} } from '${FIXTURES_IMPORT}'${semicolon}\n\n${indent}ensureFixtureHooks()${semicolon}`);
   return html.slice(0, moduleStart) + body + html.slice(moduleEnd);
 }
 
