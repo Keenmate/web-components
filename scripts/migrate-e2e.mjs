@@ -146,6 +146,7 @@ function migrateSpec(name) {
 
   text = text.replace(/\(window as any\)\.__([a-zA-Z])/g, '(window as any).fixture.$1');
   if (/const w = window as any;/.test(text)) text = text.replace(/\bw\.__([a-zA-Z])/g, 'w.fixture.$1');
+  text = renameCastPageGlobals(text);
   text = renamePageGlobals(text, '(window as any)');
   text = renamePageGlobals(text, 'window'); // inside code strings / evaluate bodies
   if (/const w = window as any;/.test(text)) text = renamePageGlobals(text, 'w');
@@ -212,6 +213,15 @@ function renamePageGlobals(text, receiver) {
   // Not a property of something else (`x.window.tree`), but a spread (`...window.tree`) is fine.
   const pattern = new RegExp(`(?<=^|[^\\w.$]|\\.\\.\\.)${escapeRegExp(receiver)}\\.(${names})\\b`, 'gm');
   return text.replace(pattern, `${receiver}.fixture.$1`);
+}
+
+/** `(window as unknown as { tree: T }).tree` → `(window as any).fixture.tree` — the typed cast form. */
+function renameCastPageGlobals(text) {
+  if (pageGlobals.size === 0) return text;
+  const names = [...pageGlobals].join('|');
+  const typeLiteral = '\\{(?:[^{}]|\\{[^{}]*\\})*\\}'; // one level of nesting: { x: { open(): void } }
+  const pattern = new RegExp(`\\(window as unknown as ${typeLiteral}\\)\\.(${names})\\b`, 'g');
+  return text.replace(pattern, '(window as any).fixture.$1');
 }
 
 /** A page whose module script now uses window.fixture calls ensureFixtureHooks() first. */
