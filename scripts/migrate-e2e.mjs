@@ -290,12 +290,45 @@ function addStaleReadFollowUps() {
   }
 }
 
+/**
+ * A page module (test/*.js, imported by the pages): `window.__x` and page globals → window.fixture.x,
+ * and it makes window.fixture itself — its top-level code runs before the importing page's body.
+ */
+function migratePageModule(name) {
+  const file = join(root, 'test', name);
+  const original = readFileSync(file, 'utf8');
+  const newline = original.includes('\r\n') ? '\r\n' : '\n';
+  let text = original.replace(/\r\n/g, '\n').replace(/window\.__([a-zA-Z])/g, 'window.fixture.$1');
+  text = renamePageGlobals(text, 'window');
+  if (text.includes('window.fixture.') && !text.includes('ensureFixtureHooks')) {
+    const imports = [...text.matchAll(/^import\s+(?!\()[^\n]*$/gm)];
+    const semicolon = imports.length === 0 || imports.at(-1)[0].trimEnd().endsWith(';') ? ';' : '';
+    const insertion = `import { ensureFixtureHooks } from '${FIXTURES_IMPORT}'${semicolon}\n\nensureFixtureHooks()${semicolon}\n`;
+    const insertAt = imports.length ? imports.at(-1).index + imports.at(-1)[0].length + 1 : getModuleStart(text);
+    text = text.slice(0, insertAt) + insertion + (text[insertAt] === '\n' ? '' : '\n') + text.slice(insertAt);
+  }
+  for (const key of RESERVED_KEYS) {
+    for (const match of text.matchAll(new RegExp(`window\\.fixture\\.${key}\\s*=`, 'g'))) {
+      addFollowUp(`test/${name}`, getLineNumber(text, match.index), `writes window.fixture.${key} — reserved for the devkit; rename (or use the recorder)`);
+    }
+  }
+  return writeIfChanged(file, original, text, newline);
+}
+
+/** After a leading block comment (the module's doc), else 0. */
+function getModuleStart(text) {
+  const docComment = text.match(/^\s*\/\*[\s\S]*?\*\/\n/);
+  return docComment ? docComment[0].length : 0;
+}
+
 const pageGlobals = getPageGlobals();
 const changedPages = listFiles(join(root, 'test'), '.html').filter(migratePage);
-const changedSpecs = listFiles(join(root, 'e2e'), '.spec.ts').filter(migrateSpec);
+const changedPageModules = listFiles(join(root, 'test'), '.js').filter(migratePageModule);
+// Specs and the suite's helper modules (fixtures.ts is rewritten by hand: it extends the devkit base).
+const changedSpecs = listFiles(join(root, 'e2e'), '.ts').filter((name) => name !== 'fixtures.ts').filter(migrateSpec);
 if (!isDryRun) addStaleReadFollowUps(); // reads the files as written
 
-console.log(`${isDryRun ? 'would change' : 'changed'}: ${changedPages.length} page(s), ${changedSpecs.length} spec(s)`);
+console.log(`${isDryRun ? 'would change' : 'changed'}: ${changedPages.length} page(s), ${changedPageModules.length} page module(s), ${changedSpecs.length} spec / helper file(s)`);
 if (followUps.length) {
   console.log(`\nneeds a person (${followUps.length}):`);
   for (const followUp of followUps) console.log(`  ${followUp}`);
