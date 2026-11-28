@@ -260,9 +260,40 @@ function getPageGlobals() {
   return names;
 }
 
+/**
+ * After the rewrite: a name something sets on window.fixture, still read the old way — `window.x`,
+ * `globalThis.x`, `(window as …).x` — in a page, a page module (test/*.js) or a spec. The rename
+ * can miss a form (multiselect shipped a typed cast it didn't know); this finds what is left.
+ */
+function addStaleReadFollowUps() {
+  const labels = [
+    ...listFiles(join(root, 'test'), '.html').map((name) => `test/${name}`),
+    ...listFiles(join(root, 'test'), '.js').map((name) => `test/${name}`),
+    ...listFiles(join(root, 'e2e'), '.ts').map((name) => `e2e/${name}`),
+  ];
+  const sources = labels.map((label) => ({ label, text: readFileSync(join(root, label), 'utf8').replace(/\r\n/g, '\n') }));
+  const names = new Set();
+  for (const { text } of sources) {
+    for (const match of text.matchAll(/\.fixture\.([a-zA-Z_$][\w$]*)\s*=(?!=)/g)) {
+      if (!RESERVED_KEYS.includes(match[1])) names.add(match[1]);
+    }
+  }
+  if (names.size === 0) return;
+  const alternatives = [...names].map(escapeRegExp).join('|');
+  const receiver = `(?:(?<![\\w.$])(?:window|globalThis)|\\((?:window|globalThis) as (?:unknown as )?${CAST_TYPE}\\)|\\((?:window|globalThis) as \\w+\\))`;
+  const pattern = new RegExp(`${receiver}\\.(${alternatives})\\b`, 'g');
+  for (const { label, text } of sources) {
+    for (const match of text.matchAll(pattern)) {
+      if (isCommentLine(text, match.index)) continue;
+      addFollowUp(label, getLineNumber(text, match.index), `reads ${match[1]} from window — something keeps it at window.fixture.${match[1]}`);
+    }
+  }
+}
+
 const pageGlobals = getPageGlobals();
 const changedPages = listFiles(join(root, 'test'), '.html').filter(migratePage);
 const changedSpecs = listFiles(join(root, 'e2e'), '.spec.ts').filter(migrateSpec);
+if (!isDryRun) addStaleReadFollowUps(); // reads the files as written
 
 console.log(`${isDryRun ? 'would change' : 'changed'}: ${changedPages.length} page(s), ${changedSpecs.length} spec(s)`);
 if (followUps.length) {
