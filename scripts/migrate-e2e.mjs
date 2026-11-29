@@ -180,6 +180,10 @@ function migrateSpec(name) {
   text = text.replace(/\(window as any\)\.__([a-zA-Z])/g, '(window as any).fixture.$1');
   text = text.replace(new RegExp(`\\(window as unknown as ${CAST_TYPE}\\)\\.__([a-zA-Z])`, 'g'), '(window as any).fixture.$1');
   if (/const w = window as any;/.test(text)) text = text.replace(/\bw\.__([a-zA-Z])/g, 'w.fixture.$1');
+  // Bare `window.__x` — in code strings the page runs (an XSS payload's onerror / javascript: URL):
+  // left alone, the payload writes the old global while the spec reads window.fixture.x, and the
+  // test can no longer fail.
+  text = text.replace(/(?<![\w.$])window\.__([a-zA-Z])/g, 'window.fixture.$1');
   text = renameCastPageGlobals(text);
   text = renamePageGlobals(text, '(window as any)');
   text = renamePageGlobals(text, 'window'); // inside code strings / evaluate bodies
