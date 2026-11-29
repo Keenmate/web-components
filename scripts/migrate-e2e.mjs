@@ -95,7 +95,25 @@ function migratePage(name) {
 
   if (!html.includes('markFixtureReady')) {
     const moduleStart = html.indexOf('<script type="module">');
-    if (moduleStart < 0) {
+    // The component's own `<script type="module" src="…">` (the last one: it runs after the page's
+    // inline modules) becomes an inline module that imports it and marks the page ready — when no
+    // inline module has an import to hang the call on.
+    const externalModule = [...html.matchAll(/^([ \t]*)<script type="module" src="([^"]+)"><\/script>/gm)].at(-1);
+    const inlineBody = moduleStart < 0 ? '' : html.slice(moduleStart, html.indexOf('</script>', moduleStart));
+    const isInlineWireable = moduleStart >= 0 && (new RegExp(`^[ \t]*${IMPORT_STATEMENT}`, 'm').test(inlineBody) || /window\.__[a-zA-Z]/.test(inlineBody));
+    if (externalModule && !isInlineWireable) {
+      const [tag, indent, source] = externalModule;
+      const inner = `${indent}    `;
+      const inlineModule = [
+        `${indent}<script type="module">`,
+        `${inner}import { markFixtureReady } from '${FIXTURES_IMPORT}';`,
+        `${inner}import '${source}';`,
+        '',
+        `${inner}markFixtureReady();`,
+        `${indent}</script>`,
+      ].join('\n');
+      html = html.slice(0, externalModule.index) + inlineModule + html.slice(externalModule.index + tag.length);
+    } else if (moduleStart < 0) {
       addFollowUp(label, 0, 'no module script — add one that imports the fixtures module and calls markFixtureReady()');
     } else {
       const moduleEnd = html.indexOf('</script>', moduleStart);
