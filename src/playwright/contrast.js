@@ -1,8 +1,9 @@
 /**
  * WCAG contrast helpers for specs (rulebook testing.md → "Contrast", color-scheme.md →
  * "Testing strategy"). Computed colours can serialize as `oklch(…)` / `color(srgb …)` /
- * `color-mix(…)` results; getRgbaColors() paints them on a canvas in the page to get 8-bit
- * sRGB, the rest is plain maths.
+ * `color-mix(…)` results; the page converts them to sRGB on a probe element (`color(from … srgb
+ * r g b / alpha)`), the rest is plain maths. Not on a canvas: Firefox's canvas misreads
+ * `color(srgb …)` and `light-dark()` (two component suites found it).
  *
  * A colour here is `[red, green, blue, alpha]`: channels 0–255, alpha 0–1.
  */
@@ -83,8 +84,9 @@ export function getContrastRatio(foreground, background) {
 }
 
 /**
- * Any CSS colours (`oklch()`, `color-mix()`, named, …) → `rgba(r, g, b, a)` strings, converted
- * in the page by painting each on a 1×1 canvas.
+ * Any CSS colours (`oklch()`, `color-mix()`, named, `var(--x)`, `light-dark(…)`) → `rgba(r, g, b, a)`
+ * strings, resolved in the page on a probe — inside the locator's element, so its custom properties
+ * and color-scheme apply (the document root for a Page).
  *
  * @param {import('@playwright/test').Page | import('@playwright/test').Locator} pageOrLocator
  * @param {string[]} colors
@@ -92,14 +94,23 @@ export function getContrastRatio(foreground, background) {
 export function getRgbaColors(pageOrLocator, colors) {
   return pageOrLocator.evaluate((...evaluateArgs) => {
     // page.evaluate passes (arg), locator.evaluate passes (element, arg).
-    const colorList = evaluateArgs.length > 1 ? evaluateArgs[1] : evaluateArgs[0];
-    const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const [contextElement, colorList] = evaluateArgs.length > 1 ? evaluateArgs : [document.documentElement, evaluateArgs[0]];
+    // The probe sits inside the element (next to it for one that can't hold children), so var() and
+    // light-dark() resolve where the element would use them.
+    const canHoldChildren = !/^(input|img|br|hr|area|base|col|embed|link|meta|source|track|wbr|textarea|select)$/.test(contextElement.localName);
+    const probeParent = canHoldChildren ? contextElement : contextElement.parentNode;
     return colorList.map((color) => {
-      context.clearRect(0, 0, 1, 1);
-      context.fillStyle = color;
-      context.fillRect(0, 0, 1, 1);
-      const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data;
-      return `rgba(${red}, ${green}, ${blue}, ${alpha / 255})`;
+      const probe = document.createElement('i');
+      probe.style.color = `color(from ${color} srgb r g b / alpha)`;
+      if (!probe.style.color) probe.style.color = color;
+      probeParent.append(probe);
+      const resolved = getComputedStyle(probe).color;
+      probe.remove();
+      const numbers = (resolved.match(/-?[\d.]+(?:e-?\d+)?/g) ?? []).map(Number);
+      const [red, green, blue] = resolved.startsWith('color(') ? numbers.slice(0, 3).map((channel) => channel * 255) : numbers.slice(0, 3);
+      const alpha = numbers.length > 3 ? numbers[3] : 1;
+      const toByte = (channel) => Math.round(Math.min(255, Math.max(0, channel)));
+      return `rgba(${toByte(red)}, ${toByte(green)}, ${toByte(blue)}, ${alpha})`;
     });
   }, colors);
 }
@@ -110,21 +121,30 @@ export function getRgbaColors(pageOrLocator, colors) {
  * hosts included) stacked until an opaque one, over the page's canvas — both opaque-composited
  * `[r, g, b, a]`. The canvas is what the browser paints behind a transparent page: its `Canvas`
  * system colour for the root's color-scheme (white in light mode, near-black in dark); pass
- * `canvasColor` to choose. Background images, opacity and filters are not taken into account.
+ * `canvasColor` to choose. `foregroundProperty` measures another colour of the element than its
+ * text — `'outline-color'` for a focus ring, `'border-top-color'` for a border — against the same
+ * background. Background images, opacity and filters are not taken into account.
  *
  * @param {import('@playwright/test').Locator} locator
- * @param {{ canvasColor?: string }} [config]
+ * @param {{ canvasColor?: string, foregroundProperty?: string }} [config]
  */
-export async function getRenderedColors(locator, { canvasColor } = {}) {
-  const { color, backgrounds, canvas } = await locator.evaluate((element, requestedCanvasColor) => {
+export async function getRenderedColors(locator, { canvasColor, foregroundProperty = 'color' } = {}) {
+  const { color, backgrounds, canvas } = await locator.evaluate((element, [requestedCanvasColor, colorProperty]) => {
     const getParent = (node) => node.assignedSlot ?? node.parentElement ?? (node.parentNode instanceof ShadowRoot ? node.parentNode.host : null);
-    const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    // sRGB through a probe in the element's own tree (not a canvas: Firefox's misreads color(srgb …)).
+    const root = element.getRootNode();
+    const probeParent = root instanceof ShadowRoot ? root : document.documentElement;
     const getRgba = (colorText) => {
-      context.clearRect(0, 0, 1, 1);
-      context.fillStyle = colorText;
-      context.fillRect(0, 0, 1, 1);
-      const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data;
-      return [red, green, blue, alpha / 255];
+      const probe = document.createElement('i');
+      probe.style.color = `color(from ${colorText} srgb r g b / alpha)`;
+      if (!probe.style.color) probe.style.color = colorText;
+      probeParent.append(probe);
+      const resolved = getComputedStyle(probe).color;
+      probe.remove();
+      const numbers = (resolved.match(/-?[\d.]+(?:e-?\d+)?/g) ?? []).map(Number);
+      const [red, green, blue] = resolved.startsWith('color(') ? numbers.slice(0, 3).map((channel) => channel * 255) : numbers.slice(0, 3);
+      const toByte = (channel) => Math.min(255, Math.max(0, channel));
+      return [toByte(red), toByte(green), toByte(blue), numbers.length > 3 ? numbers[3] : 1];
     };
     const getCanvasColor = () => {
       // The Canvas system colour resolves against the root's color-scheme — read it from a probe there.
@@ -141,17 +161,18 @@ export async function getRenderedColors(locator, { canvasColor } = {}) {
       if (background[3] > 0) backgroundList.push(background);
       if (background[3] === 1) break;
     }
-    return { color: getRgba(getComputedStyle(element).color), backgrounds: backgroundList, canvas: getRgba(requestedCanvasColor ?? getCanvasColor()) };
-  }, canvasColor);
+    return { color: getRgba(getComputedStyle(element).getPropertyValue(colorProperty)), backgrounds: backgroundList, canvas: getRgba(requestedCanvasColor ?? getCanvasColor()) };
+  }, [canvasColor, foregroundProperty]);
   const background = backgrounds.reduceRight((painted, layer) => getCompositeColor(layer, painted), getCompositeColor(canvas, WHITE));
   return { foreground: getCompositeColor(color, background), background };
 }
 
 /**
- * The WCAG contrast of an element's text against what is painted behind it (getRenderedColors).
+ * The WCAG contrast of an element's text (or `foregroundProperty`) against what is painted behind
+ * it (getRenderedColors).
  *
  * @param {import('@playwright/test').Locator} locator
- * @param {{ canvasColor?: string }} [config]
+ * @param {{ canvasColor?: string, foregroundProperty?: string }} [config]
  */
 export async function getRenderedContrast(locator, config) {
   const { foreground, background } = await getRenderedColors(locator, config);

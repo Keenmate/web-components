@@ -79,6 +79,33 @@ export async function getRecordedTimeline(page) {
   );
 }
 
+/**
+ * The timeline (getRecordedTimeline) as one label per step — "callback, then event" reads as
+ * `['onBeforeOpen', 'open event']`. `mapEntry(entry)` writes a label of its own (a call's argument,
+ * the event's `currentTarget`).
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {{ mapEntry?: (entry: { kind: 'event' | 'call', name: string, [key: string]: unknown }) => string }} [config]
+ */
+export async function getRecordedSteps(page, { mapEntry = (entry) => (entry.kind === 'call' ? entry.name : `${entry.name} event`) } = {}) {
+  return (await getRecordedTimeline(page)).map(mapEntry);
+}
+
+/**
+ * The element that really has focus — `document.activeElement` followed down through open shadow
+ * roots — as `{ tagName, id, className, text }` (lower-case tag, trimmed text), or null on the body.
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+export function getFocusedElement(page) {
+  return page.evaluate(() => {
+    let element = document.activeElement;
+    while (element?.shadowRoot?.activeElement) element = element.shadowRoot.activeElement;
+    if (!element || element === document.body) return null;
+    return { tagName: element.localName, id: element.id, className: typeof element.className === 'string' ? element.className : '', text: (element.textContent ?? '').trim() };
+  });
+}
+
 /** Forget what was recorded so far — events, calls and the page's log text — e.g. after a setup step that fires events. */
 export async function clearRecordings(page) {
   await page.evaluate(({ globalName, logTestIdSuffix }) => {
@@ -219,30 +246,36 @@ export async function attachFixtureInitScript(page, script, arg) {
  * `readText` returns the last text. Works the same in Chromium, Firefox and WebKit (no clipboard
  * permissions, which only Chromium grants), and parallel workers never race on the real OS
  * clipboard. With `shouldFail` (or setClipboardFailing later) writes reject and execCommand
- * returns false — for a component's "copy failed" path. The stubs stay writable, so a test may
- * still replace one. Call it before the page loads.
+ * returns false — for a component's "copy failed" path. `shouldFail` may also name the APIs that
+ * fail (`['writeText']`: the async API rejects, the `execCommand('copy')` fallback still records —
+ * a component's fallback path). The stubs stay writable, so a test may still replace one. Call it
+ * before the page loads.
  *
  * @param {import('@playwright/test').Page} page
- * @param {{ shouldFail?: boolean }} [config]
+ * @param {{ shouldFail?: boolean | Array<'writeText' | 'readText' | 'execCommand'> }} [config]
  */
 export async function attachClipboardRecorder(page, { shouldFail = false } = {}) {
   await page.addInitScript(
-    ([globalName, isFailingAtStart]) => {
+    ([globalName, failingAtStart]) => {
       // Read the hooks at call time: a page may replace window.fixture after this script ran.
       const getHooks = () => {
         const hooks = (window[globalName] ??= {});
         hooks.clipboard ??= [];
         return hooks;
       };
-      const isFailing = () => getHooks().isClipboardFailing ?? isFailingAtStart;
+      // true / false for every API, or the list of APIs that fail.
+      const isFailing = (apiName) => {
+        const failing = getHooks().isClipboardFailing ?? failingAtStart;
+        return Array.isArray(failing) ? failing.includes(apiName) : Boolean(failing);
+      };
       getHooks();
       const recordText = (text) => {
-        if (isFailing()) return Promise.reject(new DOMException('Write permission denied.', 'NotAllowedError'));
+        if (isFailing('writeText')) return Promise.reject(new DOMException('Write permission denied.', 'NotAllowedError'));
         getHooks().clipboard.push(String(text));
         return Promise.resolve();
       };
       const readText = () =>
-        isFailing() ? Promise.reject(new DOMException('Read permission denied.', 'NotAllowedError')) : Promise.resolve(getHooks().clipboard.at(-1) ?? '');
+        isFailing('readText') ? Promise.reject(new DOMException('Read permission denied.', 'NotAllowedError')) : Promise.resolve(getHooks().clipboard.at(-1) ?? '');
       const stub = { value: undefined, writable: true, configurable: true };
       if (navigator.clipboard) {
         Object.defineProperty(navigator.clipboard, 'writeText', { ...stub, value: recordText });
@@ -255,7 +288,7 @@ export async function attachClipboardRecorder(page, { shouldFail = false } = {})
         ...stub,
         value: (commandId, ...commandArgs) => {
           if (String(commandId).toLowerCase() !== 'copy') return runCommand(commandId, ...commandArgs);
-          if (isFailing()) return false;
+          if (isFailing('execCommand')) return false;
           // A text field's selection isn't in getSelection() in every engine — read it from the field.
           const field = document.activeElement;
           const isTextField = field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement;
@@ -268,7 +301,7 @@ export async function attachClipboardRecorder(page, { shouldFail = false } = {})
   );
 }
 
-/** Make the clipboard recorder's writes (and reads) fail from now on — or succeed again. */
+/** Make the clipboard recorder's writes (and reads) fail from now on — or succeed again; a list fails only those APIs (`['writeText']`). */
 export async function setClipboardFailing(page, isFailing) {
   await page.evaluate(([globalName, isFailingNow]) => {
     window[globalName].isClipboardFailing = isFailingNow;

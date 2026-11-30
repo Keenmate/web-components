@@ -163,21 +163,25 @@ devkit never loads a second copy.
 | `waitForFixtureReady(page)` | the same wait after a `page.reload()` |
 | `getRecordedEvents(page, name \| { name, currentTarget, target }?)`, `getRecordedCalls(page, name?)` | what the recorders stored; `currentTarget: '#single'` keeps one recorder's records (`'[#document]'` the spec-side document recorder's) |
 | `getRecordedTimeline(page)` | events and calls in one order (`kind: 'event' \| 'call'`) — "callback, then event" |
+| `getRecordedSteps(page, { mapEntry? })` | the timeline as labels: `['onBeforeOpen', 'open event']`; `mapEntry` writes your own |
+| `getFocusedElement(page)` | `{ tagName, id, className, text }` of the element that really has focus — `activeElement` followed into open shadow roots — or null |
 | `clearRecordings(page)` | forget events and calls, empty the logs |
 | `attachEventRecorder(locator \| page, names)` | record from the spec — an element a test creates, `document` for a Page |
 | `attachCallRecorder(locator, 'onOpen', { returnValue? })` | the same for a callback property: the element's `onOpen` records its calls (`getRecordedCalls`, in the timeline with events) |
 | `getLogLines(page, 'area')` | lines of `<pre data-testid="area-log">` |
 | `getProperty` / `callMethod(locator, …)` | a property / a method's awaited result, made serializable in the page (a `Set` arrives as an array, a `File` as `{ name, size, type }` — `page.evaluate` alone gives `{}`) |
 | `setProperty` / `setAttribute(locator, …)` | then await the element's `whenSettled()` when it has one; `setAttribute(…, null)` removes |
-| `attachClipboardRecorder(page, { shouldFail? })`, `setClipboardFailing(page, bool)`, `getClipboardText(page)` | `writeText`, `readText` and the `execCommand('copy')` fallback in every engine (no permissions, no OS clipboard); `shouldFail` for the "copy failed" path |
+| `attachClipboardRecorder(page, { shouldFail? })`, `setClipboardFailing(page, bool \| apis)`, `getClipboardText(page)` | `writeText`, `readText` and the `execCommand('copy')` fallback in every engine (no permissions, no OS clipboard); `shouldFail` for the "copy failed" path — `['writeText']` fails only the async API, so a component's fallback runs |
+| `pressModChord(page, 'k')`, `getModKeycap(page, 'k')`, `isApplePlatform(page)` | core's `Mod`: ⌘ when the page reports an Apple platform, Ctrl elsewhere — Desktop Safari reports a Mac on every host, and Playwright's `ControlOrMeta` follows the host, not the page; the keycap is `⌘K` / `Ctrl+K` |
 | `VIEWPORTS.phonePortrait` / `.phoneLandscape` / `.tabletPortrait` / `.desktop` | shared sizes |
 | `waitForAnimations(locator)` | waits for every finite CSS transition / animation on the element, its subtree and its shadow trees — after a hover, a theme switch, an opening panel |
 | `waitForFrames(page, count = 2)` | waits for animation frames in the page — for work a component defers to `requestAnimationFrame` that leaves no state to wait for (wait for the state when there is one) |
+| `expectSettled(read, expected, { duration?, message? })` | polls until `read()` equals `expected`, then holds it for the `expectUnchanged` window — "closes and stays closed" |
 | `expectUnchanged(read, { duration?, message? })` | reads a value, keeps reading it for `UNCHANGED_DURATION` (300 ms) and fails on the first change; returns it — "stays open", "no second event": `expect(await expectUnchanged(() => isOpen(picker))).toBe(true)` |
 | `attachFixtureInitScript(page, (hooks, arg) => …, arg)` | runs before the page's scripts with `window.fixture` already made — a spy on a prototype, a list it fills; pass spec values in `arg` (it is sent as source) |
-| `getRenderedColors(locator, { canvasColor? })` | `{ foreground, background }` — the text colour and the opaque background behind it (own + ancestors' backgrounds in the flat tree, over the page canvas: white in light mode, dark in dark mode) |
-| `getRenderedContrast(locator, { canvasColor? })` | the WCAG ratio of those two |
-| `getContrastRatio`, `parseColor`, `getCompositeColor`, `getRelativeLuminance`, `getRgbaColors` | the parts (`getRgbaColors` converts `oklch()` / `color-mix()` in the page) |
+| `getRenderedColors(locator, { canvasColor?, foregroundProperty? })` | `{ foreground, background }` — the text colour and the opaque background behind it (own + ancestors' backgrounds in the flat tree, over the page canvas: white in light mode, dark in dark mode) |
+| `getRenderedContrast(locator, { canvasColor?, foregroundProperty? })` | the WCAG ratio of those two; `foregroundProperty: 'outline-color'` measures a focus ring (or a border) against the same background |
+| `getContrastRatio`, `parseColor`, `getCompositeColor`, `getRelativeLuminance`, `getRgbaColors` | the parts (`getRgbaColors(locator, colors)` resolves `oklch()` / `color-mix()` / `var(--x)` / `light-dark()` inside the element, so its custom properties and color-scheme apply) |
 
 ### Fixture pages (`/fixtures`, browser-side)
 

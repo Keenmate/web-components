@@ -35,6 +35,7 @@
         <div class="fixture-label">clipboard</div>
         <button type="button" id="copy-api">copy (clipboard API)</button>
         <button type="button" id="copy-fallback">copy (execCommand)</button>
+        <button type="button" id="copy-with-fallback">copy (API, then execCommand)</button>
         <output id="copy-status"></output>
     </div>
 
@@ -47,6 +48,9 @@
             <span id="contrast-stacked" style="display: block; background: rgb(0 0 0 / 0.5); color: rgb(255 255 255)">white on 50% black over white</span>
         </div>
         <span id="contrast-on-canvas" style="color: rgb(255 255 255)">white text, nothing painted behind it</span>
+        <div style="background: rgb(0 0 0); padding: 8px">
+            <button type="button" id="contrast-ring" style="color: rgb(0 0 0); background: transparent; outline: 2px solid color(srgb 0.2 0.4 0.9)">black text, a blue color(srgb) ring</button>
+        </div>
     </div>
 
     <div class="fixture">
@@ -96,6 +100,21 @@
         document.getElementById('copy-api').addEventListener('click', () => {
             const status = document.getElementById('copy-status');
             navigator.clipboard.writeText('copied by the API').then(() => (status.textContent = 'copied'), () => (status.textContent = 'failed'));
+        });
+        // A component's copy: the async API, and execCommand('copy') when it rejects.
+        document.getElementById('copy-with-fallback').addEventListener('click', () => {
+            const status = document.getElementById('copy-status');
+            navigator.clipboard.writeText('copied with a fallback').then(
+                () => (status.textContent = 'copied by the API'),
+                () => {
+                    const field = document.createElement('textarea');
+                    field.value = 'copied with a fallback';
+                    document.body.append(field);
+                    field.select();
+                    status.textContent = document.execCommand('copy') ? 'copied by the fallback' : 'failed';
+                    field.remove();
+                }
+            );
         });
         document.getElementById('copy-fallback').addEventListener('click', () => {
             const field = document.createElement('textarea');

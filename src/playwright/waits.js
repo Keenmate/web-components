@@ -31,6 +31,20 @@ export async function expectUnchanged(read, { duration = UNCHANGED_DURATION, mes
 }
 
 /**
+ * `read()` reaches `expected` (polled, like `expect.poll`), then holds it for expectUnchanged's
+ * window — "the editor closes and stays closed", "the value commits and no late event reverts it".
+ *
+ * @template TValue
+ * @param {() => TValue | Promise<TValue>} read
+ * @param {TValue} expected
+ * @param {{ duration?: number, message?: string }} [config]
+ */
+export async function expectSettled(read, expected, { duration = UNCHANGED_DURATION, message } = {}) {
+  await expect.poll(read, { message }).toEqual(expected);
+  expect(await expectUnchanged(read, { duration, message }), message).toEqual(expected);
+}
+
+/**
  * Wait for `count` animation frames in the page (default 2: the frame a render was scheduled for,
  * and the one after it painted) — for work a component defers to `requestAnimationFrame`
  * (a position, a measured size) that leaves no state to wait for. Wait for the state when there

@@ -20,6 +20,12 @@ import {
   expectUnchanged,
   waitForAnimations,
   waitForFrames,
+  expectSettled,
+  getRecordedSteps,
+  getFocusedElement,
+  isApplePlatform,
+  pressModChord,
+  getModKeycap,
   UNCHANGED_DURATION,
   setClipboardFailing,
   getClipboardText,
@@ -97,6 +103,56 @@ test.describe('fixture kit', () => {
     expect((await readOpacities()).map(Number).every((opacity) => opacity < 1)).toBe(true);
     await waitForAnimations(page.locator('#fade-host'));
     expect(await readOpacities()).toEqual(['1', '1']);
+  });
+
+  test('expectSettled waits for the value, then fails if it moves on', async ({ page }) => {
+    await loadFixture(page, 'fixture-kit');
+    const readCounter = () => page.evaluate(() => (window as any).fixture.counter);
+    await page.evaluate(() => {
+      (window as any).fixture.counter = 0;
+      setTimeout(() => ((window as any).fixture.counter = 1), 100);
+    });
+    await expectSettled(readCounter, 1);
+
+    await page.evaluate(() => {
+      setTimeout(() => ((window as any).fixture.counter = 2), 50);
+      setTimeout(() => ((window as any).fixture.counter = 3), 200);
+    });
+    await expect(expectSettled(readCounter, 2, { message: 'counter' })).rejects.toThrow(/counter/);
+  });
+
+  test('getRecordedSteps labels the timeline; getFocusedElement follows focus into shadow roots', async ({ page }) => {
+    await loadFixture(page, 'fixture-kit');
+    const holder = page.locator('#holder');
+    await attachEventRecorder(holder, ['ping']);
+    await attachCallRecorder(holder, 'onPing');
+    await clearRecordings(page);
+    await holder.evaluate((element: any) => {
+      element.onPing('first');
+      element.dispatchEvent(new CustomEvent('ping'));
+    });
+    expect(await getRecordedSteps(page)).toEqual(['onPing', 'ping event']);
+    expect(await getRecordedSteps(page, { mapEntry: (entry) => `${entry.kind}:${entry.name}` })).toEqual(['call:onPing', 'event:ping']);
+
+    await holder.evaluate((element) => {
+      const host = element.appendChild(document.createElement('div'));
+      host.attachShadow({ mode: 'open' }).innerHTML = '<button id="deep-button" class="deep">deep</button>';
+      host.shadowRoot!.querySelector('button')!.focus();
+    });
+    expect(await getFocusedElement(page)).toEqual({ tagName: 'button', id: 'deep-button', className: 'deep', text: 'deep' });
+  });
+
+  test('pressModChord presses the modifier the page reports; getModKeycap draws it', async ({ page }) => {
+    await loadFixture(page, 'fixture-kit');
+    const isApple = await isApplePlatform(page);
+    await page.evaluate(() => {
+      document.addEventListener('keydown', (event) => {
+        if (event.key.toLowerCase() === 'k') (window as any).fixture.chord = { metaKey: event.metaKey, ctrlKey: event.ctrlKey };
+      });
+    });
+    await pressModChord(page, 'k');
+    await expect.poll(() => page.evaluate(() => (window as any).fixture.chord)).toEqual({ metaKey: isApple, ctrlKey: !isApple });
+    expect(await getModKeycap(page, 'k')).toBe(isApple ? '⌘K' : 'Ctrl+K');
   });
 
   test('waitForFrames waits for the given number of animation frames', async ({ page }) => {
@@ -273,6 +329,17 @@ test.describe('fixture kit', () => {
       await expect(page.locator('#copy-status')).toHaveText('copied');
     });
 
+    test("shouldFail: ['writeText'] fails only the async API — the execCommand fallback still records", async ({ page }) => {
+      await attachClipboardRecorder(page, { shouldFail: ['writeText'] });
+      await loadFixture(page, 'fixture-kit');
+      await page.locator('#copy-with-fallback').click();
+      await expect(page.locator('#copy-status')).toHaveText('copied by the fallback');
+      expect(await getClipboardText(page)).toBe('copied with a fallback');
+      await setClipboardFailing(page, ['writeText', 'execCommand']);
+      await page.locator('#copy-with-fallback').click();
+      await expect(page.locator('#copy-status')).toHaveText('failed');
+    });
+
     test('a test can still replace the stub', async ({ page }) => {
       await attachClipboardRecorder(page);
       await loadFixture(page, 'fixture-kit');
@@ -282,6 +349,19 @@ test.describe('fixture kit', () => {
       await page.locator('#copy-api').click();
       await expect(page.locator('#copy-status')).toHaveText('failed');
     });
+  });
+
+  test('foregroundProperty measures a focus ring (a color(srgb) outline) instead of the text', async ({ page }) => {
+    await loadFixture(page, 'fixture-kit');
+    const ring = page.locator('#contrast-ring');
+    expect(await getRenderedContrast(ring)).toBeCloseTo(1, 1); // black text on black
+    const { foreground } = await getRenderedColors(ring, { foregroundProperty: 'outline-color' });
+    // color(srgb 0.2 0.4 0.9) → 51, 102, 229.5 at full precision (a canvas rounds to 8 bits).
+    [51, 102, 229.5, 1].forEach((channel, index) => expect(foreground[index]).toBeCloseTo(channel, 0));
+    expect(await getRenderedContrast(ring, { foregroundProperty: 'outline-color' })).toBeCloseTo(getContrastRatio([51, 102, 229.5, 1], [0, 0, 0, 1]), 1);
+    // getRgbaColors resolves var() / light-dark() in the element's tree, which a canvas can't read at all.
+    await ring.evaluate((element) => element.style.setProperty('--ring-color', 'light-dark(rgb(1 2 3), rgb(250 251 252))'));
+    expect(await getRgbaColors(ring, ['var(--ring-color)'])).toEqual(['rgba(1, 2, 3, 1)']);
   });
 
   test('contrast helpers read oklch / color-mix colours and stacked translucent backgrounds', async ({ page }) => {

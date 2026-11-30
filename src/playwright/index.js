@@ -32,6 +32,8 @@ export {
   getRecordedEvents,
   getRecordedCalls,
   getRecordedTimeline,
+  getRecordedSteps,
+  getFocusedElement,
   clearRecordings,
   getLogLines,
   getProperty,
@@ -47,7 +49,8 @@ export {
 } from './fixture-helpers.js';
 export { parseColor, getCompositeColor, getRelativeLuminance, getContrastRatio, getRgbaColors, getRenderedColors, getRenderedContrast } from './contrast.js';
 export { VIEWPORTS } from './viewports.js';
-export { expectUnchanged, waitForAnimations, waitForFrames, UNCHANGED_DURATION } from './waits.js';
+export { expectUnchanged, expectSettled, waitForAnimations, waitForFrames, UNCHANGED_DURATION } from './waits.js';
+export { isApplePlatform, pressModChord, getModKeycap } from './keyboard.js';
 export { DEV_SERVER_HOST };
 
 /** Specs that need real touch input or the phone presentation: run only in the touch projects. */

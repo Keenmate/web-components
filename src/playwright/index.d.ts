@@ -108,6 +108,10 @@ export function getRecordedEvents<TDetail = unknown>(page: Page, filter?: string
 export function getRecordedCalls<TArgs extends unknown[] = unknown[]>(page: Page, name?: string): Promise<RecordedCall<TArgs>[]>;
 /** Events and calls in the order they happened. */
 export function getRecordedTimeline(page: Page): Promise<RecordedTimelineEntry[]>;
+/** The timeline as one label per step: a call's name, `"<name> event"` for an event — or `mapEntry`'s label. */
+export function getRecordedSteps(page: Page, config?: { mapEntry?: (entry: RecordedTimelineEntry) => string }): Promise<string[]>;
+/** The element that really has focus (activeElement followed through open shadow roots), or null on the body. */
+export function getFocusedElement(page: Page): Promise<{ tagName: string; id: string; className: string; text: string } | null>;
 /** Forget the recorded events and calls, and empty the page's logs. */
 export function clearRecordings(page: Page): Promise<void>;
 /** Lines of the page's `<pre data-testid="<area>-log">`. */
@@ -133,9 +137,11 @@ export function attachFixtureInitScript<TArg = null>(page: Page, script: (hooks:
  * Replace the clipboard with a recorder (writeText, readText and execCommand('copy'); all engines,
  * no permissions, no OS clipboard). `shouldFail` makes writes reject. Call before the page loads.
  */
-export function attachClipboardRecorder(page: Page, config?: { shouldFail?: boolean }): Promise<void>;
-/** Make the clipboard recorder fail (or succeed again) from now on. */
-export function setClipboardFailing(page: Page, isFailing: boolean): Promise<void>;
+export function attachClipboardRecorder(page: Page, config?: { shouldFail?: boolean | ClipboardApiName[] }): Promise<void>;
+/** Make the clipboard recorder fail (or succeed again) from now on; a list fails only those APIs. */
+export function setClipboardFailing(page: Page, isFailing: boolean | ClipboardApiName[]): Promise<void>;
+/** A clipboard API the recorder can fail on its own: `['writeText']` keeps the execCommand('copy') fallback working. */
+export type ClipboardApiName = 'writeText' | 'readText' | 'execCommand';
 /** The last text written through the clipboard recorder, or null. */
 export function getClipboardText(page: Page): Promise<string | null>;
 
@@ -149,6 +155,17 @@ export function expectUnchanged<TValue>(read: () => TValue | Promise<TValue>, co
 export function waitForAnimations(locator: Locator): Promise<void>;
 /** Wait for `count` animation frames in the page (default 2) — for work deferred to requestAnimationFrame that leaves no state to wait for. */
 export function waitForFrames(page: Page, count?: number): Promise<void>;
+/** `read()` reaches `expected` (polled), then holds it for expectUnchanged's window. */
+export function expectSettled<TValue>(read: () => TValue | Promise<TValue>, expected: TValue, config?: { duration?: number; message?: string }): Promise<void>;
+
+// ── The platform's modifier key ──────────────────────────────────────────────
+
+/** Does the page report an Apple platform (core's ⌘ instead of Ctrl)? Desktop Safari does on every host OS. */
+export function isApplePlatform(page: Page): Promise<boolean>;
+/** Press `Mod+<key>` as the page sees the platform: Meta on Apple, Control elsewhere. */
+export function pressModChord(page: Page, key: string): Promise<void>;
+/** The keycap core draws for `Mod+<key>`: `⌘K` on Apple, `Ctrl+K` elsewhere. */
+export function getModKeycap(page: Page, key: string): Promise<string>;
 
 // ── Viewports ────────────────────────────────────────────────────────────────
 
@@ -180,6 +197,8 @@ export function getRgbaColors(pageOrLocator: Page | Locator, colors: string[]): 
 export interface RenderedColorsConfig {
   /** What is painted behind a transparent page; default: the browser's `Canvas` colour for the root's color-scheme. */
   canvasColor?: string;
+  /** The colour measured instead of the text colour: `'outline-color'` (a focus ring), `'border-top-color'`, … Default `'color'`. */
+  foregroundProperty?: string;
 }
 /** An element's text colour and the opaque background behind it (own + ancestors' backgrounds in the flat tree, over the canvas). */
 export function getRenderedColors(locator: Locator, config?: RenderedColorsConfig): Promise<{ foreground: RgbaColor; background: RgbaColor }>;

@@ -2,6 +2,26 @@
 
 ## [1.0.0-rc20] - 2026-11-30
 
+### Added
+
+- **More helpers the component suites wrote by hand (`/playwright`)** — each replaces copies in two
+  or more repos (test audit 2026-11-30):
+  - `expectSettled(read, expected, { duration, message })` — poll to the value, then hold it for
+    the `expectUnchanged` window (grid had four copies);
+  - `pressModChord(page, key)`, `getModKeycap(page, key)`, `isApplePlatform(page)` — core's `Mod`
+    as the page sees it: ⌘ when it reports an Apple platform (Desktop Safari does on every host,
+    while Playwright's `ControlOrMeta` follows the host). editor and commandpalette decided it three
+    ways with two different regexes;
+  - `getRecordedSteps(page, { mapEntry })` — the timeline as labels (`['onBeforeOpen', 'open
+    event']`; five copies in core) and `getFocusedElement(page)` — focus followed into open shadow
+    roots (three copies in core);
+  - `foregroundProperty` on `getRenderedColors` / `getRenderedContrast` — the contrast of a focus
+    ring or border (`'outline-color'`) against the background behind it, which multiselect and
+    commandpalette computed with their own luminance maths;
+  - `attachClipboardRecorder(page, { shouldFail: ['writeText'] })` / `setClipboardFailing(page,
+    ['writeText'])` — fail only the async API, so a component's `execCommand('copy')` fallback
+    runs and records (grid monkey-patched `writeText` for it).
+
 ### Changed
 
 - **A package ships only its current version's release notes (rulebook D-RN-2, C-RN-8).**
@@ -9,6 +29,10 @@
   folder, and the scaffold's `/publish` (step 2, canonical text from `publish-command.md`) moves
   the entry to `release-notes/NEW_VERSION.md` on each release. The devkit's own `files` and
   `/publish` follow the same rule.
+- **Colours are read on a probe element, not a canvas.** `getRgbaColors(locator, colors)` resolves
+  `var(--x)` and `light-dark()` inside the element (its custom properties and color-scheme apply —
+  a canvas can't read either), and `getRenderedColors` keeps full precision instead of 8-bit
+  rounding. multiselect resolved its focus-ring colours on a probe of its own for this reason.
 
 ## [1.0.0-rc19] - 2026-11-30 [PUBLISHED]
 
