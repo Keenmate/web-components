@@ -67,7 +67,7 @@ for (const isMinimal of [false, true]) {
       assert.ok(packageJson.files.includes('!**/CLAUDE.md') && packageJson.files.includes('!**/.claude'));
       // The first release's upgrade guide (rulebook release-notes.md): named after the version,
       // shipped, and linked from What's New.
-      assert.ok(packageJson.files.includes('release-notes'));
+      assert.ok(packageJson.files.includes(`release-notes/${packageJson.version}.md`));
       const releaseNotes = readFileSync(join(root, 'release-notes', `${packageJson.version}.md`), 'utf8');
       assert.match(releaseNotes, new RegExp(`^# .+ ${packageJson.version.replace(/\./g, '\\.')} — Release Notes`));
       assert.doesNotMatch(releaseNotes, /\{\{[A-Z_]+\}\}/);

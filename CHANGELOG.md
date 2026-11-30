@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.0.0-rc20] - 2026-11-30
+
+### Changed
+
+- **A package ships only its current version's release notes (rulebook D-RN-2, C-RN-8).**
+  `kmwc new` writes `files: ["release-notes/0.1.0.md"]` instead of the whole `release-notes`
+  folder, and the scaffold's `/publish` (step 2, canonical text from `publish-command.md`) moves
+  the entry to `release-notes/NEW_VERSION.md` on each release. The devkit's own `files` and
+  `/publish` follow the same rule.
+
 ## [1.0.0-rc19] - 2026-11-30 [PUBLISHED]
 
 ### Added

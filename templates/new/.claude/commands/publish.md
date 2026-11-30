@@ -100,6 +100,8 @@ If `NEW_VERSION` ≠ `CURRENT_VERSION`, edit `./package.json` and change `"versi
 
 For `rc` arg this is normally a no-op — version was bumped earlier in the development cycle.
 
+In the same `files` array, the release-notes entry is `"release-notes/NEW_VERSION.md"` — only the notes of the version being published ship (C-RN-8). Replace the previous version's entry (or a whole-folder `"release-notes"`); drop the entry when this version has no notes file.
+
 ### 3. Finalize CHANGELOG [canonical]
 
 In `./CHANGELOG.md`:
@@ -167,7 +169,7 @@ Run `npm pack --dry-run` and confirm the file list includes:
 - `custom-elements.json`, `web-types.json`, `vscode.html-custom-data.json`, `vscode.css-custom-data.json`
 - `component-variables.manifest.json`
 - `docs/`
-- `release-notes/` (the upgrade guide for every published version)
+- `release-notes/NEW_VERSION.md` (this version's upgrade guide) — and no other version's notes (C-RN-8)
 - `README.md`
 - `LICENSE`
 - `package.json`

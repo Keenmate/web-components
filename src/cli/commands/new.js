@@ -142,7 +142,8 @@ export function generatePackageJson({ componentId, packageName, tagline, tag, pr
     files: [
       'dist',
       'docs',
-      'release-notes',
+      // Only the notes of the version being published ship (rulebook C-RN-8); /publish moves the entry.
+      `release-notes/${INITIAL_VERSION}.md`,
       'component-variables.manifest.json',
       'custom-elements.json',
       'web-types.json',

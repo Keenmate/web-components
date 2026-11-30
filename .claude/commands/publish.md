@@ -101,6 +101,8 @@ If `NEW_VERSION` ≠ `CURRENT_VERSION`, edit `./package.json` and change `"versi
 
 For `rc` arg this is normally a no-op — version was bumped earlier in the development cycle.
 
+In the same `files` array, the release-notes entry is `"release-notes/NEW_VERSION.md"` — only the notes of the version being published ship (C-RN-8). Replace the previous version's entry (or a whole-folder `"release-notes"`); drop the entry when this version has no notes file.
+
 ### 3. Finalize CHANGELOG [canonical]
 
 In `./CHANGELOG.md`:
@@ -173,6 +175,7 @@ Run `npm pack --dry-run` and confirm the file list includes:
 - `templates/` — the `.tmpl` files, `claude-block.md`, `examples-layout.html`, `templates/new/` and `templates/new-minimal/`. **`templates/new/.claude/commands/publish.md` and `templates/new/_gitignore` are intentional** — they are scaffold templates, not this repo's own files.
 - `components.json`
 - `README.md`, `docs/` (usage, cli, examples, theming, accessibility), `CHANGELOG.md`, `LICENSE`, `package.json`
+- `release-notes/NEW_VERSION.md` — and no other version's notes (C-RN-8)
 
 If anything user-facing is missing or anything private leaked in (e.g. `playground/`, `test/`, `node_modules/`, the root `CLAUDE.md` or root `.claude/`, `*.test.js`), stop and report — the `files` field in `package.json` controls this and the leak needs fixing before publish.
 
