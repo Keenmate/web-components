@@ -19,6 +19,7 @@ import {
   attachFixtureInitScript,
   expectUnchanged,
   waitForAnimations,
+  waitForFrames,
   UNCHANGED_DURATION,
   setClipboardFailing,
   getClipboardText,
@@ -96,6 +97,29 @@ test.describe('fixture kit', () => {
     expect((await readOpacities()).map(Number).every((opacity) => opacity < 1)).toBe(true);
     await waitForAnimations(page.locator('#fade-host'));
     expect(await readOpacities()).toEqual(['1', '1']);
+  });
+
+  test('waitForFrames waits for the given number of animation frames', async ({ page }) => {
+    await loadFixture(page, 'fixture-kit');
+    // A page-side frame counter: the wait must span at least `count` frames of it.
+    await page.evaluate(() => {
+      const hooks = (window as any).fixture;
+      hooks.frameCount = 0;
+      const countFrame = () => {
+        hooks.frameCount++;
+        requestAnimationFrame(countFrame);
+      };
+      requestAnimationFrame(countFrame);
+    });
+    const readFrameCount = () => page.evaluate(() => (window as any).fixture.frameCount as number);
+    const framesBefore = await readFrameCount();
+    await waitForFrames(page, 5);
+    expect((await readFrameCount()) - framesBefore).toBeGreaterThanOrEqual(5);
+
+    // The default two frames cover a render scheduled one frame ahead (the double-rAF pattern).
+    await page.evaluate(() => requestAnimationFrame(() => requestAnimationFrame(() => ((window as any).fixture.isPainted = true))));
+    await waitForFrames(page);
+    expect(await page.evaluate(() => (window as any).fixture.isPainted)).toBe(true);
   });
 
   test('waitForAnimations on a shadow host waits for the transition inside its shadow tree', async ({ page }) => {
@@ -303,6 +327,18 @@ test.describe('fixture kit', () => {
     });
     await expect.poll(() => [...pageErrors]).toEqual([expect.stringContaining('provoked')]);
     pageErrors.length = 0;
+  });
+
+  test('pageErrors fails a test that otherwise passed (the guard bites)', async ({ page, pageErrors }) => {
+    // Expected to fail: the body passes, the page threw, and the guard must turn that into a failure.
+    test.fail();
+    await loadFixture(page, 'fixture-kit');
+    await page.evaluate(() => {
+      setTimeout(() => {
+        throw new Error('left in the list on purpose');
+      });
+    });
+    await expect.poll(() => pageErrors.length).toBe(1);
   });
 
   test.describe('with ignored page errors', () => {

@@ -123,7 +123,9 @@ export default definePlaywrightConfig({ hasTouchProjects: true }); // + touch-ch
 
 baseURL (`http://127.0.0.1:<port>` — the Vite preset binds IPv4, because "localhost" can resolve
 to ::1 only and Firefox then gets connection refused) and the `npm run dev` web server come from
-`kmwc.ports.dev`; workers are Playwright's default (half the cores), on CI too. The default projects are
+`kmwc.ports.dev`; workers are Playwright's default (half the cores), on CI too. Trace and video
+only on the first retry (CI retries twice; local runs don't retry, so they record nothing),
+screenshots on failure. The default projects are
 Chromium, Firefox (at most 2 workers) and WebKit at 1440×1024; `hasTouchProjects` adds a
 Pixel 7 and an iPhone 14 that run only `*.touch.spec.ts` (the desktop projects skip them).
 `projects` replaces the list — `getDefaultProjects(devices)` gives you the defaults to extend.
@@ -142,7 +144,7 @@ export const test = base.extend<{ /* the repo's own fixtures */ }>({});
 
 | Fixture | Does |
 |---|---|
-| `pageErrors` (auto) | fails a test whose page threw an uncaught error; a test that provokes one empties the list |
+| `pageErrors` (auto) | fails a test whose page threw an uncaught error — when the test otherwise passed (a `test.fail()` test too); a test that provokes one empties the list |
 | `consoleMessages` | the page's console as `{ type, text }` |
 | `fixedTime` (option) | `test.use({ fixedTime: '2026-01-15T10:00:00Z' })` fixes every page's clock (`Date`); timers keep running, `page.clock.install()` + `runFor` still work after it |
 | `ignoredPageErrors` (option) | RegExps the guard lets pass — a browser's own noise (WebKit's `ResizeObserver loop …`), with a comment why |
@@ -170,6 +172,7 @@ devkit never loads a second copy.
 | `attachClipboardRecorder(page, { shouldFail? })`, `setClipboardFailing(page, bool)`, `getClipboardText(page)` | `writeText`, `readText` and the `execCommand('copy')` fallback in every engine (no permissions, no OS clipboard); `shouldFail` for the "copy failed" path |
 | `VIEWPORTS.phonePortrait` / `.phoneLandscape` / `.tabletPortrait` / `.desktop` | shared sizes |
 | `waitForAnimations(locator)` | waits for every finite CSS transition / animation on the element, its subtree and its shadow trees — after a hover, a theme switch, an opening panel |
+| `waitForFrames(page, count = 2)` | waits for animation frames in the page — for work a component defers to `requestAnimationFrame` that leaves no state to wait for (wait for the state when there is one) |
 | `expectUnchanged(read, { duration?, message? })` | reads a value, keeps reading it for `UNCHANGED_DURATION` (300 ms) and fails on the first change; returns it — "stays open", "no second event": `expect(await expectUnchanged(() => isOpen(picker))).toBe(true)` |
 | `attachFixtureInitScript(page, (hooks, arg) => …, arg)` | runs before the page's scripts with `window.fixture` already made — a spy on a prototype, a list it fills; pass spec values in `arg` (it is sent as source) |
 | `getRenderedColors(locator, { canvasColor? })` | `{ foreground, background }` — the text colour and the opaque background behind it (own + ancestors' backgrounds in the flat tree, over the page canvas: white in light mode, dark in dark mode) |

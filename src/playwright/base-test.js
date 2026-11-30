@@ -41,7 +41,8 @@ export const test = playwright.test.extend({
       });
       await use(pageErrors);
       // Only when the test otherwise passed — never bury a more specific failure under this one.
-      if (pageErrors.length > 0 && testInfo.status === testInfo.expectedStatus) {
+      // 'passed', not "as expected": a test.fail() test whose body passed must still fail here.
+      if (pageErrors.length > 0 && testInfo.status === 'passed') {
         expect(pageErrors, 'uncaught page error(s) during the test').toEqual([]);
       }
     },

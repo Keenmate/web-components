@@ -31,6 +31,27 @@ export async function expectUnchanged(read, { duration = UNCHANGED_DURATION, mes
 }
 
 /**
+ * Wait for `count` animation frames in the page (default 2: the frame a render was scheduled for,
+ * and the one after it painted) — for work a component defers to `requestAnimationFrame`
+ * (a position, a measured size) that leaves no state to wait for. Wait for the state when there
+ * is one; this replaces the double-rAF promise suites wrote inside `page.evaluate`.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {number} [count]
+ */
+export async function waitForFrames(page, count = 2) {
+  await page.evaluate(
+    (frameCount) =>
+      new Promise((resolve) => {
+        let remainingFrames = frameCount;
+        const handleFrame = () => (--remainingFrames <= 0 ? resolve() : requestAnimationFrame(handleFrame));
+        requestAnimationFrame(handleFrame);
+      }),
+    count
+  );
+}
+
+/**
  * Wait until every CSS transition / animation on the locator's element and inside it — its
  * light-DOM subtree and its shadow trees — has finished (or was cancelled). Call it after the
  * change that starts them; reading them flushes styles, so a transition the change caused is

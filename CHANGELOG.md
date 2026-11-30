@@ -2,7 +2,26 @@
 
 ## [1.0.0-rc19] - 2026-11-30
 
+### Added
+
+- **`waitForFrames(page, count = 2)` (`/playwright`)** — waits for animation frames in the page,
+  for work a component defers to `requestAnimationFrame` that leaves no state to wait for. Six
+  suites wrote the same double-rAF promise inside `page.evaluate` (grid alone 29 times, plus three
+  copies of a `nextFrames` helper).
+
+### Fixed
+
+- **The page-error guard now fails a `test.fail()` test whose page threw.** It ran only when the
+  test's status matched its expected status, so an expected-to-fail test whose body passed never
+  reached it, and nothing proved the guard could fail a test at all. It now runs whenever the test
+  otherwise passed.
+
 ### Changed
+
+- **Video is recorded only on the first retry** (`video: 'on-first-retry'`, like the trace). It was
+  `retain-on-failure`: every test recorded a video and deleted it on a pass — CPU on every local run
+  of ~5000 component tests for nothing. Local runs don't retry, so they record nothing; CI retries
+  twice and keeps the video of the retry.
 
 - **Tool versions are settled here (rulebook C-TE-15).** `peerDependencies` now name every test
   and build tool a component uses: `vite ^7.3.8`, `@playwright/test ^1.65.0`, and as optional peers
@@ -22,6 +41,12 @@
 
 ### Internal
 
+- Unit tests for `definePlaywrightConfig()`'s defaults (127.0.0.1 on the dev port, the dev server,
+  retries / `.only` / server reuse on CI, the three engines, Firefox's two workers, the touch
+  projects, overrides) — the playground overrides projects and webServer, so its e2e run never
+  covered them. The `.d.ts` check runs both ways: a declared value the module no longer exports
+  fails too. Playground specs prove the page-error guard fails a test and `waitForFrames` spans
+  the frames it says (each checked by breaking the code).
 - Playground on `@playwright/test ^1.65.0` and `vite ^7.3.8`, with `engines.node`.
 - doctor tests: `isInsideSettledRange`, and the `deps` findings for a root tool, a workspace
   package's tool and a missing `engines.node`. The healthy fixture reads the settled ranges, so

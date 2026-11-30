@@ -147,6 +147,8 @@ export const UNCHANGED_DURATION: number;
 export function expectUnchanged<TValue>(read: () => TValue | Promise<TValue>, config?: { duration?: number; message?: string }): Promise<TValue>;
 /** Wait for every finite CSS transition / animation on the element and inside it (light DOM and open shadow trees) to finish. */
 export function waitForAnimations(locator: Locator): Promise<void>;
+/** Wait for `count` animation frames in the page (default 2) — for work deferred to requestAnimationFrame that leaves no state to wait for. */
+export function waitForFrames(page: Page, count?: number): Promise<void>;
 
 // ── Viewports ────────────────────────────────────────────────────────────────
 

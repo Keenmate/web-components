@@ -14,7 +14,7 @@ import { searchChapters, hasMatchingField, renderHighlightedText } from '../src/
 import { getMovedIndex } from '../src/examples/spotlight.js';
 import { findSectionByHash, getChapterCode, mapToCodeKey } from '../src/examples/sections.js';
 
-test('package: every runtime export of a public entry is declared in its hand-written .d.ts', async () => {
+test('package: every runtime export of a public entry is declared in its hand-written .d.ts, and every declared value exists', async () => {
   const packageExports = JSON.parse(readFileSync(join(DEVKIT_ROOT, 'package.json'), 'utf8')).exports;
   const typedEntries = Object.entries(packageExports).filter(([, target]) => typeof target === 'object' && target.types);
   assert.ok(typedEntries.length >= 5);
@@ -35,6 +35,11 @@ test('package: every runtime export of a public entry is declared in its hand-wr
       (exportName) => !new RegExp(`export\\s+(?:declare\\s+)?(?:const|function|class|let)\\s+${exportName}\\b`).test(declarationText)
     );
     assert.deepEqual(undeclaredNames, [], `${entryName}: exported at runtime but missing from ${target.types}`);
+    // And the other way: a value the .d.ts declares that the module no longer exports (renamed or
+    // removed) type-checks in a consumer and fails at runtime.
+    const declaredNames = [...declarationText.matchAll(/export\s+(?:declare\s+)?(?:const|function|class|let)\s+(\w+)/g)].map(([, exportName]) => exportName);
+    const missingNames = [...new Set(declaredNames)].filter((exportName) => !(exportName in runtimeModule));
+    assert.deepEqual(missingNames, [], `${entryName}: declared in ${target.types} but not exported at runtime`);
   }
 });
 

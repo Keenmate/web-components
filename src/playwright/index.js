@@ -14,6 +14,8 @@
  * Specs live in e2e/ and target fixture pages under test/*.html, served by the component's own
  * dev server on 127.0.0.1:kmwc.ports.dev (read from package.json, so the port can't drift from
  * vite.config / the Makefile). Workers: Playwright's default (half the cores), on CI too.
+ * Video only for a retried test (CI retries twice, local runs never): recording every test and
+ * deleting the passes cost CPU on every run.
  * Default projects: Chromium, Firefox (at most two workers) and WebKit at a desktop size;
  * `hasTouchProjects` adds a phone on Chromium and on WebKit that run only `*.touch.spec.ts`. Pass `projects` to replace them; anything else is shallow-merged on top.
  */
@@ -45,7 +47,7 @@ export {
 } from './fixture-helpers.js';
 export { parseColor, getCompositeColor, getRelativeLuminance, getContrastRatio, getRgbaColors, getRenderedColors, getRenderedContrast } from './contrast.js';
 export { VIEWPORTS } from './viewports.js';
-export { expectUnchanged, waitForAnimations, UNCHANGED_DURATION } from './waits.js';
+export { expectUnchanged, waitForAnimations, waitForFrames, UNCHANGED_DURATION } from './waits.js';
 export { DEV_SERVER_HOST };
 
 /** Specs that need real touch input or the phone presentation: run only in the touch projects. */
@@ -97,7 +99,7 @@ export function definePlaywrightConfig(presetConfig = {}) {
       baseURL: baseUrl,
       trace: 'on-first-retry',
       screenshot: 'only-on-failure',
-      video: 'retain-on-failure',
+      video: 'on-first-retry',
       ...use,
     },
     projects: projects || getDefaultProjects(playwrightDevices, { hasTouchProjects }),
