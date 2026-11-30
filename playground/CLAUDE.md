@@ -72,7 +72,10 @@ locally — every local fork is how they drifted apart.
   local copy, never `waitForTimeout`. `npm run test:e2e` = Chromium, `test:e2e:all` = every browser.
 - **Unit tests** run on vitest, happy-dom by default; a file that needs `attachInternals`, adopted
   stylesheets or strict CSS values starts with `// @vitest-environment jsdom — <why>`. Never fake
-  the API under test and assert the fake. Tool versions (vite, vitest, happy-dom, jsdom,
+  the API under test and assert the fake. Setup, teardown, waits and stubs come from
+  `@keenmate/web-components-core/testing` (`mount`, `cleanup` + `resetPageState`, `captureConsole`,
+  `listen`, `nextTick`, `stubMatchMedia` …) — never a hand-written copy (C-TE-16); a gap is fixed in
+  core. Tool versions (vite, vitest, happy-dom, jsdom,
   `@playwright/test`) and `engines.node` stay inside the devkit's `peerDependencies` — bump there
   first (doctor `deps`, rulebook C-TE-15).
 - **Found a bug in a shared helper?** Fix it in `../web-components` (so every

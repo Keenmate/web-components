@@ -17,7 +17,8 @@
 - **`kmwc new` writes the settled ranges and `engines.node`** from the devkit's `package.json`
   instead of a second list in the scaffold code.
 - **The CLAUDE.md block** names the unit-test rule (happy-dom by default, jsdom per file with a
-  reason, never assert a fake of the API under test) and where tool versions are bumped.
+  reason, never assert a fake of the API under test, setup / teardown / waits / stubs from
+  `@keenmate/web-components-core/testing` — rulebook C-TE-16) and where tool versions are bumped.
 
 ### Internal
 
