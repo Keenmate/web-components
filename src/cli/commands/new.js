@@ -114,6 +114,8 @@ function getCoreVersion({ isOffline }) {
 }
 
 export function generatePackageJson({ componentId, packageName, tagline, tag, prefix, title, devPort, coreVersion, devkitVersion, logicClassName }) {
+  // Test / build tools and Node as the devkit settles them (rulebook C-TE-15), never a second list here.
+  const { peerDependencies: settledRanges, engines: settledEngines } = getDevkitPackageJson();
   return {
     name: packageName,
     version: INITIAL_VERSION,
@@ -177,12 +179,13 @@ export function generatePackageJson({ componentId, packageName, tagline, tag, pr
     devDependencies: {
       '@custom-elements-manifest/analyzer': '^0.11.0',
       [DEVKIT_PACKAGE_NAME]: `^${devkitVersion}`,
-      '@playwright/test': '^1.60.0',
+      '@playwright/test': settledRanges['@playwright/test'],
       'custom-element-jet-brains-integration': '^1.7.0',
       'custom-element-vs-code-integration': '^1.5.0',
       typescript: '^5.9.3',
-      vite: '^7.3.7',
+      vite: settledRanges.vite,
     },
+    engines: { node: settledEngines.node },
   };
 }
 

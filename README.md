@@ -125,8 +125,12 @@ table is stale. Prefixes mirror the reserved-prefix table in the rulebook's
 ## Install
 
 ```
-npm i -D @keenmate/web-components-devkit vite@^7
+npm i -D @keenmate/web-components-devkit vite@^7.3.8
 ```
+
+The test and build tools (`vite`, `vitest`, `happy-dom`, `jsdom`, `@playwright/test`) and
+`engines.node` stay inside the devkit's `peerDependencies` — `kmwc doctor` (`deps`) checks it
+(rulebook C-TE-15). See [Tool versions](docs/usage.md#tool-versions).
 
 To develop against a local checkout of this repo, keep the semver range in
 `package.json` (Docker builds install from the registry) and link it:

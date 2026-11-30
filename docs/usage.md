@@ -218,6 +218,18 @@ devkit never loads a second copy.
 - A page that creates `window.fixture` itself (a classic script, an init script) keeps it —
   `ensureFixtureHooks()` only adds the missing lists.
 
+## Tool versions
+
+The devkit's `package.json` is the one place the test and build tool versions are set: its
+`peerDependencies` (`vite`, `vitest`, `happy-dom`, `jsdom`, `@playwright/test`) and
+`engines.node`. A component declares each tool it uses inside that range — same major, a minimum
+no lower than the devkit's — and the same `engines.node`; `kmwc doctor` reports anything else
+under `deps` (rulebook `testing.md` → "Tool versions", C-TE-15), in workspace packages too. A new
+major is a devkit release first, then a bump in each repo. `kmwc new` writes the current ranges.
+
+Unit tests: happy-dom is the default environment, jsdom per file where happy-dom lacks the API
+(`attachInternals`, adopted stylesheets, strict CSS values) — rulebook `testing.md` → "Unit tests".
+
 ## `/examples` — what a page script can import
 
 The kit mounts itself on every example page (see [examples.md](examples.md)); a page

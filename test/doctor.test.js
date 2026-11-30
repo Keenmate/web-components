@@ -13,10 +13,11 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
-import { getKmwcConfig, mapKmwcConfig, MANIFEST_SCHEMA_URL } from '../src/config.js';
+import { getDevkitPackageJson, getKmwcConfig, mapKmwcConfig, MANIFEST_SCHEMA_URL } from '../src/config.js';
 import { getSyncPlan, getScriptsPlan } from '../src/cli/sync-plan.js';
 import { checkComponent, run } from '../src/cli/commands/doctor.js';
 import { getBashPath } from '../src/cli/checks/rulebook-suites.js';
+import { isInsideSettledRange } from '../src/cli/checks/repo-setup.js';
 
 const FIXTURE_ID = 'web-doctor-fixture';
 const SIBLING_ID = 'web-doctor-sibling';
@@ -34,12 +35,16 @@ const RULEBOOK_SCRIPT = [
   '',
 ].join('\n');
 
+// The tool ranges and Node the devkit settles (C-TE-15) — read, so a bump there keeps this healthy.
+const SETTLED = getDevkitPackageJson();
+
 const HEALTHY_PACKAGE_JSON = {
   name: `@keenmate/${FIXTURE_ID}`,
   version: '1.0.0',
   type: 'module',
   files: ['dist', '!**/CLAUDE.md', '!**/.claude'],
-  devDependencies: { '@keenmate/web-components-devkit': '^1.0.0-rc10', vite: '^7.0.0' },
+  engines: { node: SETTLED.engines.node },
+  devDependencies: { '@keenmate/web-components-devkit': '^1.0.0-rc10', vite: SETTLED.peerDependencies.vite },
   kmwc: {
     title: 'Web Doctor Fixture',
     tagline: 'A fixture for doctor.',
@@ -126,12 +131,33 @@ test('doctor e2e: a healthy repo has no errors and no warnings — package and r
   });
 });
 
+test('isInsideSettledRange: same major, minimum no lower than the settled one', () => {
+  assert.equal(isInsideSettledRange('^5.1.2', '^5.1.0'), true);
+  assert.equal(isInsideSettledRange('^7.4.0', '^7.3.8'), true);
+  assert.equal(isInsideSettledRange('~21.0.4', '^21.0.4'), true);
+  assert.equal(isInsideSettledRange('^7.3.7', '^7.3.8'), false); // below the settled minimum
+  assert.equal(isInsideSettledRange('^4.1.10', '^5.1.0'), false); // an older major
+  assert.equal(isInsideSettledRange('^8.0.0', '^7.3.8'), false); // a newer major is a devkit decision first
+  assert.equal(isInsideSettledRange('file:..', '^7.3.8'), false);
+});
+
+test('doctor e2e: test and build tools and Node inside the devkit ranges (C-TE-15), workspace packages too', () => {
+  const files = { 'packages/web-x/package.json': JSON.stringify({ name: '@keenmate/web-x', devDependencies: { 'happy-dom': '^15.11.7', vitest: SETTLED.peerDependencies.vitest } }) };
+  withRepo({ packageJson: { engines: undefined, workspaces: ['packages/*'], devDependencies: { ...HEALTHY_PACKAGE_JSON.devDependencies, vitest: '^2.1.9' } }, files }, (repo) => {
+    const { errors, passes } = checkRepo(repo);
+    assert.ok(findLine(errors, /^\[deps\] vitest \^2\.1\.9 — the devkit settles \^5\./));
+    assert.ok(findLine(errors, /^\[deps\] packages\/web-x: happy-dom \^15\.11\.7 — the devkit settles \^21\./));
+    assert.ok(findLine(passes, /^\[deps\] packages\/web-x: vitest \^5\./));
+    assert.ok(findLine(errors, /^\[deps\] engines\.node is not set — the devkit's is "/));
+  });
+});
+
 test('doctor e2e: config and dependencies', () => {
   withRepo({ packageJson: { kmwc: null, devDependencies: { vite: '^5.4.0' } }, isSynced: false }, (repo) => {
     const { errors } = checkRepo(repo);
     assert.ok(findLine(errors, /^\[config\] package\.json has no "kmwc" section/));
     assert.ok(findLine(errors, /^\[deps\] @keenmate\/web-components-devkit is not a devDependency/));
-    assert.ok(findLine(errors, /^\[deps\] vite \^5\.4\.0 — the standard is \^7/));
+    assert.ok(findLine(errors, /^\[deps\] vite \^5\.4\.0 — the devkit settles \^7\.\d+\.\d+ \(rulebook C-TE-15\)/));
   });
   withRepo({ kmwc: { title: '', tagline: '', prefix: '', ports: {}, examples: {} } }, (repo) => {
     const { warnings } = checkRepo(repo);

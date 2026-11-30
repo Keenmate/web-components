@@ -95,11 +95,14 @@
   "devDependencies": {
     "@custom-elements-manifest/analyzer": "^0.11.0",
     "@keenmate/web-components-devkit": "file:..",
-    "@playwright/test": "^1.60.0",
+    "@playwright/test": "^1.65.0",
     "custom-element-jet-brains-integration": "^1.7.0",
     "custom-element-vs-code-integration": "^1.5.0",
     "typescript": "^5.9.3",
-    "vite": "^7.3.7"
+    "vite": "^7.3.8"
+  },
+  "engines": {
+    "node": "^22.22.2 || >=24.15"
   },
   "private": true,
   "allowScripts": {

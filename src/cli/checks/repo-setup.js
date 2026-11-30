@@ -5,25 +5,57 @@
  * check is something a past session did locally that the devkit now owns.
  */
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
+import { getDevkitPackageJson } from '../../config.js';
+import { mapToPosixPath } from '../../helpers/url.js';
 import { DEVKIT_PACKAGE_NAME, LEGACY_FILES, PLAYWRIGHT_CONFIG_FILES, REGISTRY_KINDS, VITE_CONFIG_FILES } from '../../constants.js';
 import { getPortsForBlock } from '../../registry.js';
 import { getFirstExistingFile } from '../../helpers/file-system.js';
 import { isFragment } from '../../vite/page-composer.js';
 import { CLAUDE_BLOCK_START, getScriptsPlan, getSyncPlan } from '../sync-plan.js';
 import { parseLegacyGlobalName } from './library-output.js';
+import { getWorkspaceRoots } from './workspace.js';
 
-const REQUIRED_VITE_MAJOR_VERSION = 7;
+/**
+ * Test and build tools whose versions the devkit settles (rulebook C-TE-15): a repo that declares
+ * one stays inside the devkit's peerDependencies range. vite is required; the others only checked
+ * where declared.
+ */
+const SETTLED_TOOL_PACKAGES = ['vite', 'vitest', 'happy-dom', 'jsdom', '@playwright/test'];
 /** Page references to the helper files the kit replaced. */
 const LEGACY_PAGE_REFERENCES = LEGACY_FILES.filter((fileName) => /^examples-/.test(fileName));
 const VITE_PRESET_PATTERN = /defineComponentConfig|createExamplesPlugin/;
 const PLAYWRIGHT_PRESET_PATTERN = /definePlaywrightConfig/;
 const BOILERPLATE_HEADER_PATTERN = /class="back-link"/;
 
-/** `^7.3.0` → 7; null without a version. */
-function getMajorVersion(versionRange) {
-  const match = String(versionRange || '').match(/(\d+)/);
-  return match ? Number(match[1]) : null;
+/** The lowest version a range allows: `^7.3.0` → [7, 3, 0]; null without a version. */
+export function parseMinimumVersion(versionRange) {
+  const match = String(versionRange || '').match(/(\d+)(?:\.(\d+))?(?:\.(\d+))?/);
+  return match ? [Number(match[1]), Number(match[2] || 0), Number(match[3] || 0)] : null;
+}
+
+/**
+ * Is `versionRange` inside `settledRange`? Same major, and a minimum no lower than the settled
+ * one. A range that names no version (`*`, `latest`, a `file:` link) is not inside.
+ */
+export function isInsideSettledRange(versionRange, settledRange) {
+  const minimumVersion = parseMinimumVersion(versionRange);
+  const settledMinimumVersion = parseMinimumVersion(settledRange);
+  if (!minimumVersion || !settledMinimumVersion) return false;
+  if (minimumVersion[0] !== settledMinimumVersion[0]) return false;
+  for (let index = 1; index < 3; index++) {
+    if (minimumVersion[index] !== settledMinimumVersion[index]) return minimumVersion[index] > settledMinimumVersion[index];
+  }
+  return true;
+}
+
+/** Every package.json doctor reads tool versions from: the repo root and each workspace package. */
+function getVersionedPackages(config) {
+  const workspacePackages = getWorkspaceRoots(config).map((workspaceRoot) => ({
+    label: `${mapToPosixPath(relative(config.root, workspaceRoot))}: `,
+    packageJson: JSON.parse(readFileSync(join(workspaceRoot, 'package.json'), 'utf8')),
+  }));
+  return [{ label: '', packageJson: config.packageJson }, ...workspacePackages];
 }
 
 /** Doctor step: the kmwc section, and what link previews of the example site need. */
@@ -49,16 +81,35 @@ export function checkPackageConfig({ config }, { addPass, addWarning, addError }
   else addPass('config', 'link previews: title, description, URL, image');
 }
 
-/** Doctor step: the devkit and Vite 7 as dependencies. */
+/**
+ * Doctor step: the devkit as a dependency, and the test / build tools and Node inside the ranges
+ * the devkit settles in its own package.json (rulebook C-TE-15).
+ */
 export function checkDependencies({ config }, { addPass, addError }) {
   const dependencies = { ...config.packageJson.dependencies, ...config.packageJson.devDependencies };
   if (!dependencies[DEVKIT_PACKAGE_NAME]) addError('deps', `${DEVKIT_PACKAGE_NAME} is not a devDependency`, `npm i -D ${DEVKIT_PACKAGE_NAME}`);
   else addPass('deps', `${DEVKIT_PACKAGE_NAME} ${dependencies[DEVKIT_PACKAGE_NAME]}`);
-  const viteMajorVersion = getMajorVersion(dependencies.vite);
-  const viteFixHint = `npm i -D vite@^${REQUIRED_VITE_MAJOR_VERSION}`;
-  if (viteMajorVersion == null) addError('deps', 'vite is not a dependency', viteFixHint);
-  else if (viteMajorVersion < REQUIRED_VITE_MAJOR_VERSION) addError('deps', `vite ${dependencies.vite} — the standard is ^${REQUIRED_VITE_MAJOR_VERSION}`, viteFixHint);
-  else addPass('deps', `vite ${dependencies.vite}`);
+
+  const devkitPackageJson = getDevkitPackageJson();
+  const settledRanges = devkitPackageJson.peerDependencies || {};
+  const hasVite = getVersionedPackages(config).some(({ packageJson }) => ({ ...packageJson.dependencies, ...packageJson.devDependencies }).vite);
+  if (!hasVite) addError('deps', 'vite is not a dependency', `npm i -D vite@${settledRanges.vite}`);
+
+  for (const { label, packageJson } of getVersionedPackages(config)) {
+    const declaredRanges = { ...packageJson.dependencies, ...packageJson.devDependencies };
+    for (const toolName of SETTLED_TOOL_PACKAGES) {
+      const declaredRange = declaredRanges[toolName];
+      if (!declaredRange || !settledRanges[toolName]) continue;
+      if (isInsideSettledRange(declaredRange, settledRanges[toolName])) addPass('deps', `${label}${toolName} ${declaredRange}`);
+      else addError('deps', `${label}${toolName} ${declaredRange} — the devkit settles ${settledRanges[toolName]} (rulebook C-TE-15)`, `npm i -D ${toolName}@${settledRanges[toolName]}`);
+    }
+  }
+
+  const settledNodeRange = devkitPackageJson.engines?.node;
+  const nodeRange = config.packageJson.engines?.node;
+  if (!settledNodeRange) return;
+  if (nodeRange === settledNodeRange) addPass('deps', `engines.node ${nodeRange}`);
+  else addError('deps', `engines.node is ${nodeRange ? `"${nodeRange}"` : 'not set'} — the devkit's is "${settledNodeRange}" (rulebook C-TE-15)`, `set "engines": { "node": "${settledNodeRange}" }`);
 }
 
 /** Doctor step: vite.config and playwright.config use the presets (ports, global name and pages can't drift). */

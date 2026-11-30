@@ -67,6 +67,11 @@ locally — every local fork is how they drifted apart.
   through `attachEventRecorder`; contrast, viewports, properties, the clipboard and waits
   (`waitForAnimations`, `expectUnchanged` for "nothing happens") have shared helpers — never a
   local copy, never `waitForTimeout`. `npm run test:e2e` = Chromium, `test:e2e:all` = every browser.
+- **Unit tests** run on vitest, happy-dom by default; a file that needs `attachInternals`, adopted
+  stylesheets or strict CSS values starts with `// @vitest-environment jsdom — <why>`. Never fake
+  the API under test and assert the fake. Tool versions (vite, vitest, happy-dom, jsdom,
+  `@playwright/test`) and `engines.node` stay inside the devkit's `peerDependencies` — bump there
+  first (doctor `deps`, rulebook C-TE-15).
 - **Found a bug in a shared helper?** Fix it in `../web-components` (so every
   component gets it), not here. Say so in your summary if you can't.
 - **Never ship AI-assistant files:** `package.json` `files` must keep

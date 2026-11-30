@@ -170,8 +170,9 @@ Don't teach the devkit the old shape: back the repo up, run `kmwc new web-<name>
 registry edits), and move the component's own code into that layout with
 `git mv`. web-editor was flattened this way.
 
-1. `npm i -D @keenmate/web-components-devkit vite@^7` (plus `@playwright/test`
-   if the repo has e2e tests).
+1. `npm i -D @keenmate/web-components-devkit vite@^7.3.8` (plus `@playwright/test`
+   if the repo has e2e tests, `vitest` and `happy-dom` for unit tests — the ranges in the
+   devkit's `peerDependencies`), and set `engines.node` to the devkit's.
 2. Add `package.json#kmwc`. Take the port block (`ports.dev` = block,
    `ports.image` = block + 10) and prefix from
    [`components.json`](components.json), the Plausible id from the old

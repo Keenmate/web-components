@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.0.0-rc19] - 2026-11-30
+
+### Changed
+
+- **Tool versions are settled here (rulebook C-TE-15).** `peerDependencies` now name every test
+  and build tool a component uses: `vite ^7.3.8`, `@playwright/test ^1.65.0`, and as optional peers
+  `vitest ^5.1.0`, `happy-dom ^21.0.4`, `jsdom ^31.0.1`. `engines.node` is `^22.22.2 || >=24.15`
+  (vitest 5 and jsdom 31 need it; Node 20 is out of support). On 2026-11-30 seven repos ran three
+  vitest majors and two happy-dom majors, four of them happy-dom 15 with a critical sandbox-escape
+  advisory — each repo had kept what it was created with. Vite 8 is a separate step: it changes
+  the bundler under every component build.
+- **`kmwc doctor` `deps` checks those ranges** in the root and every workspace package: a declared
+  tool with another major, or a minimum below the devkit's, is an error, and so is an
+  `engines.node` that isn't the devkit's. It replaces the bare "vite is ^7" check.
+- **`kmwc new` writes the settled ranges and `engines.node`** from the devkit's `package.json`
+  instead of a second list in the scaffold code.
+- **The CLAUDE.md block** names the unit-test rule (happy-dom by default, jsdom per file with a
+  reason, never assert a fake of the API under test) and where tool versions are bumped.
+
+### Internal
+
+- Playground on `@playwright/test ^1.65.0` and `vite ^7.3.8`, with `engines.node`.
+- doctor tests: `isInsideSettledRange`, and the `deps` findings for a root tool, a workspace
+  package's tool and a missing `engines.node`. The healthy fixture reads the settled ranges, so
+  a bump keeps it healthy.
+
 ## [1.0.0-rc18] - 2026-11-29 [PUBLISHED]
 
 ### Added
