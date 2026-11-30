@@ -2,27 +2,13 @@
 // projects and webServer, so its e2e run never exercises these branches.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PLAYGROUND_ROOT, getPlaygroundConfig } from './fixtures.js';
+import { PLAYGROUND_ROOT, getPlaygroundConfig, withEnvironment, withWorkingDirectory } from './fixtures.js';
 
 // /playwright builds its base test on the component's @playwright/test: load it from the
 // playground, as a component's config does.
-const workingDirectory = process.cwd();
-process.chdir(PLAYGROUND_ROOT);
-const { definePlaywrightConfig, TOUCH_SPEC_PATTERN } = await import('../src/playwright/index.js');
-process.chdir(workingDirectory);
+const { definePlaywrightConfig, TOUCH_SPEC_PATTERN } = await withWorkingDirectory(PLAYGROUND_ROOT, () => import('../src/playwright/index.js'));
 
-/** Run `callback` with CI set or unset, restoring the variable afterwards. */
-function withCi(isCi, callback) {
-  const previousValue = process.env.CI;
-  if (isCi) process.env.CI = '1';
-  else delete process.env.CI;
-  try {
-    return callback();
-  } finally {
-    if (previousValue === undefined) delete process.env.CI;
-    else process.env.CI = previousValue;
-  }
-}
+const withCi = (isCi, callback) => withEnvironment({ CI: isCi ? '1' : undefined }, callback);
 
 const baseUrl = `http://127.0.0.1:${getPlaygroundConfig().ports.dev}`;
 

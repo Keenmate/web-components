@@ -1,8 +1,7 @@
 // Doctor's providers (src/cli/checks/) one by one; test/doctor.test.js covers the wiring end to end.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { mapKmwcConfig, PACKAGE_FILES_EXCLUSIONS } from '../src/config.js';
 import { DEVKIT_ROOT } from '../src/devkit-root.js';
@@ -18,7 +17,7 @@ import { getKitClassNames, getKitDuplicates, isHardcodedColor, getHardcodedColor
 import { getCopiedDemoSnippets, getUnhighlightedCodeBlocks, SNIPPET_ATTRIBUTE } from '../src/cli/checks/page-code.js';
 import { parseCoreLoaderSeparator, parseStyledLoaderClasses, getCoreLoader, getStyledLoaderClasses, getLoaderClassVerdict } from '../src/cli/checks/core-loader.js';
 import { renderLanguageCodeBlocks } from '../src/vite/page-composer.js';
-import { PLAYGROUND_ROOT, createPackageJson } from './fixtures.js';
+import { PLAYGROUND_ROOT, createPackageJson, withTemporaryDirectory, writeFiles } from './fixtures.js';
 
 test('doctor: rulebook suite output is parsed into failures', () => {
   const suiteOutput = '\x1b[32m✅ PASS\x1b[0m C-CSS-1 ok\n\x1b[31m❌ FAIL\x1b[0m C-CSS-7 — 2 class(es) not BEM\n⏭  SKIP C-CSS-9 — n/a';
@@ -83,13 +82,8 @@ test('doctor: ports — script flags, mentions, sibling collisions, shared Plaus
   assert.deepEqual(parseMentionedPorts('npm run dev # port 21111, open http://localhost:12300; IMAGE_PORT ?= 12210; server: { port: 5173 }'), [5173, 12210, 12300, 21111]);
   assert.deepEqual(getPortBlockRange(12300), [12300, 12399]);
 
-  const workspaceRoot = mkdtempSync(join(tmpdir(), 'kmwc-siblings-'));
-  try {
-    const writeRepo = (id, packageJson, files = {}) => {
-      mkdirSync(join(workspaceRoot, id), { recursive: true });
-      writeFileSync(join(workspaceRoot, id, 'package.json'), JSON.stringify({ name: `@keenmate/${id}`, ...packageJson }));
-      for (const [fileName, text] of Object.entries(files)) writeFileSync(join(workspaceRoot, id, fileName), text);
-    };
+  withTemporaryDirectory('kmwc-siblings-', (workspaceRoot) => {
+    const writeRepo = (id, packageJson, files = {}) => writeFiles(join(workspaceRoot, id), { 'package.json': { name: `@keenmate/${id}`, ...packageJson }, ...files });
     writeRepo('web-own', { kmwc: { ports: { dev: 12300, image: 12310 }, analytics: { plausibleSiteId: 'pa-shared' } } }, { 'README.md': 'Dev server on port 21111.' });
     writeRepo('web-other', { scripts: { dev: 'vite' } }, { 'vite.config.ts': 'server: { port: 12300 }', 'plausible-snippet.html': '<script src="https://stats.keenmate.services/js/pa-shared.js"></script>' });
     writeRepo('web-clean', { kmwc: { ports: { dev: 12400, image: 12410 } } });
@@ -110,19 +104,12 @@ test('doctor: ports — script flags, mentions, sibling collisions, shared Plaus
     assert.equal(getPlausibleSiteId(config.root), 'pa-shared');
     assert.deepEqual(getSharedPlausibleSiteIds(config, registry, 'pa-shared'), ['web-other']);
     assert.deepEqual(getSharedPlausibleSiteIds(config, registry, null), []);
-  } finally {
-    rmSync(workspaceRoot, { recursive: true, force: true });
-  }
+  });
 });
 
 test('ports: every checked-out registry repo keeps to its block — strays, collisions, nested entries', () => {
-  const workspaceRoot = mkdtempSync(join(tmpdir(), 'kmwc-registry-ports-'));
-  try {
-    const writeRepo = (path, packageJson, files = {}) => {
-      mkdirSync(join(workspaceRoot, path), { recursive: true });
-      writeFileSync(join(workspaceRoot, path, 'package.json'), JSON.stringify(packageJson));
-      for (const [fileName, text] of Object.entries(files)) writeFileSync(join(workspaceRoot, path, fileName), text);
-    };
+  withTemporaryDirectory('kmwc-registry-ports-', (workspaceRoot) => {
+    const writeRepo = (path, packageJson, files = {}) => writeFiles(join(workspaceRoot, path), { 'package.json': packageJson, ...files });
     writeRepo('web-components', {}, { Makefile: 'dev:\n\t@echo http://localhost:17300' });
     writeRepo('web-components/playground', { kmwc: { ports: { dev: 17300, image: 17310 } } });
     writeRepo('web-clean', { kmwc: { ports: { dev: 12100, image: 12110 } } });
@@ -142,9 +129,7 @@ test('ports: every checked-out registry repo keeps to its block — strays, coll
       { id: 'web-grid', port: 12200, file: 'playwright.config.ts', ownerId: 'web-other' },
       { id: 'showcase', port: 5174, file: 'package.json#scripts.dev', ownerId: null },
     ]);
-  } finally {
-    rmSync(workspaceRoot, { recursive: true, force: true });
-  }
+  });
 });
 
 test('doctor: page CSS the kit already covers', () => {
@@ -284,12 +269,9 @@ test('doctor: the loader class the installed core draws vs the one the CSS style
   );
   // The class token itself: another prefix ending in `ms`, a longer class and a dot-less name don't count.
   assert.deepEqual(parseStyledLoaderClasses('.cms-loader {} .ms__loaders {} xms__loader {} div.ms__loader:hover {}', 'ms'), [{ className: 'ms__loader', separator: '__' }]);
-  const workspaceRoot = mkdtempSync(join(tmpdir(), 'kmwc-loader-'));
-  try {
+  withTemporaryDirectory('kmwc-loader-', (workspaceRoot) => {
     const coreRoot = join(workspaceRoot, 'node_modules', '@keenmate', 'web-components-core');
-    mkdirSync(join(coreRoot, 'dist', 'dom'), { recursive: true });
-    writeFileSync(join(coreRoot, 'package.json'), JSON.stringify({ version: '1.0.0-rc19' }));
-    writeFileSync(join(coreRoot, 'dist', 'dom', 'render-loader.js'), 'span.className = `${prefix}__loader`;');
+    writeFiles(coreRoot, { 'package.json': { version: '1.0.0-rc19' }, 'dist/dom/render-loader.js': 'span.className = `${prefix}__loader`;' });
     const componentRoot = join(workspaceRoot, 'web-x');
     mkdirSync(join(componentRoot, 'src', 'css'), { recursive: true });
     writeFileSync(join(componentRoot, 'src', 'css', 'loading.css'), '.x-loader { inline-size: 1em; }');
@@ -304,7 +286,5 @@ test('doctor: the loader class the installed core draws vs the one the CSS style
     // Core draws -, the CSS styles both → the __loader is the component's own element: a collision ahead.
     assert.deepEqual(getLoaderClassVerdict('-', [oldClass, newClass]), { isCoreClassStyled: true, renamedClasses: [], collidingClasses: [newClass] });
     assert.deepEqual(getLoaderClassVerdict('__', [newClass]), { isCoreClassStyled: true, renamedClasses: [], collidingClasses: [] });
-  } finally {
-    rmSync(workspaceRoot, { recursive: true, force: true });
-  }
+  });
 });

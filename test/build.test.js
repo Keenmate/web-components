@@ -14,11 +14,13 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 import { getKmwcConfig } from '../src/config.js';
+import { PLAYGROUND_ROOT } from './fixtures.js';
 import { getLibraryOutputPaths, getLibraryOutputMismatches } from '../src/cli/checks/library-output.js';
 
-const PLAYGROUND_ROOT = fileURLToPath(new URL('../playground', import.meta.url));
+// Vite's own CLI from the playground's install, run with node — no `npx` start-up (seconds on Windows).
+const VITE_CLI_PATH = join(createRequire(join(PLAYGROUND_ROOT, 'package.json')).resolve('vite/package.json'), '..', 'bin', 'vite.js');
 
 /** Names a bundle's trailing `export { a as b, c }` makes public. */
 function getBundleExportNames(bundleText) {
@@ -40,11 +42,7 @@ function getDeclaredRuntimeNames(declarationText) {
 
 test('build: the preset emits exactly the files package.json and doctor expect, with the UMD global and every declared export', { timeout: 180_000 }, () => {
   const outDir = join(PLAYGROUND_ROOT, 'dist');
-  const buildRun = spawnSync('npx', ['vite', 'build'], {
-    cwd: PLAYGROUND_ROOT,
-    encoding: 'utf8',
-    shell: process.platform === 'win32',
-  });
+  const buildRun = spawnSync(process.execPath, [VITE_CLI_PATH, 'build'], { cwd: PLAYGROUND_ROOT, encoding: 'utf8' });
   assert.equal(buildRun.status, 0, `vite build failed:\n${buildRun.stdout}\n${buildRun.stderr}`);
 
   const config = getKmwcConfig(PLAYGROUND_ROOT);

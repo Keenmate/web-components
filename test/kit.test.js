@@ -6,6 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { DEVKIT_ROOT } from '../src/devkit-root.js';
+import { PLAYGROUND_ROOT, withWorkingDirectory } from './fixtures.js';
 import { CHAPTER_NAV_CLASSES, COPY_LINK_CLASSES, DEMO_CLASSES, INDEX_PAGE_CLASSES, LOG_LINE_CLASSES, LOG_LINE_VARIANT_CLASSES, SPOTLIGHT_CLASSES, THEME_SWITCH_CLASSES } from '../src/examples/constants.js';
 import { appendLogLine } from '../src/examples/log-line.js';
 import { renderValueText } from '../src/examples/value-readout.js';
@@ -20,14 +21,9 @@ test('package: every runtime export of a public entry is declared in its hand-wr
   assert.ok(typedEntries.length >= 5);
   // /playwright builds its base test on the component's @playwright/test: import it from the
   // playground, as a component's specs do.
-  const workingDirectory = process.cwd();
-  process.chdir(join(DEVKIT_ROOT, 'playground'));
-  const runtimeModules = [];
-  try {
-    for (const [, target] of typedEntries) runtimeModules.push(await import(pathToFileURL(join(DEVKIT_ROOT, target.import)).href));
-  } finally {
-    process.chdir(workingDirectory);
-  }
+  const runtimeModules = await withWorkingDirectory(PLAYGROUND_ROOT, () =>
+    Promise.all(typedEntries.map(([, target]) => import(pathToFileURL(join(DEVKIT_ROOT, target.import)).href)))
+  );
   for (const [entryIndex, [entryName, target]] of typedEntries.entries()) {
     const runtimeModule = runtimeModules[entryIndex];
     const declarationText = readFileSync(join(DEVKIT_ROOT, target.types), 'utf8');
@@ -212,6 +208,8 @@ test('playwright helpers: fixture URLs, colour parsing, compositing and WCAG con
   assert.equal(getFixtureUrl('selection'), '/test/selection.html');
   assert.equal(getFixtureUrl('selection.html?x=1'), '/test/selection.html?x=1');
   assert.equal(getFixtureUrl('/test/a/b'), '/test/a/b.html');
+  assert.equal(getFixtureUrl('selection?mode=x#a'), '/test/selection.html?mode=x#a');
+  assert.equal(getFixtureUrl('/test/sub/page.html'), '/test/sub/page.html');
   assert.deepEqual(parseColor('rgb(10, 20, 30)'), [10, 20, 30, 1]);
   assert.deepEqual(parseColor('rgb(10 20 30 / 50%)'), [10, 20, 30, 0.5]);
   assert.deepEqual(parseColor('color(srgb 1 0 0.5 / 0.25)'), [255, 0, 127.5, 0.25]);

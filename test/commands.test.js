@@ -8,43 +8,20 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { getKmwcConfig } from '../src/config.js';
+import { getFindingLines, runQuietly, withTemporaryDirectory } from './fixtures.js';
 import { checkComponent } from '../src/cli/commands/doctor.js';
 import { run as runNew } from '../src/cli/commands/new.js';
 import { run as runSync } from '../src/cli/commands/sync.js';
 import { run as runCheckRelease } from '../src/cli/commands/check-release.js';
 
-/** Run a command with console output captured → { exitCode, output }. */
-async function runQuietly(command) {
-  const lines = [];
-  const { log, warn, error } = console;
-  console.log = console.warn = console.error = (...parts) => lines.push(parts.join(' '));
-  try {
-    return { exitCode: await command(), output: lines.join('\n') };
-  } finally {
-    Object.assign(console, { log, warn, error });
-  }
-}
-
-async function withWorkspace(callback) {
-  const workspaceRoot = mkdtempSync(join(tmpdir(), 'kmwc-commands-'));
-  try {
-    return await callback(workspaceRoot);
-  } finally {
-    rmSync(workspaceRoot, { recursive: true, force: true });
-  }
-}
-
-const getLines = (results, level) => results.filter((result) => result.level === level).map((result) => `[${result.checkName}] ${result.message}`);
-
 // ── kmwc new ─────────────────────────────────────────────────────────────────
 
 for (const isMinimal of [false, true]) {
   test(`new${isMinimal ? ' --minimal' : ''}: the scaffold passes doctor — only the registration steps are left`, { timeout: 120_000 }, async () => {
-    await withWorkspace(async (workspaceRoot) => {
+    await withTemporaryDirectory('kmwc-commands-', async (workspaceRoot) => {
       const root = join(workspaceRoot, 'web-zz-fixture');
       const { exitCode, output } = await runQuietly(() => runNew({ _: ['web-zz-fixture'], prefix: 'zqx', dir: root, offline: true, minimal: isMinimal }));
       assert.equal(exitCode, 0, output);
@@ -52,9 +29,9 @@ for (const isMinimal of [false, true]) {
 
       const config = getKmwcConfig(root);
       const results = checkComponent(config, { shouldRunRulebook: false, shouldCheckPackage: true });
-      assert.deepEqual(getLines(results, 'error'), []);
+      assert.deepEqual(getFindingLines(results, 'error'), []);
       // Registering gives the repo its colours; the preview card comes after (kmwc social-image).
-      assert.deepEqual(getLines(results, 'warning'), [
+      assert.deepEqual(getFindingLines(results, 'warning'), [
         '[config] link previews of the example site have no image (run `kmwc social-image`, commit social.png)',
         '[registry] "web-zz-fixture" is not in the devkit components.json',
       ]);
@@ -77,7 +54,7 @@ for (const isMinimal of [false, true]) {
 }
 
 test('new: the intake refuses a taken name, prefix or port block, a bad prefix, and a non-empty directory', async () => {
-  await withWorkspace(async (workspaceRoot) => {
+  await withTemporaryDirectory('kmwc-commands-', async (workspaceRoot) => {
     const runInto = (args) => runQuietly(() => runNew({ offline: true, dir: join(workspaceRoot, 'out'), ...args }));
     await assert.rejects(runInto({ _: ['web-multiselect'], prefix: 'zqx' }), /already in components\.json \(migrating it\? add --adopt\)/);
     await assert.rejects(runInto({ _: ['web-zz-fixture'], adopt: true }), /--adopt: "web-zz-fixture" is not in components\.json/);
@@ -96,7 +73,7 @@ test('new: the intake refuses a taken name, prefix or port block, a bad prefix, 
 // ── kmwc sync ────────────────────────────────────────────────────────────────
 
 test('sync: rewrites what it owns, keeps local files and existing scripts; --check only reports', { timeout: 120_000 }, async () => {
-  await withWorkspace(async (workspaceRoot) => {
+  await withTemporaryDirectory('kmwc-commands-', async (workspaceRoot) => {
     const root = join(workspaceRoot, 'web-zz-fixture');
     await runQuietly(() => runNew({ _: ['web-zz-fixture'], prefix: 'zqx', dir: root, offline: true }));
     const readText = (path) => readFileSync(join(root, path), 'utf8');
@@ -142,7 +119,7 @@ test('sync: rewrites what it owns, keeps local files and existing scripts; --che
 });
 
 test('sync: a package.json without a kmwc section is refused', async () => {
-  await withWorkspace(async (root) => {
+  await withTemporaryDirectory('kmwc-commands-', async (root) => {
     writeFileSync(join(root, 'package.json'), JSON.stringify({ name: '@keenmate/web-zz-fixture' }));
     const { exitCode, output } = await runQuietly(() => runSync({ root }));
     assert.equal(exitCode, 1);
@@ -154,7 +131,7 @@ test('sync: a package.json without a kmwc section is refused', async () => {
 // ── kmwc check-release ──────────────────────────────────────────────────────
 
 test('check-release: the dist-tag must fit the version; a stale CHANGELOG warns', async () => {
-  await withWorkspace(async (root) => {
+  await withTemporaryDirectory('kmwc-commands-', async (root) => {
     const writeRepo = (version, changelogVersion) => {
       writeFileSync(join(root, 'package.json'), JSON.stringify({ name: '@keenmate/web-zz-fixture', version }));
       writeFileSync(join(root, 'CHANGELOG.md'), `# Changelog\n\n## [${changelogVersion}] - 2026-11-05\n`);

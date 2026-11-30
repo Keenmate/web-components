@@ -126,7 +126,7 @@
         --kmwc-code-type-color: #e5c07b;
         --kmwc-code-tag-color: #ec8a92;
         /* The code surface is dark in both themes, so not --kmwc-success-color (dark green on a light page). */
-        --kmwc-code-success-color: #34d399;
+        --kmwc-code-success-color: #6ee7b7; /* 4.5:1 on the copy button (10–20 % text tint) over the light code surface */
         --kmwc-console-bg: light-dark(#0f172a, #05070d);
         --kmwc-console-text-color: #e2e8f0;
         --kmwc-console-muted-color: #94a3b8;

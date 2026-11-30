@@ -10,14 +10,14 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { getDevkitPackageJson, getKmwcConfig, mapKmwcConfig, MANIFEST_SCHEMA_URL } from '../src/config.js';
 import { getSyncPlan, getScriptsPlan } from '../src/cli/sync-plan.js';
 import { checkComponent, run } from '../src/cli/commands/doctor.js';
 import { getBashPath } from '../src/cli/checks/rulebook-suites.js';
 import { isInsideSettledRange } from '../src/cli/checks/repo-setup.js';
+import { getFindingLines, runQuietly, withEnvironment, withTemporaryDirectory } from './fixtures.js';
 
 const FIXTURE_ID = 'web-doctor-fixture';
 const SIBLING_ID = 'web-doctor-sibling';
@@ -65,8 +65,7 @@ const HEALTHY_FILES = {
 };
 
 /** A repo in a fresh workspace: healthy files + generated files + standard scripts, then `files` / `packageJson` on top. */
-function createRepo({ packageJson = {}, files = {}, kmwc = {}, isSynced = true } = {}) {
-  const workspaceRoot = mkdtempSync(join(tmpdir(), 'kmwc-doctor-'));
+function createRepo(workspaceRoot, { packageJson = {}, files = {}, kmwc = {}, isSynced = true } = {}) {
   const root = join(workspaceRoot, FIXTURE_ID);
   const rulebookPath = join(workspaceRoot, 'rulebook');
   const writeFile = (path, text) => {
@@ -98,24 +97,12 @@ function checkRepo(repo, { shouldCheckPackage = false, shouldRunRulebook = false
   const config = getKmwcConfig(repo.root);
   config.rulebook.path = rulebookPath;
   const results = checkComponent(config, { shouldCheckPackage, shouldRunRulebook, registry: FIXTURE_REGISTRY });
-  const getLines = (level) => results.filter((result) => result.level === level).map((result) => `[${result.checkName}] ${result.message}`);
-  return { errors: getLines('error'), warnings: getLines('warning'), passes: getLines('pass'), results };
+  return { errors: getFindingLines(results, 'error'), warnings: getFindingLines(results, 'warning'), passes: getFindingLines(results, 'pass'), results };
 }
 
 /** Run `callback` on a fresh fixture and remove it afterwards — after the promise settles for an async callback. */
 function withRepo(repoConfig, callback) {
-  const repo = createRepo(repoConfig);
-  const removeRepo = () => rmSync(repo.workspaceRoot, { recursive: true, force: true });
-  let result;
-  try {
-    result = callback(repo);
-  } catch (error) {
-    removeRepo();
-    throw error;
-  }
-  if (result instanceof Promise) return result.finally(removeRepo);
-  removeRepo();
-  return result;
+  return withTemporaryDirectory('kmwc-doctor-', (workspaceRoot) => callback(createRepo(workspaceRoot, repoConfig)));
 }
 
 const findLine = (lines, pattern) => lines.find((line) => pattern.test(line));
@@ -364,45 +351,31 @@ test('doctor e2e: rulebook — failures error, VALIDATION-NOTES accepts, a suite
 });
 
 test('doctor e2e: run() prints the findings and exits 1 on an error, 0 when clean; --json reports counts', async () => {
-  const captureConsole = async (callback) => {
-    const lines = [];
-    const { log, warn, error } = console;
-    console.log = console.warn = console.error = (...parts) => lines.push(parts.join(' '));
-    try {
-      return { exitCode: await callback(), output: lines.join('\n') };
-    } finally {
-      Object.assign(console, { log, warn, error });
-    }
-  };
-  const previousRulebookPath = process.env.KMWC_RULEBOOK_PATH;
-  try {
+  await withEnvironment({ KMWC_RULEBOOK_PATH: undefined }, async () => {
     await withRepo({ files: { 'examples-shared.css': 'body {}' } }, async (repo) => {
       process.env.KMWC_RULEBOOK_PATH = repo.rulebookPath;
-      const { exitCode, output } = await captureConsole(() => run({ root: repo.root, 'no-pack': true }, { registry: FIXTURE_REGISTRY }));
+      const { exitCode, output } = await runQuietly(() => run({ root: repo.root, 'no-pack': true }, { registry: FIXTURE_REGISTRY }));
       assert.equal(exitCode, 1);
       assert.match(output, /✗ \[legacy\] examples-shared\.css is a local copy of a devkit-owned file\n {4}→ delete it/);
       assert.match(output, /✗ 1 error\(s\), 0 warning\(s\) \(--verbose lists passing checks\)/);
       assert.doesNotMatch(output, /✓ \[/, 'passes are hidden without --verbose');
 
-      const jsonRun = await captureConsole(() => run({ root: repo.root, 'no-pack': true, json: true }, { registry: FIXTURE_REGISTRY }));
+      const jsonRun = await runQuietly(() => run({ root: repo.root, 'no-pack': true, json: true }, { registry: FIXTURE_REGISTRY }));
       const report = JSON.parse(jsonRun.output);
       assert.equal(jsonRun.exitCode, 1);
       assert.deepEqual([report.id, report.errorCount, report.warningCount], [FIXTURE_ID, 1, 0]);
     });
     await withRepo({ files: { 'rulebook-output.txt': 'FAIL C-RS-3 — no badges\n', 'rulebook-exit.txt': '1', 'VALIDATION-NOTES.md': '## C-RS-3 — on the docs site\n' } }, async (repo) => {
       process.env.KMWC_RULEBOOK_PATH = repo.rulebookPath;
-      const { exitCode, output } = await captureConsole(() => run({ root: repo.root, 'no-pack': true }, { registry: FIXTURE_REGISTRY }));
+      const { exitCode, output } = await runQuietly(() => run({ root: repo.root, 'no-pack': true }, { registry: FIXTURE_REGISTRY }));
       assert.equal(exitCode, 0);
       // Both stand-in suites print the same output: one accepted failure each.
       assert.match(output, /ℹ 2 rulebook failure\(s\) accepted in VALIDATION-NOTES\.md \(--verbose lists them\)/);
-      const verboseRun = await captureConsole(() => run({ root: repo.root, 'no-pack': true, verbose: true }, { registry: FIXTURE_REGISTRY }));
+      const verboseRun = await runQuietly(() => run({ root: repo.root, 'no-pack': true, verbose: true }, { registry: FIXTURE_REGISTRY }));
       assert.match(verboseRun.output, /✓ \[rulebook:readme-structure\] C-RS-3 accepted deviation/);
       assert.match(verboseRun.output, /✓ 0 error\(s\), 0 warning\(s\)$/);
     });
-  } finally {
-    if (previousRulebookPath === undefined) delete process.env.KMWC_RULEBOOK_PATH;
-    else process.env.KMWC_RULEBOOK_PATH = previousRulebookPath;
-  }
+  });
 });
 
 // ── monorepo (kmwc.packages) ─────────────────────────────────────────────────

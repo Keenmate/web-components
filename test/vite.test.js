@@ -2,8 +2,7 @@
 // (The examples kit is covered end-to-end by playground/e2e — `npm run test:e2e`.)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderTemplate } from '../src/helpers/template.js';
 import { mapKmwcConfig } from '../src/config.js';
@@ -14,7 +13,7 @@ import { getExamplePages } from '../src/vite/index.js';
 import { renderPage, renderIncludes, renderDemos, renderLanguageCodeBlocks, getLanguageCodeBlocks, isFragment, insertBeforeBodyEnd, getSocialImageUrl } from '../src/vite/page-composer.js';
 import { loadCodeHighlighter } from '../src/vite/code-highlighter.js';
 import { mapToDedentedText } from '../src/helpers/text.js';
-import { PLAYGROUND_ROOT, createPackageJson, getPlaygroundConfig } from './fixtures.js';
+import { PLAYGROUND_ROOT, createPackageJson, getPlaygroundConfig, withTemporaryDirectory } from './fixtures.js';
 
 function getHtmlTransformer(pluginConfig, { command = 'serve', mode = 'development' } = {}) {
   const plugin = createExamplesPlugin(pluginConfig);
@@ -55,24 +54,20 @@ test('plugin: analytics only in builds, and only when configured', async () => {
 });
 
 test('plugin: a configured Plausible id goes into built pages, first in <head>', async () => {
-  const temporaryRoot = mkdtempSync(join(tmpdir(), 'kmwc-'));
-  try {
+  await withTemporaryDirectory('kmwc-', async (temporaryRoot) => {
     writeFileSync(join(temporaryRoot, 'package.json'), JSON.stringify(createPackageJson({ analytics: { plausibleSiteId: 'pa-TEST123' } })));
     const pageHtml = '<html><head></head><body></body></html>';
     const builtHtml = await getHtmlTransformer({ root: temporaryRoot }, { command: 'build', mode: 'examples' })(pageHtml);
     assert.match(builtHtml, /<head>\n<!-- Privacy-friendly analytics[^\n]*\n<script async src="https:\/\/stats\.keenmate\.services\/js\/pa-TEST123\.js">/);
     assert.ok(builtHtml.indexOf('pa-TEST123') < builtHtml.indexOf('__KMWC__'));
     assert.ok(!(await getHtmlTransformer({ root: temporaryRoot })(pageHtml)).includes('pa-TEST123'), 'never in dev');
-  } finally {
-    rmSync(temporaryRoot, { recursive: true, force: true });
-  }
+  });
 });
 
 test('plugin: "<head>" / "</body>" as page text never receive the injected snippets', async () => {
   // web-multiselect's action-buttons page: a sed on /<head>/ put the Plausible snippet
   // (which opens with an HTML comment) into the page's module script → the script threw.
-  const temporaryRoot = mkdtempSync(join(tmpdir(), 'kmwc-'));
-  try {
+  await withTemporaryDirectory('kmwc-', async (temporaryRoot) => {
     writeFileSync(join(temporaryRoot, 'package.json'), JSON.stringify(createPackageJson({ analytics: { plausibleSiteId: 'pa-TEST123' } })));
     const transformBuiltHtml = getHtmlTransformer({ root: temporaryRoot }, { command: 'build', mode: 'examples' });
     const scriptText = "// The <link> in <head> registers the font; </body> is just text here\nconsole.log(1);";
@@ -96,9 +91,7 @@ test('plugin: "<head>" / "</body>" as page text never receive the injected snipp
     const headlessHtml = await transformBuiltHtml('<html><body><header>h</header></body></html>');
     assert.ok(headlessHtml.startsWith('<!-- Privacy-friendly analytics'));
     assert.match(headlessHtml, /<header>h<\/header>/);
-  } finally {
-    rmSync(temporaryRoot, { recursive: true, force: true });
-  }
+  });
 });
 
 test('insertBeforeBodyEnd: text whose lower case is longer never shifts the insertion point', () => {

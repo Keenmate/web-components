@@ -1,9 +1,23 @@
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { test, expect, loadFixture, getRecordedEvents, attachClipboardRecorder, getClipboardText, getRenderedContrast, waitForAnimations } from './fixtures';
-import { FONT_LINK_LOAD_EVENT } from '../../src/examples/constants.js';
+import type { Page } from '@playwright/test';
+import { test, expect, VIEWPORTS, attachClipboardRecorder, getClipboardText, getRenderedColors, getRenderedContrast, getContrastRatio, waitForAnimations } from './fixtures';
+
 import { findShadowOnlyRules } from '../../src/cli/commands/check-pages.js';
+
+/** The kit's theme and accent on the page root ('' accent: the site default). */
+const setThemeAndAccent = (page: Page, theme: string, accentColor: string) =>
+  page.evaluate(([themeName, accent]) => {
+    const root = document.documentElement;
+    root.setAttribute('data-theme', themeName);
+    if (accent) root.style.setProperty('--kmwc-accent-color', accent);
+    else root.style.removeProperty('--kmwc-accent-color');
+  }, [theme, accentColor]);
+// Sizes under test, not presets (rulebook C-TE-11): a desktop width with a short window, so the
+// chapter nav and a jump to a chapter must scroll; and the narrowest phone the kit supports.
+const SHORT_DESKTOP = { width: 1200, height: 500 };
+const NARROWEST_PHONE = { width: 320, height: 700 };
 
 // The devkit repo's own version (the playground links it via file:..).
 const DEVKIT_VERSION = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
@@ -42,7 +56,7 @@ test.describe('examples kit', () => {
   });
 
   test('chapter nav opens, positions and jumps', async ({ page }) => {
-    await page.setViewportSize({ width: 1200, height: 500 });
+    await page.setViewportSize(SHORT_DESKTOP);
     await page.goto('/examples-basic.html');
     await page.locator('.kmwc-chapter-nav__toggle').click();
     await expect(page.locator('.kmwc-chapter-nav')).toHaveClass(/kmwc-chapter-nav--open/);
@@ -88,7 +102,7 @@ test.describe('examples kit', () => {
   });
 
   test('a component\'s phone sheet (core modal tier) covers the kit chrome', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 800 });
+    await page.setViewportSize(VIEWPORTS.phonePortrait);
     await page.goto('/examples-basic.html');
     await expect(page.locator('.kmwc-spotlight__trigger')).toBeVisible();
     // Stand-in for web-multiselect's sheet: fixed, full screen, z-index from core's modal tier.
@@ -106,7 +120,7 @@ test.describe('examples kit', () => {
   });
 
   test('spotlight pins the body through core\'s shared scroll lock and restores the scroll position', async ({ page }) => {
-    await page.setViewportSize({ width: 1200, height: 500 });
+    await page.setViewportSize(SHORT_DESKTOP);
     await page.goto('/examples-basic.html');
     await expect(page.locator('.kmwc-spotlight__trigger')).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 400));
@@ -132,7 +146,7 @@ test.describe('examples kit', () => {
   });
 
   test('spotlight searches every page by code or title and jumps (wcp keyboard map)', async ({ page }) => {
-    await page.setViewportSize({ width: 1200, height: 500 }); // short: a jump must scroll
+    await page.setViewportSize(SHORT_DESKTOP);
     await page.goto('/examples-basic.html');
     await expect(page.locator('.kmwc-spotlight__trigger')).toBeVisible(); // kit mounted
     const container = page.locator('.kmwc-spotlight__container');
@@ -197,7 +211,7 @@ test.describe('examples kit', () => {
   });
 
   test('spotlight closes with wcp\'s exit animation, re-opens mid-close, and opens on Mod+K only', async ({ page }) => {
-    await page.setViewportSize({ width: 1200, height: 500 });
+    await page.setViewportSize(SHORT_DESKTOP);
     await page.goto('/examples-basic.html');
     await expect(page.locator('.kmwc-spotlight__trigger')).toBeVisible();
     const container = page.locator('.kmwc-spotlight__container');
@@ -240,7 +254,7 @@ test.describe('examples kit', () => {
   });
 
   test('spotlight phone sheet: core\'s sheet chrome — a 44px round close chip that closes it', async ({ browser, baseURL }) => {
-    const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 800 }, hasTouch: true });
+    const context = await browser.newContext({ baseURL, viewport: VIEWPORTS.phonePortrait, hasTouch: true });
     const page = await context.newPage();
     await page.goto('/examples-basic.html');
     const trigger = page.locator('.kmwc-spotlight__trigger');
@@ -257,7 +271,7 @@ test.describe('examples kit', () => {
   });
 
   test('a short code link resolves on arrival (#th2 → TH02)', async ({ page }) => {
-    await page.setViewportSize({ width: 1200, height: 500 });
+    await page.setViewportSize(SHORT_DESKTOP);
     await page.goto('/examples-devkit.html#summary');
     await expect(page.locator('h2', { hasText: 'Summary' })).toBeInViewport();
     await page.goto('/examples-theming.html#th2');
@@ -384,7 +398,7 @@ test.describe('examples kit', () => {
   });
 
   test('tables: on a phone a reference table stacks into labelled cards, .table-scroll keeps its grid', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 800 });
+    await page.setViewportSize(VIEWPORTS.phonePortrait);
     await page.goto('/examples-tables.html');
     // Stacked: no header row, every row a card, each cell labelled with its column's header.
     await expect(page.locator('#tb-reference thead')).toHaveCSS('display', 'none');
@@ -419,7 +433,7 @@ test.describe('examples kit', () => {
   });
 
   test('demo code: on a phone the code scrolls sideways under its copy button, which stays put', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 800 });
+    await page.setViewportSize(VIEWPORTS.phonePortrait);
     await page.goto('/examples-tables.html');
     const codeBlock = page.locator('.card', { has: page.locator('#tb-striped') }).locator('.kmwc-demo__code');
     const getButtonOffset = () => codeBlock.evaluate((block) =>
@@ -588,7 +602,7 @@ test.describe('examples kit', () => {
   });
 
   test('on a phone no example page is wider than the screen (tables scroll in their card)', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 800 });
+    await page.setViewportSize(VIEWPORTS.phonePortrait);
     for (const pageName of ['examples-basic', 'examples-theming', 'examples-devkit', 'examples-forms', 'examples-tables', 'examples-widgets']) {
       await page.goto(`/${pageName}.html`);
       await expect(page.locator('.kmwc-spotlight__trigger')).toBeVisible();
@@ -600,7 +614,7 @@ test.describe('examples kit', () => {
   });
 
   test('on a phone a wide pre in a grid item and long code in a .controls button stay inside the screen', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 800 });
+    await page.setViewportSize(VIEWPORTS.phonePortrait);
     await page.goto('/examples-basic.html');
     await expect(page.locator('.kmwc-spotlight__trigger')).toBeVisible();
     const longCode = 'element.setAttribute("a-very-long-attribute-name", "a-very-long-attribute-value")';
@@ -616,7 +630,7 @@ test.describe('examples kit', () => {
   });
 
   test('on a phone a timeline detail drops under its cells instead of being squeezed', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 800 });
+    await page.setViewportSize(VIEWPORTS.phonePortrait);
     await page.goto('/examples-widgets.html');
     const hookLine = page.locator('#wg-timeline .log-line--info'); // long source name
     const [nameBox, detailBox, lineBox] = await hookLine.evaluate((line) =>
@@ -628,7 +642,7 @@ test.describe('examples kit', () => {
   });
 
   test('at 320px long inline code breaks instead of widening any page', async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 700 });
+    await page.setViewportSize(NARROWEST_PHONE);
     for (const pageName of ['examples-basic', 'examples-theming', 'examples-devkit', 'examples-forms', 'examples-tables', 'examples-widgets']) {
       await page.goto(`/${pageName}.html`);
       await expect(page.locator('.kmwc-spotlight__trigger')).toBeVisible();
@@ -678,36 +692,12 @@ test.describe('examples kit', () => {
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme });
       await page.reload();
-      const ratios = await page.evaluate(() => {
-        const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
-        const getRgb = (color: string) => {
-          context.clearRect(0, 0, 1, 1);
-          context.fillStyle = color;
-          context.fillRect(0, 0, 1, 1);
-          return Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3));
-        };
-        const getLuminance = (rgb: number[]) => {
-          const [r, g, b] = rgb.map((channel) => {
-            const value = channel / 255;
-            return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-          });
-          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-        };
-        const getRatio = (foreground: string, background: string) => {
-          const [lighter, darker] = [getLuminance(getRgb(foreground)), getLuminance(getRgb(background))].sort((a, b) => b - a);
-          return (lighter + 0.05) / (darker + 0.05);
-        };
-        const results: Record<string, number> = {};
-        for (const panelId of ['wg-log-light', 'wg-log-dark']) {
-          const panel = document.getElementById(panelId)!;
-          const background = getComputedStyle(panel).backgroundColor;
-          for (const line of panel.querySelectorAll('.log-line')) {
-            results[`${panelId} ${line.className}`] = getRatio(getComputedStyle(line).color, background);
-          }
+      for (const panelId of ['wg-log-light', 'wg-log-dark']) {
+        for (const line of await page.locator(`#${panelId} .log-line`).all()) {
+          const label = `${colorScheme}: ${panelId} ${await line.getAttribute('class')}`;
+          expect(await getRenderedContrast(line), label).toBeGreaterThanOrEqual(4.5);
         }
-        return results;
-      });
-      for (const [line, ratio] of Object.entries(ratios)) expect(ratio, `${colorScheme}: ${line}`).toBeGreaterThanOrEqual(4.5);
+      }
     }
   });
 
@@ -716,26 +706,8 @@ test.describe('examples kit', () => {
     // treeview's mid-dark green read at ~3:1 on the old neutral #2b2b2b chip; navy is the hard case
     // in dark, amber and sky blue in light (the raw accent on the pale chip was ~2–3:1).
     for (const [theme, accentColor] of ['light', 'dark'].flatMap((theme) => ['', '#059669', '#1e3a8a', '#fbbf24', '#38bdf8'].map((accent) => [theme, accent]))) {
-      const ratio = await page.evaluate(([theme, accent]) => {
-        const root = document.documentElement;
-        root.setAttribute('data-theme', theme);
-        if (accent) root.style.setProperty('--kmwc-accent-color', accent);
-        else root.style.removeProperty('--kmwc-accent-color');
-        const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
-        const getLuminance = (color: string) => {
-          context.clearRect(0, 0, 1, 1);
-          context.fillStyle = color;
-          context.fillRect(0, 0, 1, 1);
-          const [r, g, b] = Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3)).map((channel) => {
-            const value = channel / 255;
-            return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-          });
-          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-        };
-        const code = document.querySelector('.card p code')!;
-        const [lighter, darker] = [getLuminance(getComputedStyle(code).color), getLuminance(getComputedStyle(code).backgroundColor)].sort((a, b) => b - a);
-        return (lighter + 0.05) / (darker + 0.05);
-      }, [theme, accentColor]);
+      await setThemeAndAccent(page, theme, accentColor);
+      const ratio = await getRenderedContrast(page.locator('.card p code').first());
       expect(ratio, `${theme}, accent ${accentColor || 'site default'}`).toBeGreaterThanOrEqual(4.5);
     }
   });
@@ -746,41 +718,15 @@ test.describe('examples kit', () => {
     // were navy on the navy-slate page; amber and sky blue are the hard cases in light.
     await page.locator('.kmwc-theme-switch').focus();
     for (const [theme, accentColor] of ['light', 'dark'].flatMap((theme) => ['', '#041e42', '#1e3a8a', '#fbbf24', '#38bdf8'].map((accent) => [theme, accent]))) {
-      const ratios = await page.evaluate(([theme, accent]) => {
-        const root = document.documentElement;
-        root.setAttribute('data-theme', theme);
-        if (accent) root.style.setProperty('--kmwc-accent-color', accent);
-        else root.style.removeProperty('--kmwc-accent-color');
-        const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
-        const getLuminance = (color: string) => {
-          context.clearRect(0, 0, 1, 1);
-          context.fillStyle = color;
-          context.fillRect(0, 0, 1, 1);
-          const [r, g, b] = Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3)).map((channel) => {
-            const value = channel / 255;
-            return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-          });
-          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-        };
-        // The first ancestor (or the element) with a background colour of its own.
-        const getBackground = (element: Element | null): string => {
-          for (let current = element; current; current = current.parentElement) {
-            const background = getComputedStyle(current).backgroundColor;
-            if (background !== 'rgba(0, 0, 0, 0)' && background !== 'transparent') return background;
-          }
-          return getComputedStyle(document.body).backgroundColor;
-        };
-        const getRatio = (foreground: string, background: string) => {
-          const [lighter, darker] = [getLuminance(foreground), getLuminance(background)].sort((a, b) => b - a);
-          return (lighter + 0.05) / (darker + 0.05);
-        };
-        const footerLink = document.querySelector('.kmwc-page-footer a')!;
-        const themeSwitch = document.querySelector('.kmwc-theme-switch')!;
-        return {
-          footerLink: getRatio(getComputedStyle(footerLink).color, getBackground(footerLink)),
-          focusRing: getRatio(getComputedStyle(themeSwitch).outlineColor, getBackground(themeSwitch.parentElement)),
-        };
-      }, [theme, accentColor]);
+      await setThemeAndAccent(page, theme, accentColor);
+      const themeSwitch = page.locator('.kmwc-theme-switch');
+      // The ring is drawn outside the button: measure it against what is behind the button.
+      const { foreground: ringColor } = await getRenderedColors(themeSwitch, { foregroundProperty: 'outline-color' });
+      const { background: behindSwitch } = await getRenderedColors(themeSwitch.locator('xpath=..'));
+      const ratios = {
+        footerLink: await getRenderedContrast(page.locator('.kmwc-page-footer a').first()),
+        focusRing: getContrastRatio(ringColor, behindSwitch),
+      };
       const label = `${theme}, accent ${accentColor || 'site default'}`;
       expect(ratios.footerLink, `${label}: footer link`).toBeGreaterThanOrEqual(4.5);
       expect(ratios.focusRing, `${label}: focus ring (non-text, WCAG 3:1)`).toBeGreaterThanOrEqual(3);
@@ -829,75 +775,7 @@ test.describe('examples kit', () => {
     await expect(box).toHaveCSS('border-top-left-radius', '6px');
   });
 
-  test('CSS-variable controls: an empty value removes the variable; a font link loads, fills its family input and is announced', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name === 'built', 'fixtures are not part of the built site');
-    await loadFixture(page, 'css-variables');
-    // WebKit re-serializes a custom property's quotes as double quotes: compare with single ones.
-    const getRootVariable = (name: string) =>
-      page.evaluate((name) => document.documentElement.style.getPropertyValue(name), name).then((value) => value.replaceAll('"', "'"));
-    // No target: the variable goes on :root; the start value applies.
-    expect(await getRootVariable('--cv-size')).toBe('1.4');
-    await page.locator('#cv-number').fill('');
-    expect(await getRootVariable('--cv-size')).toBe('');
-    await expect(page.locator('#cv-readout')).not.toContainText('--cv-size');
 
-    // A pasted <link> tag: its href loads, the family input is filled, the page hears it.
-    await page.route('https://fonts.example.test/**', (route) => route.fulfill({ contentType: 'text/css', body: '/* font */' }));
-    await page.locator('#cv-font-link').fill('<link href="https://fonts.example.test/css2?family=Fira+Sans:wght@400" rel="stylesheet">');
-    await page.locator('#cv-font-load').click();
-    await expect(page.locator('#kmwc-font-link')).toHaveAttribute('href', 'https://fonts.example.test/css2?family=Fira+Sans:wght@400');
-    await expect(page.locator('#cv-family')).toHaveValue("'Fira Sans', sans-serif");
-    expect(await getRootVariable('--cv-font-family')).toBe("'Fira Sans', sans-serif");
-    expect((await getRecordedEvents(page, FONT_LINK_LOAD_EVENT)).map((event) => event.detail)).toEqual([{ url: 'https://fonts.example.test/css2?family=Fira+Sans:wght@400', fontFamily: "'Fira Sans', sans-serif" }]);
-
-    // Reset: every control back to its start value, the font unloaded and announced as gone.
-    await page.locator('#cv-reset').click();
-    await expect(page.locator('#cv-number')).toHaveValue('1.4');
-    expect(await getRootVariable('--cv-size')).toBe('1.4');
-    await expect(page.locator('#kmwc-font-link')).toHaveCount(0);
-    await expect(page.locator('#cv-font-link')).toHaveValue('');
-    expect(await getRootVariable('--cv-font-family')).toBe('');
-    expect((await getRecordedEvents(page, FONT_LINK_LOAD_EVENT)).at(-1)?.detail).toEqual({ url: '', fontFamily: '' });
-  });
-
-  test('CSS-variable controls: a radio group sets the checked radio\'s value; an empty one removes it', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name === 'built', 'fixtures are not part of the built site');
-    await loadFixture(page, 'css-variables');
-    const getMotion = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--cv-motion'));
-    // The checked radio is the empty "default": the unchecked ones (applied after it) don't override it.
-    expect(await getMotion()).toBe('');
-    await page.locator('#cv-motion-smooth').check();
-    expect(await getMotion()).toBe('smooth');
-    await expect(page.locator('#cv-readout')).toContainText('--cv-motion: smooth;');
-    await page.locator('#cv-motion-default').check();
-    expect(await getMotion()).toBe('');
-    await expect(page.locator('#cv-readout')).not.toContainText('--cv-motion');
-  });
-
-  test('CSS-variable controls: a start-is-default control stays unset until changed, and Reset unsets it again', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name === 'built', 'fixtures are not part of the built site');
-    await loadFixture(page, 'css-variables');
-    const getAccent = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--cv-accent'));
-    // A colour input can't be empty: its start value only shows the default, so the theme keeps working.
-    expect(await getAccent()).toBe('');
-    await expect(page.locator('#cv-accent-value')).toHaveText('#3b82f6');
-    await expect(page.locator('#cv-readout')).not.toContainText('--cv-accent');
-    await page.locator('#cv-accent').fill('#ff0000');
-    expect(await getAccent()).toBe('#ff0000');
-    await expect(page.locator('#cv-readout')).toContainText('--cv-accent: #ff0000;');
-    await page.locator('#cv-reset').click();
-    expect(await getAccent()).toBe('');
-    await expect(page.locator('#cv-accent')).toHaveValue('#3b82f6');
-    await expect(page.locator('#cv-readout')).not.toContainText('--cv-accent');
-  });
-
-  test('a value readout shows the property as JSON at first and after each event', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name === 'built', 'fixtures are not part of the built site');
-    await loadFixture(page, 'css-variables');
-    await expect(page.locator('#cv-value')).toHaveText('"first"');
-    await page.locator('#cv-source').fill('second');
-    await expect(page.locator('#cv-value')).toHaveText('"second"');
-  });
 
   test('a value readout follows a component on the example page (WG12)', async ({ page }) => {
     await page.goto('/examples-widgets.html');
@@ -907,20 +785,8 @@ test.describe('examples kit', () => {
     await expect(readout).toHaveText('true');
   });
 
-  test('CSS-variable controls survive a reload through controls persistence', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name === 'built', 'fixtures are not part of the built site');
-    await loadFixture(page, 'css-variables');
-    await page.locator('#cv-gap').fill('24');
-    expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--cv-gap'))).toBe('24px');
-    await loadFixture(page, 'css-variables');
-    await expect(page.locator('#cv-gap')).toHaveValue('24');
-    expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--cv-gap'))).toBe('24px');
-    await expect(page.locator('#cv-gap-value')).toHaveText('24px');
-    await page.evaluate(() => (window as any).fixture.controlsPersistence.clear());
-  });
-
   test('a resize frame never starts wider than a phone screen', async ({ browser, baseURL }) => {
-    const context = await browser.newContext({ viewport: { width: 320, height: 700 } });
+    const context = await browser.newContext({ viewport: NARROWEST_PHONE });
     const page = await context.newPage();
     await page.goto(`${baseURL}/examples-widgets.html`);
     const isOverflowing = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
@@ -1067,25 +933,12 @@ test.describe('examples kit', () => {
     // "Copied!" passes WCAG AA on the code surface, which is dark in both themes
     // (the page's success colour is dark green in light mode).
     for (const theme of ['light', 'dark']) {
-      const ratio = await demo.locator('.kmwc-demo__code').first().evaluate((block, name) => {
+      const block = demo.locator('.kmwc-demo__code').first();
+      await block.evaluate((element, name) => {
         document.documentElement.setAttribute('data-theme', name);
-        const button = block.querySelector('.kmwc-demo__copy')!;
-        button.classList.add('kmwc-demo__copy--copied');
-        const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
-        const getLuminance = (color: string) => {
-          context.clearRect(0, 0, 1, 1);
-          context.fillStyle = color;
-          context.fillRect(0, 0, 1, 1);
-          const [r, g, b] = Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3)).map((channel) => {
-            const value = channel / 255;
-            return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-          });
-          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-        };
-        const [lighter, darker] = [getLuminance(getComputedStyle(button).color), getLuminance(getComputedStyle(block).backgroundColor)]
-          .sort((a, b) => b - a);
-        return (lighter + 0.05) / (darker + 0.05);
+        element.querySelector('.kmwc-demo__copy')!.classList.add('kmwc-demo__copy--copied');
       }, theme);
+      const ratio = await getRenderedContrast(block.locator('.kmwc-demo__copy'));
       expect(ratio, theme).toBeGreaterThanOrEqual(4.5);
     }
   });
@@ -1116,38 +969,16 @@ test.describe('examples kit', () => {
       ].join('\n'));
 
     for (const theme of ['light', 'dark']) {
-      const failing = await page.evaluate((name) => {
-        document.documentElement.setAttribute('data-theme', name);
-        const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
-        const getLuminance = (color: string) => {
-          context.clearRect(0, 0, 1, 1);
-          context.fillStyle = color;
-          context.fillRect(0, 0, 1, 1);
-          const [r, g, b] = Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3)).map((channel) => {
-            const value = channel / 255;
-            return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-          });
-          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-        };
-        return [...document.querySelectorAll('.code-block span[style]')].flatMap((span) => {
-          const block = span.closest('.code-block')!;
-          const [lighter, darker] = [getLuminance(getComputedStyle(span).color), getLuminance(getComputedStyle(block).backgroundColor)].sort((a, b) => b - a);
-          const ratio = (lighter + 0.05) / (darker + 0.05);
-          return ratio < 4.5 ? [`${span.textContent} ${span.getAttribute('style')}: ${ratio.toFixed(2)}`] : [];
-        });
-      }, theme);
+      await page.evaluate((name) => document.documentElement.setAttribute('data-theme', name), theme);
+      const failing: string[] = [];
+      for (const span of await page.locator('.code-block span[style]').all()) {
+        const ratio = await getRenderedContrast(span);
+        if (ratio < 4.5) failing.push(`${await span.textContent()} ${await span.getAttribute('style')}: ${ratio.toFixed(2)}`);
+      }
       expect(failing, theme).toEqual([]);
     }
   });
 
-  test('test fixtures stay bare (no kit injected)', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name === 'built', 'fixtures are not part of the built site');
-    await loadFixture(page, 'fixture');
-    await expect(page.locator('#subject .pg__label')).toHaveText('fixture');
-    expect(await page.evaluate(() => window.__KMWC__)).toBeUndefined();
-    await expect(page.locator('.kmwc-chapter-nav')).toHaveCount(0);
-    await expect(page.locator('.kmwc-theme-switch')).toHaveCount(0);
-  });
 });
 
 test.describe('built site only', () => {

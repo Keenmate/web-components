@@ -1,7 +1,7 @@
 // package.json#kmwc → config, the registry (ids, prefixes, port blocks, colours), the README catalogue.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFileSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
+import { writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { mapKmwcConfig } from '../src/config.js';
@@ -9,7 +9,7 @@ import { getRegistryAccent, getRegistry, getNextPortBlock, getPortRange, getPort
 import { getRulebookPath } from '../src/rulebook.js';
 import { getStandardScripts } from '../src/cli/sync-plan.js';
 import { renderCatalogue } from '../src/cli/commands/readme.js';
-import { createPackageJson } from './fixtures.js';
+import { createPackageJson, withEnvironment, withTemporaryDirectory } from './fixtures.js';
 
 test('config: defaults derive from the package', () => {
   const config = mapKmwcConfig(createPackageJson({ ports: { dev: 14000 } }), '/x');
@@ -28,26 +28,19 @@ test('config: defaults derive from the package', () => {
 
 test('config: the rulebook is found above the component, wherever the devkit is installed', () => {
   // <tmp>/Git/BlissFramework/guidelines/web-components + <tmp>/Git/KM/web-x/node_modules/… (an npm install).
-  const treeRoot = mkdtempSync(join(tmpdir(), 'kmwc-rulebook-'));
-  try {
+  withTemporaryDirectory('kmwc-rulebook-', (treeRoot) => {
     const rulebookPath = join(treeRoot, 'Git', 'BlissFramework', 'guidelines', 'web-components');
     const componentRoot = join(treeRoot, 'Git', 'KM', 'web-x');
     mkdirSync(rulebookPath, { recursive: true });
     mkdirSync(join(componentRoot, 'node_modules'), { recursive: true });
     assert.equal(getRulebookPath(componentRoot), rulebookPath);
     assert.equal(getRulebookPath(join(componentRoot, 'node_modules')), rulebookPath);
-    const savedEnvPath = process.env.KMWC_RULEBOOK_PATH;
-    delete process.env.KMWC_RULEBOOK_PATH;
-    try {
+    withEnvironment({ KMWC_RULEBOOK_PATH: undefined }, () => {
       assert.equal(mapKmwcConfig(createPackageJson(), componentRoot).rulebook.path, rulebookPath);
       assert.equal(mapKmwcConfig(createPackageJson({ rulebook: { path: '../rules' } }), componentRoot).rulebook.path, join(treeRoot, 'Git', 'KM', 'rules'));
-    } finally {
-      if (savedEnvPath !== undefined) process.env.KMWC_RULEBOOK_PATH = savedEnvPath;
-    }
+    });
     assert.equal(getRulebookPath(join(treeRoot, 'elsewhere')), getRulebookPath(tmpdir()), 'nothing above → whatever the real filesystem has (usually null)');
-  } finally {
-    rmSync(treeRoot, { recursive: true, force: true });
-  }
+  });
 });
 
 test('registry: ids and prefixes unique; each kind numbers its port blocks by 100 inside its range', () => {
@@ -102,8 +95,7 @@ test('readme: catalogue renders every registry entry', () => {
 });
 
 test('config: library: false and cssVariables: false — no library build, no check:vars', () => {
-  const temporaryRoot = mkdtempSync(join(tmpdir(), 'kmwc-library-'));
-  try {
+  withTemporaryDirectory('kmwc-library-', (temporaryRoot) => {
     writeFileSync(join(temporaryRoot, 'component-variables.manifest.json'), '{}');
     const defaultConfig = mapKmwcConfig(createPackageJson(), temporaryRoot);
     assert.equal(defaultConfig.library.shouldBuild, true);
@@ -118,7 +110,5 @@ test('config: library: false and cssVariables: false — no library build, no ch
     assert.equal('build' in getStandardScripts(libraryConfig), false);
     assert.equal('check:vars' in getStandardScripts(libraryConfig), false);
     assert.equal(mapKmwcConfig(createPackageJson({ cssVariables: { checkMode: 'off' } }), temporaryRoot).cssVariables.isEnabled, false);
-  } finally {
-    rmSync(temporaryRoot, { recursive: true, force: true });
-  }
+  });
 });

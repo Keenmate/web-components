@@ -1,13 +1,13 @@
 // src/helpers/: the shared side layer.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { mapToEscapedHtml, mapToDecodedHtml, mapToPlainText } from '../src/helpers/html.js';
 import { replaceMarkedBlock, getLineNumber, mapToBlankedText } from '../src/helpers/text.js';
 import { isAbsoluteUrl, mapToHostText, mapToPosixPath } from '../src/helpers/url.js';
 import { writeJsonFile, getFilesRecursive } from '../src/helpers/file-system.js';
+import { withTemporaryDirectory } from './fixtures.js';
 
 test('helpers/html: one escaper and one decoder for the plugin, the CLI and the kit', () => {
   assert.equal(mapToEscapedHtml(`<a title='x'>&"`), '&lt;a title=&#39;x&#39;&gt;&amp;&quot;');
@@ -31,8 +31,7 @@ test('helpers: marked blocks, line numbers, URLs and paths', () => {
 });
 
 test('helpers: a JSON file keeps its indentation; the recursive file list skips the named directories', () => {
-  const root = mkdtempSync(join(tmpdir(), 'kmwc-helpers-'));
-  try {
+  withTemporaryDirectory('kmwc-helpers-', (root) => {
     const tabbedPath = join(root, 'tabbed.json');
     writeFileSync(tabbedPath, '{\n\t"name": "x"\n}\n');
     writeJsonFile(tabbedPath, { name: 'x', version: '1.0.0' });
@@ -45,7 +44,5 @@ test('helpers: a JSON file keeps its indentation; the recursive file list skips 
     writeFileSync(join(root, 'src', 'node_modules', 'b.css'), '');
     assert.deepEqual(getFilesRecursive(join(root, 'src'), { skippedDirectoryNames: ['node_modules'] }), ['css/a.css']);
     assert.deepEqual(getFilesRecursive(join(root, 'missing')), []);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
+  });
 });

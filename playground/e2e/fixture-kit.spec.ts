@@ -3,7 +3,6 @@ import {
   expect,
   loadFixture,
   waitForFixtureReady,
-  getFixtureUrl,
   getRecordedEvents,
   getRecordedCalls,
   getRecordedTimeline,
@@ -35,19 +34,12 @@ import {
   getRgbaColors,
   getContrastRatio,
   parseColor,
-  VIEWPORTS,
 } from './fixtures';
 
 // The devkit's fixture kit (rulebook testing.md): the ready signal, the recorders, the spec
 // helpers and the base test's fixtures — test:e2e:all runs it in chromium, firefox and webkit.
 
 test.describe('fixture kit', () => {
-  test('getFixtureUrl maps an area to its page', () => {
-    expect(getFixtureUrl('selection')).toBe('/test/selection.html');
-    expect(getFixtureUrl('selection?mode=x#a')).toBe('/test/selection.html?mode=x#a');
-    expect(getFixtureUrl('/test/sub/page.html')).toBe('/test/sub/page.html');
-  });
-
   test('loadFixture waits until every element is defined and settled; deferred elements are skipped', async ({ page }) => {
     await loadFixture(page, 'fixture-kit');
     await expect(page.locator('html')).toHaveAttribute('data-fixture-ready', '');
@@ -384,12 +376,6 @@ test.describe('fixture kit', () => {
     const { foreground, background } = await getRenderedColors(text);
     expect(getRelativeLuminance(background)).toBeLessThan(0.1);
     expect(foreground).toEqual([255, 255, 255, 1]);
-  });
-
-  test('VIEWPORTS are the shared presets', async ({ page }) => {
-    await page.setViewportSize(VIEWPORTS.phonePortrait);
-    await loadFixture(page, 'fixture-kit');
-    expect(await page.evaluate(() => window.innerWidth)).toBe(VIEWPORTS.phonePortrait.width);
   });
 
   test("consoleMessages collects the page's console output", async ({ page, consoleMessages }) => {

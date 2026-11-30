@@ -34,6 +34,29 @@
   a canvas can't read either), and `getRenderedColors` keeps full precision instead of 8-bit
   rounding. multiselect resolved its focus-ring colours on a probe of its own for this reason.
 
+### Fixed
+
+- **"Copied!" on a demo's copy button reads at 4.5:1 again in light mode.** The kit's code success
+  colour (`--kmwc-code-success-color`) is `#6ee7b7` (was `#34d399`): on the button's translucent
+  tint over the light theme's code surface it measured 4.46:1, 3.6:1 while hovered — the pointer is
+  on it right after the click. The playground's hand-written contrast maths compared it with the
+  code block instead of the button's own background, so it passed.
+
+### Internal
+
+- The devkit's own suites follow the rules they ship: `devkit.spec.ts` measures contrast with
+  `getRenderedContrast` / `getRenderedColors` (five in-page copies of the WCAG maths are gone —
+  one hid the bug above), the six tests on `test/*.html` pages moved to `kit-fixtures.spec.ts`
+  (the built-site project ignores it; no more skips), and literal viewports became `VIEWPORTS` or
+  two named sizes under test.
+- Unit tests share `withTemporaryDirectory`, `writeFiles`, `withEnvironment`,
+  `withWorkingDirectory`, `runQuietly` and `getFindingLines` (`test/fixtures.js`) instead of eleven
+  temp-folder blocks, two console captures and hand-restored environment variables. The build test
+  runs Vite's CLI with node instead of `npx`: `npm test` takes about 8 s (was about 35 s cold).
+- Dropped two browser tests that tested something else: `getFixtureUrl` (a pure function — its
+  cases moved to the unit test) and "VIEWPORTS are the shared presets" (it read back the size
+  Playwright had just set).
+
 ## [1.0.0-rc19] - 2026-11-30 [PUBLISHED]
 
 ### Added

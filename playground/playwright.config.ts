@@ -13,7 +13,7 @@ const BUILT_URL = `http://${DEV_SERVER_HOST}:${devPort + 1}`;
 export default definePlaywrightConfig({
   projects: [
     ...getDefaultProjects(devices),
-    { name: 'built', testIgnore: ['**/smoke.spec.ts', '**/dark-mode.spec.ts', '**/fixture-kit.spec.ts'], use: { ...devices['Desktop Chrome'], baseURL: BUILT_URL } },
+    { name: 'built', testIgnore: ['**/smoke.spec.ts', '**/dark-mode.spec.ts', '**/fixture-kit.spec.ts', '**/kit-fixtures.spec.ts'], use: { ...devices['Desktop Chrome'], baseURL: BUILT_URL } },
   ],
   webServer: [
     { command: 'npm run dev', url: DEV_URL, reuseExistingServer: !process.env.CI, stdout: 'ignore', stderr: 'pipe' },

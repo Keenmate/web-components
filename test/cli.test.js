@@ -1,9 +1,8 @@
 // The CLI commands' pure parts: argument parsing, help, check-vars, check-release, new, check-pages, social-image.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, writeFileSync, mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { renderSocialCardHtml } from '../src/cli/commands/social-image.js';
 import { mapKmwcConfig } from '../src/config.js';
@@ -13,7 +12,7 @@ import { checkVersionForTag } from '../src/cli/commands/check-release.js';
 import { checkPrefix, generatePrefix, getReservedPrefixes } from '../src/cli/commands/new.js';
 import { parseArgs } from '../src/cli/args.js';
 import { parseWidths, getPageProblems, getSelectorSubject, getPageRules, DEFAULT_WIDTHS } from '../src/cli/commands/check-pages.js';
-import { createPackageJson } from './fixtures.js';
+import { createPackageJson, withTemporaryDirectory } from './fixtures.js';
 
 test('check-vars: declared-or-read vs consumed modes, input variables, internals, comments ignored', () => {
   const cssText = `
@@ -86,8 +85,7 @@ test('cli: argument parser', () => {
 });
 
 test('cli: <command> --help prints the usage and never runs the command', () => {
-  const temporaryRoot = mkdtempSync(join(tmpdir(), 'kmwc-help-'));
-  try {
+  withTemporaryDirectory('kmwc-help-', (temporaryRoot) => {
     writeFileSync(join(temporaryRoot, 'package.json'), JSON.stringify(createPackageJson({ ports: { dev: 14000 } })));
     const runCli = (...cliArgs) => spawnSync(process.execPath, [join(DEVKIT_ROOT, 'src/cli/kmwc.js'), ...cliArgs, '--root', temporaryRoot], { encoding: 'utf8' });
     for (const helpFlag of ['--help', '-h']) {
@@ -100,9 +98,7 @@ test('cli: <command> --help prints the usage and never runs the command', () => 
     assert.equal(typoResult.status, 2);
     assert.match(typoResult.stderr, /unknown option "--chek"/);
     assert.equal(existsSync(join(temporaryRoot, 'Makefile')), false, 'sync with an unknown option wrote files');
-  } finally {
-    rmSync(temporaryRoot, { recursive: true, force: true });
-  }
+  });
 });
 
 test('check-pages: widths parse; a report turns into problems', () => {
@@ -127,8 +123,7 @@ test('check-pages: page rules and the element each one styles (for the shadow-ro
   assert.equal(getSelectorSubject('from'), null);
   const cleanReport = { width: 1440, errors: [], undefinedElements: [], scrollWidth: 1440, clientWidth: 1440, offenders: [] };
   assert.match(getPageProblems({ ...cleanReport, shadowOnlyRules: [{ selector: '.node-badge', host: 'web-treeview' }] })[0], /"\.node-badge" only matches inside <web-treeview>'s shadow root/);
-  const workspaceRoot = mkdtempSync(join(tmpdir(), 'kmwc-page-rules-'));
-  try {
+  withTemporaryDirectory('kmwc-page-rules-', (workspaceRoot) => {
     writeFileSync(join(workspaceRoot, 'examples-a.html'), '<style>.row .badge { color: red; } :root { --x: 1; } @media (width < 600px) { .badge { gap: 0; } }</style><p>x</p>');
     writeFileSync(join(workspaceRoot, 'examples-local.css'), '.shared:hover { color: red; }');
     assert.deepEqual(getPageRules(workspaceRoot, join(workspaceRoot, 'examples-a.html')), [
@@ -136,9 +131,7 @@ test('check-pages: page rules and the element each one styles (for the shadow-ro
       { selector: '.badge', subject: '.badge' },
       { selector: '.shared:hover', subject: '.shared' },
     ]);
-  } finally {
-    rmSync(workspaceRoot, { recursive: true, force: true });
-  }
+  });
 });
 
 test('social card: a component shows its <tag>, a library its package name (it has no element)', () => {
