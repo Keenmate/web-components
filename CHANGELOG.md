@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.0.0-rc20] - 2026-11-30
+## [1.0.0-rc20] - 2026-12-01 [PUBLISHED]
 
 ### Added
 
@@ -167,6 +167,9 @@
   `unknown`, and `KmwcConfig.kind` names the five kinds.
 - docs/accessibility.md said copy-link has no live announcement; it announces "Copied to the
   clipboard" (or the failure) in a polite live region.
+- **The dev server no longer watches the build outputs** (`dist-examples`, `dist`): the e2e run
+  builds the examples site while the dev server runs, and on Windows a `social.png` held mid-copy
+  made the watcher throw `EBUSY` and the server exit under the other project's tests.
 
 ### Internal
 
