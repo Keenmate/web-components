@@ -22,14 +22,14 @@ import { parseArgs, isHelpRequested } from './args.js';
 /** Every command: its module, the flags it takes and its usage text. */
 const COMMANDS = {
   sync: {
-    load: () => import('./commands/sync.js'),
+    load: () => import('./features/sync/sync-commands.js'),
     flags: { booleans: ['check'] },
     usage: `sync [--check]            Regenerate Dockerfile, nginx.conf, Makefile, .dockerignore,
                             the CLAUDE.md devkit block, .gitignore entries and missing
                             standard scripts. --check: report drift, write nothing.`,
   },
   doctor: {
-    load: () => import('./commands/doctor.js'),
+    load: () => import('./features/doctor/doctor-commands.js'),
     flags: { booleans: ['json', 'verbose', 'no-rulebook', 'no-pack', 'offline'] },
     usage: `doctor [--json]           Check this repo against the devkit standard and the
                             BlissFramework rulebook (*.checks.sh), and that npm pack ships no
@@ -41,7 +41,7 @@ const COMMANDS = {
     usage: `check-vars [--strict]     Validate component-variables.manifest.json against the CSS.`,
   },
   'check-pages': {
-    load: () => import('./commands/check-pages.js'),
+    load: () => import('./features/pages/check-pages-commands.js'),
     flags: { values: ['url', 'widths'] },
     usage: `check-pages [--url <u>]   Load every example page in Chromium at 1440 / 390 / 320px and report
                             page/console errors, failed requests, undefined elements and a page
@@ -62,7 +62,7 @@ const COMMANDS = {
                             pages use it as og:image and the examples build copies it.`,
   },
   new: {
-    load: () => import('./commands/new.js'),
+    load: () => import('./features/components/components-commands.js'),
     flags: { booleans: ['register', 'minimal', 'adopt', 'offline'], values: ['title', 'tagline', 'tag', 'prefix', 'directory', 'port'] },
     usage: `new <name>                Scaffold a new component (e.g. \`kmwc new web-colorpicker --prefix cpk\`).
                             --title "…" --tagline "…" --tag … --prefix … --directory … --port …

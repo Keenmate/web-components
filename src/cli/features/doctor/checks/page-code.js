@@ -3,9 +3,9 @@
  * drift — `<kmwc-demo>` shows the demo's own markup), and `data-language`
  * blocks the composer can't highlight.
  */
-import { getStartTags, mapToDecodedHtml } from '../../helpers/html.js';
-import { getLineNumber, mapToBlankedText } from '../../helpers/text.js';
-import { getLanguageCodeBlocks } from '../../vite/page-composer.js';
+import { getStartTags, mapToDecodedHtml } from '../../../../helpers/html.js';
+import { getLineNumber, mapToBlankedText } from '../../../../helpers/text.js';
+import { getLanguageCodeBlocks } from '../../../../vite/page-composer.js';
 import { CHECK_NAMES } from './findings.js';
 
 /**

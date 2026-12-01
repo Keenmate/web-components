@@ -4,7 +4,8 @@
  * failure as a pass, saying it was accepted.
  */
 import { join } from 'node:path';
-import { getFileTextOrNull } from '../../helpers/file-system.js';
+import { getFileTextOrNull } from '../../../../helpers/file-system.js';
+import { getComponentFileText } from '../../../../providers/component-files-provider.js';
 
 export const VALIDATION_NOTES_FILE = 'VALIDATION-NOTES.md';
 const CHECK_ID_PATTERN = /\bC-[A-Z]+-\d+\b/g;
@@ -22,5 +23,5 @@ export function parseAcceptedCheckIds(notesText) {
 
 /** The check ids `root`'s VALIDATION-NOTES.md accepts (none without the file). */
 export function getAcceptedCheckIds(root) {
-  return parseAcceptedCheckIds(getFileTextOrNull(join(root, VALIDATION_NOTES_FILE)));
+  return parseAcceptedCheckIds(getComponentFileText(root, VALIDATION_NOTES_FILE));
 }

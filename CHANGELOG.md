@@ -193,7 +193,12 @@
   `execCommand` fallback removes its textarea even when the command throws. Phase 3, providers:
   `src/providers/` (registry, rulebook, component-files, devkit, npm, peer-modules, browser — none
   calls another), `src/mappers/config-mappers.js` (the config, pure), `src/managers/config-manager.js`
-  (asks the providers), `helpers/version-helpers.js`; the port numbers are constants.
+  (asks the providers), `helpers/version-helpers.js`; the port numbers are constants. Phase 4, managers
+  and feature folders (`src/cli/features/`): `components` (`kmwc new`: manager, scaffold provider,
+  package.json mapper — it no longer calls `sync`'s `run()`), `sync` (the plan and
+  `syncComponentFiles`), `pages` (check-pages: manager, page-reports and dev-server providers),
+  `doctor` (manager + checks; a finding keeps its message — it is data). The checks read a
+  repo's files through the component-files provider; `npm pack` is the npm provider's.
 
 ## [1.0.0-rc19] - 2026-11-30 [PUBLISHED]
 

@@ -3,18 +3,16 @@
  * already covers, and colours that stay put when the theme switch flips the
  * kit to dark.
  */
-import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { LOCAL_STYLESHEET_FILE } from '../../constants.js';
-import { DEVKIT_ROOT } from '../../devkit-root.js';
-import { getRuleSelectors, getStyleElements, mapToCssWithoutComments, parseDeclarations } from '../../helpers/css.js';
-import { getFileTextOrNull } from '../../helpers/file-system.js';
-import { getStartTags } from '../../helpers/html.js';
-import { getUniqueSorted } from '../../helpers/text.js';
-import { isAbsoluteUrl, mapToPathWithoutLeadingSlash } from '../../helpers/url.js';
+import { LOCAL_STYLESHEET_FILE } from '../../../../constants.js';
+import { getRuleSelectors, getStyleElements, mapToCssWithoutComments, parseDeclarations } from '../../../../helpers/css.js';
+import { getStartTags } from '../../../../helpers/html.js';
+import { getUniqueSorted } from '../../../../helpers/text.js';
+import { isAbsoluteUrl, mapToPathWithoutLeadingSlash } from '../../../../helpers/url.js';
 import { CHECK_NAMES, renderFirstItems } from './findings.js';
+import { getComponentFileText } from '../../../../providers/component-files-provider.js';
+import { getKitStylesheetsText } from '../../../../providers/devkit-provider.js';
 
-const KIT_CSS_DIRECTORY = join(DEVKIT_ROOT, 'src', 'examples', 'css');
 const KIT_CLASS_PREFIX = 'kmwc';
 const REM_IN_PX = 16;
 
@@ -55,7 +53,7 @@ const NON_PAGE_STYLESHEET_PATTERN = /^(?:src|dist|node_modules)\//;
 
 /** The kit's page vocabulary — every unprefixed class its stylesheets define. */
 export function getKitClassNames() {
-  const cssText = readdirSync(KIT_CSS_DIRECTORY).map((name) => readFileSync(join(KIT_CSS_DIRECTORY, name), 'utf8')).join('\n');
+  const cssText = getKitStylesheetsText();
   return new Set([...mapToCssWithoutComments(cssText).matchAll(/\.([a-z][a-z0-9-]*)/g)].map((match) => match[1]).filter((name) => !name.startsWith(KIT_CLASS_PREFIX)));
 }
 
@@ -195,7 +193,7 @@ export function getPageStylesheets(root, pages) {
   return getUniqueSorted([LOCAL_STYLESHEET_FILE, ...linkedPaths])
     .filter((path) => !NON_PAGE_STYLESHEET_PATTERN.test(path))
     .flatMap((path) => {
-      const text = getFileTextOrNull(join(root, path));
+      const text = getComponentFileText(root, path);
       return text == null ? [] : [{ file: path, text }];
     });
 }

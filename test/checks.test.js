@@ -9,17 +9,18 @@ import { PACKAGE_FILES_EXCLUSIONS } from '../src/constants.js';
 import { DEVKIT_ROOT } from '../src/devkit-root.js';
 import { getRegistryKind, getPortBlockRange } from '../src/providers/registry-provider.js';
 import { parseSuiteFailures, getRulebookSuites, RULEBOOK_SUITES } from '../src/providers/rulebook-provider.js';
-import { getMissingFilesEntries, getPackageLeaks } from '../src/cli/checks/package-contents.js';
-import { getNewestPublishedVersion } from '../src/cli/checks/repo-setup.js';
+import { getMissingFilesEntries, getPackageLeaks } from '../src/cli/features/doctor/checks/package-contents.js';
+import { getNewestPublishedVersion } from '../src/cli/features/doctor/checks/repo-setup.js';
 import { compareVersions, parseVersion } from '../src/helpers/version-helpers.js';
-import { generatePackageJson } from '../src/cli/commands/new.js';
-import { parseAcceptedCheckIds } from '../src/cli/checks/validation-notes.js';
-import { getLibraryOutputPaths, getLibraryOutputMismatches, parseLegacyGlobalName } from '../src/cli/checks/library-output.js';
-import { getScriptPortMismatches, parseMentionedPorts, getSiblingPortCollisions, getRegistryPortStrays, getStalePortMentions, OTHER_PORTS_MARKER } from '../src/cli/checks/ports.js';
-import { getPlausibleSiteId, getSharedPlausibleSiteIds } from '../src/cli/checks/analytics.js';
-import { getKitClassNames, getKitDuplicates, isHardcodedColor, getHardcodedColors, getScriptCssTexts, getPageStylesheets } from '../src/cli/checks/page-css.js';
-import { getCopiedDemoSnippets, getUnhighlightedCodeBlocks, SNIPPET_ATTRIBUTE } from '../src/cli/checks/page-code.js';
-import { parseCoreLoaderSeparator, parseStyledLoaderClasses, getCoreLoader, getStyledLoaderClasses, getLoaderClassVerdict } from '../src/cli/checks/core-loader.js';
+import { generatePackageJson } from '../src/cli/features/components/components-mappers.js';
+import { getDevkitPackageJson } from '../src/providers/devkit-provider.js';
+import { parseAcceptedCheckIds } from '../src/cli/features/doctor/checks/validation-notes.js';
+import { getLibraryOutputPaths, getLibraryOutputMismatches, parseLegacyGlobalName } from '../src/cli/features/doctor/checks/library-output.js';
+import { getScriptPortMismatches, parseMentionedPorts, getSiblingPortCollisions, getRegistryPortStrays, getStalePortMentions, OTHER_PORTS_MARKER } from '../src/cli/features/doctor/checks/ports.js';
+import { getPlausibleSiteId, getSharedPlausibleSiteIds } from '../src/cli/features/doctor/checks/analytics.js';
+import { getKitClassNames, getKitDuplicates, isHardcodedColor, getHardcodedColors, getScriptCssTexts, getPageStylesheets } from '../src/cli/features/doctor/checks/page-css.js';
+import { getCopiedDemoSnippets, getUnhighlightedCodeBlocks, SNIPPET_ATTRIBUTE } from '../src/cli/features/doctor/checks/page-code.js';
+import { parseCoreLoaderSeparator, parseStyledLoaderClasses, getCoreLoader, getStyledLoaderClasses, getLoaderClassVerdict } from '../src/cli/features/doctor/checks/core-loader.js';
 import { renderLanguageCodeBlocks } from '../src/vite/page-composer.js';
 import { PLAYGROUND_ROOT, createPackageJson, withTemporaryDirectory, writeFiles } from './fixtures.js';
 
@@ -41,7 +42,7 @@ test('doctor: packed dev-only files are leaks; the scaffold excludes AI guidance
     getPackageLeaks(packedPaths).map((packageLeak) => packageLeak.path),
     ['src/css/CLAUDE.md', 'CLAUDE.md', '.claude/commands/publish.md', 'e2e/smoke.spec.ts', 'test/fixture.html', 'src/web-component.test.ts', 'examples-basic.html', 'partials/note.html']
   );
-  const scaffoldFiles = generatePackageJson({ componentId: 'web-sample', packageName: '@keenmate/web-sample', tag: 'web-sample', prefix: 'ws', title: 'Web Sample', devPort: 12900 }).files;
+  const scaffoldFiles = generatePackageJson({ componentId: 'web-sample', packageName: '@keenmate/web-sample', tag: 'web-sample', prefix: 'ws', title: 'Web Sample', devPort: 12900, devkitPackageJson: getDevkitPackageJson() }).files;
   for (const exclusion of PACKAGE_FILES_EXCLUSIONS) assert.ok(scaffoldFiles.includes(exclusion), `scaffold "files" lacks ${exclusion}`);
   for (const exclusion of PACKAGE_FILES_EXCLUSIONS) assert.ok(JSON.parse(readFileSync(join(PLAYGROUND_ROOT, 'package.json'), 'utf8')).files.includes(exclusion));
 });

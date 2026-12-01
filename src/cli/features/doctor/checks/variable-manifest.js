@@ -17,13 +17,12 @@
  *     whose knobs are all read-with-fallback; a declared-but-unread name is dead)
  *   - names in kmwc.cssVariables.internalVariables are runtime internals — exempt
  */
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { extname, join, resolve } from 'node:path';
-import { MANIFEST_SCHEMA_URL } from '../../constants.js';
-import { mapToCssWithoutComments } from '../../helpers/css.js';
-import { getFilesRecursive, getJsonFile } from '../../helpers/file-system.js';
-import { mapToRegExpSource } from '../../helpers/text.js';
+import { join, resolve } from 'node:path';
+import { MANIFEST_SCHEMA_URL } from '../../../../constants.js';
+import { mapToCssWithoutComments } from '../../../../helpers/css.js';
+import { mapToRegExpSource } from '../../../../helpers/text.js';
 import { CHECK_NAMES } from './findings.js';
+import { getComponentJsonFile, getSourceTexts, hasComponentFile } from '../../../../providers/component-files-provider.js';
 
 const STYLESHEET_EXTENSIONS = new Set(['.css', '.scss', '.sass', '.less', '.pcss']);
 export const CHECK_MODES = { declared: 'declared', consumed: 'consumed', off: 'off' };
@@ -38,19 +37,17 @@ const VERDICT_DIFFERENCE_KEYS = ['missingBaseVariables', 'unusedBaseVariables', 
  * — a package path resolves from node_modules).
  */
 function getStylesheetTexts(sourcePath) {
-  if (!existsSync(sourcePath)) throw new Error(`cssVariables source not found: ${sourcePath}`);
-  if (!statSync(sourcePath).isDirectory()) return [readFileSync(sourcePath, 'utf8')];
-  return getFilesRecursive(sourcePath)
-    .filter((filePath) => STYLESHEET_EXTENSIONS.has(extname(filePath)))
-    .map((filePath) => readFileSync(join(sourcePath, filePath), 'utf8'));
+  const stylesheetTexts = getSourceTexts(sourcePath, STYLESHEET_EXTENSIONS);
+  if (!stylesheetTexts) throw new Error(`cssVariables source not found: ${sourcePath}`);
+  return stylesheetTexts;
 }
 
 /** A source relative to the repo, else a package path (`@scope/pkg/dist/x.js`) under node_modules. */
 function getSourcePath(root, sourcePath) {
   const repoPath = resolve(root, sourcePath);
-  if (existsSync(repoPath) || sourcePath.startsWith('.')) return repoPath;
+  if (hasComponentFile(root, sourcePath) || sourcePath.startsWith('.')) return repoPath;
   const packagePath = resolve(root, 'node_modules', sourcePath);
-  return existsSync(packagePath) ? packagePath : repoPath;
+  return hasComponentFile(root, join('node_modules', sourcePath)) ? packagePath : repoPath;
 }
 
 /** The manifest against the CSS → the names on each side of every difference, and the manifest's counts. */
@@ -89,9 +86,8 @@ function isManifestInSync(verdict) {
  */
 export function getManifestVerdict(config) {
   if (!config.cssVariables.isEnabled) return { skippedReason: 'off (kmwc.cssVariables is false)' };
-  const manifestPath = resolve(config.root, config.cssVariables.manifest);
-  if (!existsSync(manifestPath)) return { skippedReason: `no ${config.cssVariables.manifest}` };
-  const manifest = getJsonFile(manifestPath);
+  const manifest = getComponentJsonFile(config.root, config.cssVariables.manifest);
+  if (!manifest) return { skippedReason: `no ${config.cssVariables.manifest}` };
   const prefix = config.prefix || manifest.prefix;
   if (!prefix) throw new Error('no variable prefix — set kmwc.prefix or "prefix" in the manifest');
 

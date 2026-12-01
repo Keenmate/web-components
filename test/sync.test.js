@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { renderTemplate } from '../src/helpers/template.js';
 import { getKmwcConfig } from '../src/managers/config-manager.js';
 import { DEVKIT_ROOT } from '../src/devkit-root.js';
-import { getSyncPlan, getTemplateVariables, updateClaudeBlock, CLAUDE_BLOCK_START, CLAUDE_BLOCK_END, GENERATED_MARK } from '../src/cli/sync-plan.js';
+import { getSyncPlan, getTemplateVariables, updateClaudeBlock, CLAUDE_BLOCK_START, CLAUDE_BLOCK_END, GENERATED_MARK } from '../src/cli/features/sync/sync-manager.js';
 import { createPackageJson, getPlaygroundConfig } from './fixtures.js';
 
 test('templates: every placeholder resolves, Makefile recipes use tabs, publish is gated', () => {

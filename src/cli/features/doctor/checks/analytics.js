@@ -3,9 +3,9 @@
  * share a Plausible site id.
  */
 import { join } from 'node:path';
-import { getSiblingEntryRoot } from '../../providers/registry-provider.js';
-import { getCheckoutRoot } from '../../providers/component-files-provider.js';
-import { getFileTextOrNull, getJsonFileOrNull } from '../../helpers/file-system.js';
+import { getSiblingEntryRoot } from '../../../../providers/registry-provider.js';
+import { getCheckoutRoot, getComponentFileText, getComponentJsonFile } from '../../../../providers/component-files-provider.js';
+import { getFileTextOrNull, getJsonFileOrNull } from '../../../../helpers/file-system.js';
 import { CHECK_NAMES } from './findings.js';
 
 /** The snippet repos carried before kmwc.analytics existed. */
@@ -14,9 +14,9 @@ const SNIPPET_SITE_ID_PATTERN = /\/js\/(pa-[\w-]+)\.js/;
 
 /** A repo's Plausible site id: kmwc.analytics.plausibleSiteId, else the legacy snippet's `pa-…` script, else null. */
 export function getPlausibleSiteId(repoRoot) {
-  const packageJson = getJsonFileOrNull(join(repoRoot, 'package.json')) || {};
+  const packageJson = getComponentJsonFile(repoRoot, 'package.json') || {};
   if (packageJson.kmwc?.analytics?.plausibleSiteId) return packageJson.kmwc.analytics.plausibleSiteId;
-  return getFileTextOrNull(join(repoRoot, PLAUSIBLE_SNIPPET_FILE))?.match(SNIPPET_SITE_ID_PATTERN)?.[1] || null;
+  return getComponentFileText(repoRoot, PLAUSIBLE_SNIPPET_FILE)?.match(SNIPPET_SITE_ID_PATTERN)?.[1] || null;
 }
 
 /** Siblings using the same Plausible site id (their traffic would be counted as this site's) → [id]. */

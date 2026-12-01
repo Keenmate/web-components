@@ -116,3 +116,8 @@ export function runRulebookSuite(rulebookPath, suite, checkedRoot, prefix) {
   if (suite.isPrefixed && prefix) scriptArgs.push(prefix);
   return spawnSync(getBashPath(), scriptArgs, { encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
 }
+
+/** Is the rulebook checked out at `rulebookPath`? */
+export function hasRulebook(rulebookPath) {
+  return existsSync(rulebookPath);
+}

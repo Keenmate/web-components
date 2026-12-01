@@ -6,7 +6,7 @@
  * Undocumented component variables are a warning unless --strict; everything else errors.
  */
 import { getKmwcConfig } from '../../managers/config-manager.js';
-import { CHECK_MODES, getManifestVerdict } from '../checks/variable-manifest.js';
+import { CHECK_MODES, getManifestVerdict } from '../features/doctor/checks/variable-manifest.js';
 
 /** A titled list of variable names. */
 function renderSection(title, names) {

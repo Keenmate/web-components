@@ -3,10 +3,10 @@
  * so doctor checks each one for its kind (a private workspace root is never
  * published).
  */
-import { existsSync, readdirSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { mapToPosixPath } from '../../helpers/url.js';
+import { mapToPosixPath } from '../../../../helpers/url.js';
 import { CHECK_NAMES } from './findings.js';
+import { getComponentFolderNames, hasComponentFile } from '../../../../providers/component-files-provider.js';
 
 const ROOT_PACKAGE_PATH = '.';
 
@@ -32,10 +32,9 @@ export function getWorkspaceRoots(config) {
   return workspacePatterns.flatMap((pattern) => {
     if (!pattern.endsWith('/*')) return [resolve(config.root, pattern)];
     const parentPath = resolve(config.root, pattern.slice(0, -2));
-    if (!existsSync(parentPath)) return [];
-    return readdirSync(parentPath)
+    return getComponentFolderNames(parentPath, '.')
       .map((entryName) => join(parentPath, entryName))
-      .filter((entryPath) => existsSync(join(entryPath, 'package.json')));
+      .filter((entryPath) => hasComponentFile(entryPath, 'package.json'));
   });
 }
 
@@ -46,7 +45,7 @@ export function getWorkspaceRoots(config) {
  */
 export function checkWorkspacePackages({ config }, { addPass, addWarning, addError }) {
   for (const checkedPackage of config.packages) {
-    if (!existsSync(join(checkedPackage.root, 'package.json'))) addError(CHECK_NAMES.workspace, `kmwc.packages lists ${checkedPackage.path}, which has no package.json`, 'fix the path');
+    if (!hasComponentFile(checkedPackage.root, 'package.json')) addError(CHECK_NAMES.workspace, `kmwc.packages lists ${checkedPackage.path}, which has no package.json`, 'fix the path');
   }
   const workspaceRoots = getWorkspaceRoots(config);
   if (!workspaceRoots.length) return;

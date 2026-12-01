@@ -7,12 +7,14 @@ import { join } from 'node:path';
 import { renderSocialCardHtml } from '../src/cli/commands/social-image.js';
 import { getKmwcConfig } from '../src/managers/config-manager.js';
 import { DEVKIT_ROOT } from '../src/devkit-root.js';
-import { checkManifestVariables } from '../src/cli/checks/variable-manifest.js';
+import { checkManifestVariables } from '../src/cli/features/doctor/checks/variable-manifest.js';
 import { checkVersionForTag } from '../src/cli/commands/check-release.js';
-import { checkPrefix, generatePrefix, getReservedPrefixes } from '../src/cli/commands/new.js';
+import { checkPrefix, generatePrefix, getReservedPrefixes } from '../src/cli/features/components/components-manager.js';
 import { getRulebookPrefix } from '../src/providers/rulebook-provider.js';
 import { parseArgs } from '../src/cli/args.js';
-import { parseWidths, getPageProblems, getSelectorSubject, getPageRules, DEFAULT_WIDTHS } from '../src/cli/commands/check-pages.js';
+import { parseWidths, getPageProblems, DEFAULT_WIDTHS } from '../src/cli/features/pages/check-pages-commands.js';
+import { getPageRules } from '../src/cli/features/pages/pages-manager.js';
+import { getSelectorSubject } from '../src/helpers/css.js';
 import { createPackageJson, withTemporaryDirectory } from './fixtures.js';
 
 test('check-vars: declared-or-read vs consumed modes, input variables, internals, comments ignored', () => {

@@ -34,3 +34,15 @@ export function getNpmFailureReason(result) {
   return result.error?.message ?? result.stderr?.split('\n').find((line) => line.trim())?.replace(/^npm (?:error|ERR!) /, '') ?? `exit code ${result.status}`;
 }
 
+/** The file list `npm publish` would ship (no lifecycle scripts, nothing written) → { packedPaths } or { failureReason }. */
+export function fetchPackedPaths(packageRoot) {
+  const packResult = runNpm(['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: packageRoot });
+  if (packResult.error || packResult.status !== 0) return { failureReason: getNpmFailureReason(packResult) };
+  try {
+    const packReport = JSON.parse(packResult.stdout.slice(packResult.stdout.indexOf('[')));
+    return { packedPaths: packReport[0].files.map((file) => file.path) };
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    return { failureReason: `unreadable output: ${error.message}` };
+  }
+}

@@ -5,16 +5,14 @@
  * default loader unstyled, and no rulebook check sees that (a VALIDATION-NOTES
  * `## C-NC-8` even hides a leftover old class).
  */
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { CORE_PACKAGE_NAME, REGISTRY_KINDS } from '../../constants.js';
-import { mapToCssWithoutComments } from '../../helpers/css.js';
-import { getFileTextOrNull, getFilesRecursive, getJsonFile, getNearestAncestorPath } from '../../helpers/file-system.js';
-import { mapToRegExpSource } from '../../helpers/text.js';
+import { join } from 'node:path';
+import { CORE_PACKAGE_NAME, REGISTRY_KINDS } from '../../../../constants.js';
+import { mapToCssWithoutComments } from '../../../../helpers/css.js';
+import { mapToRegExpSource } from '../../../../helpers/text.js';
 import { getPackageFilePath } from './workspace.js';
 import { CHECK_NAMES } from './findings.js';
+import { getComponentFiles, getComponentFileText, getComponentPackageJson, getInstalledPackageRoot } from '../../../../providers/component-files-provider.js';
 
-const CORE_PACKAGE_PATH = join('node_modules', CORE_PACKAGE_NAME);
 const CORE_RENDER_LOADER_FILE = join('dist', 'dom', 'render-loader.js');
 const SOURCE_DIRECTORY = 'src';
 const SKIPPED_SOURCE_DIRECTORY_NAMES = ['node_modules', 'dist'];
@@ -38,18 +36,17 @@ export function parseStyledLoaderClasses(cssText, prefix) {
 
 /** The installed core (walking up for hoisted installs): { version, separator } or null. */
 export function getCoreLoader(root) {
-  const corePackageJsonPath = getNearestAncestorPath(root, join(CORE_PACKAGE_PATH, 'package.json'));
-  if (!corePackageJsonPath) return null;
-  const renderLoaderText = getFileTextOrNull(join(dirname(corePackageJsonPath), CORE_RENDER_LOADER_FILE));
-  return { version: getJsonFile(corePackageJsonPath).version, separator: renderLoaderText ? parseCoreLoaderSeparator(renderLoaderText) : null };
+  const coreRoot = getInstalledPackageRoot(root, CORE_PACKAGE_NAME);
+  if (!coreRoot) return null;
+  const renderLoaderText = getComponentFileText(coreRoot, CORE_RENDER_LOADER_FILE);
+  return { version: getComponentPackageJson(coreRoot).version, separator: renderLoaderText ? parseCoreLoaderSeparator(renderLoaderText) : null };
 }
 
 /** Loader classes styled in the component's src CSS: [{ file, className, separator }]. */
 export function getStyledLoaderClasses(root, prefix) {
-  return getFilesRecursive(join(root, SOURCE_DIRECTORY), { skippedDirectoryNames: SKIPPED_SOURCE_DIRECTORY_NAMES })
-    .filter((filePath) => filePath.endsWith('.css'))
-    .map((filePath) => `${SOURCE_DIRECTORY}/${filePath}`)
-    .flatMap((file) => parseStyledLoaderClasses(readFileSync(join(root, file), 'utf8'), prefix).map((styledClass) => ({ file, ...styledClass })));
+  return getComponentFiles(root, SOURCE_DIRECTORY, { skippedDirectoryNames: SKIPPED_SOURCE_DIRECTORY_NAMES })
+    .filter((file) => file.endsWith('.css'))
+    .flatMap((file) => parseStyledLoaderClasses(getComponentFileText(root, file), prefix).map((styledClass) => ({ file, ...styledClass })));
 }
 
 /**

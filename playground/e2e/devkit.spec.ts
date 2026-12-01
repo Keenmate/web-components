@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import { test, expect, VIEWPORTS, attachClipboardRecorder, getClipboardText, setClipboardFailing, getRenderedColors, getRenderedContrast, getContrastRatio, getRelativeLuminance, waitForAnimations } from './fixtures';
 
-import { findShadowOnlyRules } from '../../src/cli/commands/check-pages.js';
+import { findShadowOnlyRules } from '../../src/cli/features/pages/page-reports-provider.js';
 
 /** The kit's theme and accent on the page root ('' accent: the site default). */
 const setThemeAndAccent = (page: Page, theme: string, accentColor: string) =>

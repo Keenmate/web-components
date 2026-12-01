@@ -4,8 +4,7 @@
  * their FAILs. The rulebook stays the single source of truth; when it isn't
  * checked out (or bash is missing) the suites are skipped with a warning.
  */
-import { existsSync } from 'node:fs';
-import { getBashPath, getRulebookSuites, hasSuiteScript, mapToTextWithoutColors, parseSuiteFailures, RULEBOOK_SUITES, runRulebookSuite } from '../../providers/rulebook-provider.js';
+import { RULEBOOK_SUITES, getBashPath, getRulebookSuites, hasRulebook, hasSuiteScript, mapToTextWithoutColors, parseSuiteFailures, runRulebookSuite } from '../../../../providers/rulebook-provider.js';
 import { getAcceptedCheckIds, VALIDATION_NOTES_FILE } from './validation-notes.js';
 import { hasWorkspacePackages } from './workspace.js';
 import { CHECK_NAMES } from './findings.js';
@@ -42,7 +41,7 @@ function getSuiteRuns(config) {
 export function checkRulebook({ config, shouldRunRulebook }, findings) {
   if (!shouldRunRulebook) return;
   const { addPass, addWarning, addError } = findings;
-  if (!existsSync(config.rulebook.path)) {
+  if (!hasRulebook(config.rulebook.path)) {
     addWarning(CHECK_NAMES.rulebook, `rulebook not found at ${config.rulebook.path} — rulebook checks skipped`, 'check out BlissFramework or set KMWC_RULEBOOK_PATH / kmwc.rulebook.path');
     return;
   }

@@ -17,7 +17,7 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { getKmwcConfig } from '../src/managers/config-manager.js';
 import { PLAYGROUND_ROOT } from './fixtures.js';
-import { getLibraryOutputPaths, getLibraryOutputMismatches } from '../src/cli/checks/library-output.js';
+import { getLibraryOutputPaths, getLibraryOutputMismatches } from '../src/cli/features/doctor/checks/library-output.js';
 
 // Vite's own CLI from the playground's install, run with node — no `npx` start-up (seconds on Windows).
 const VITE_CLI_PATH = join(createRequire(join(PLAYGROUND_ROOT, 'package.json')).resolve('vite/package.json'), '..', 'bin', 'vite.js');

@@ -8,7 +8,7 @@
  * flags, vite / playwright configs and Makefiles (the same scan as doctor).
  * Exit 1 on any port outside its block.
  */
-import { getRegistryPortStrays } from '../checks/ports.js';
+import { getRegistryPortStrays } from '../features/doctor/checks/ports.js';
 import { getPortBlockRange, getRegistry } from '../../providers/registry-provider.js';
 
 const renderBlockRange = (portBlock) => getPortBlockRange(portBlock).join('–');

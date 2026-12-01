@@ -12,9 +12,9 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join } from 'node:path';
 import { getKmwcConfig } from '../src/managers/config-manager.js';
 import { getFindingLines, runQuietly, withTemporaryDirectory } from './fixtures.js';
-import { checkComponent } from '../src/cli/commands/doctor.js';
-import { run as runNew } from '../src/cli/commands/new.js';
-import { run as runSync } from '../src/cli/commands/sync.js';
+import { checkComponent } from '../src/cli/features/doctor/doctor-manager.js';
+import { run as runNew } from '../src/cli/features/components/components-commands.js';
+import { run as runSync } from '../src/cli/features/sync/sync-commands.js';
 import { run as runCheckRelease } from '../src/cli/commands/check-release.js';
 
 // ── kmwc new ─────────────────────────────────────────────────────────────────

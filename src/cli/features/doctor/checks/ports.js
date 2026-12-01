@@ -3,10 +3,9 @@
  * scripts and docs, and no sibling inside its block. `kmwc ports` walks the
  * whole registry with the same scan.
  */
-import { existsSync, readdirSync } from 'node:fs';
 import { join, sep } from 'node:path';
-import { DEVKIT_ROOT } from '../../devkit-root.js';
-import { PLAYWRIGHT_CONFIG_FILES, PREVIEW_PORT_OFFSET, VITE_CONFIG_FILES } from '../../constants.js';
+import { DEVKIT_ROOT } from '../../../../devkit-root.js';
+import { PLAYWRIGHT_CONFIG_FILES, PREVIEW_PORT_OFFSET, VITE_CONFIG_FILES } from '../../../../constants.js';
 import {
   getPortBlockRange,
   getPortsForBlock,
@@ -14,10 +13,9 @@ import {
   getRegistryEntryRoot,
   getSiblingEntryRoot,
   isPortInRange,
-} from '../../providers/registry-provider.js';
-import { getCheckoutRoot } from '../../providers/component-files-provider.js';
-import { getFileTextOrNull, getJsonFileOrNull } from '../../helpers/file-system.js';
-import { getUniqueSorted } from '../../helpers/text.js';
+} from '../../../../providers/registry-provider.js';
+import { getCheckoutRoot, getComponentFileText, getComponentFolderNames, getComponentJsonFile, hasComponentFile } from '../../../../providers/component-files-provider.js';
+import { getUniqueSorted } from '../../../../helpers/text.js';
 import { CHECK_NAMES } from './findings.js';
 
 const DOC_FILES = ['README.md', 'CLAUDE.md'];
@@ -52,20 +50,20 @@ export function getStalePortMentions(root, portBlock) {
   const blockRange = getPortBlockRange(portBlock);
   const docsFiles = getMarkdownFiles(join(root, DOCS_DIRECTORY)).map((name) => `${DOCS_DIRECTORY}/${name}`);
   return [...DOC_FILES, ...docsFiles].flatMap((file) => {
-    const text = getFileTextOrNull(join(root, file));
+    const text = getComponentFileText(root, file);
     return text && !text.includes(OTHER_PORTS_MARKER) ? parseMentionedPorts(text).filter((port) => !isPortInRange(port, blockRange)).map((port) => ({ file, port })) : [];
   });
 }
 
 /** The `.md` files directly in `directoryPath` (none when it doesn't exist). */
 function getMarkdownFiles(directoryPath) {
-  return existsSync(directoryPath) ? readdirSync(directoryPath).filter((name) => name.endsWith('.md')) : [];
+  return getComponentFolderNames(directoryPath, '.', (name) => name.endsWith('.md'));
 }
 
 /** Ports a repo listens on: kmwc.ports (+ preview), script --port flags, ports in its vite / playwright configs and Makefile. */
 function getRepoPorts(repoRoot) {
   const repoPorts = [];
-  const packageJson = getJsonFileOrNull(join(repoRoot, 'package.json')) || {};
+  const packageJson = getComponentJsonFile(repoRoot, 'package.json') || {};
   const kmwcPorts = packageJson.kmwc?.ports || {};
   if (kmwcPorts.dev) {
     repoPorts.push({ port: kmwcPorts.dev, file: `${KMWC_PORTS_FILE_PREFIX}.ports.dev` }, { port: kmwcPorts.dev + PREVIEW_PORT_OFFSET, file: `${KMWC_PORTS_FILE_PREFIX}.ports (preview)` });
@@ -75,7 +73,7 @@ function getRepoPorts(repoRoot) {
     for (const port of parseMentionedPorts(command)) repoPorts.push({ port, file: `package.json#scripts.${scriptName}` });
   }
   for (const file of PORTED_FILES) {
-    const text = getFileTextOrNull(join(repoRoot, file));
+    const text = getComponentFileText(repoRoot, file);
     if (text) for (const port of parseMentionedPorts(text)) repoPorts.push({ port, file });
   }
   return repoPorts;
@@ -110,7 +108,7 @@ export function getRegistryPortStrays(registry, registryRoot = DEVKIT_ROOT) {
     .map((entry) => ({ ...entry, root: getRegistryEntryRoot(entry, registryRoot) }));
   const getOwnerId = (port) => blockOwners.find((owner) => isPortInRange(port, getPortBlockRange(owner.port)))?.id || null;
   return blockOwners.flatMap((entry) => {
-    if (!existsSync(join(entry.root, 'package.json'))) return [];
+    if (!hasComponentFile(entry.root, 'package.json')) return [];
     const ownBlockRanges = blockOwners
       .filter((owner) => owner.root === entry.root || owner.root.startsWith(entry.root + sep))
       .map((owner) => getPortBlockRange(owner.port));

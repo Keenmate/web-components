@@ -4,20 +4,19 @@
  * generated files in sync and a registry entry that agrees with kmwc. Each
  * check is something a past session did locally that the devkit now owns.
  */
-import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { getDevkitPackageJson } from '../../providers/devkit-provider.js';
-import { mapToPosixPath } from '../../helpers/url.js';
-import { DEFAULT_DEV_PORT, DEVKIT_PACKAGE_NAME, LEGACY_FILES, PLAYWRIGHT_CONFIG_FILES, REGISTRY_KINDS, VITE_CONFIG_FILES } from '../../constants.js';
-import { getPortsForBlock } from '../../providers/registry-provider.js';
-import { getFirstExistingFile, getJsonFile } from '../../helpers/file-system.js';
-import { fetchNpmDistTags } from '../../providers/npm-provider.js';
-import { compareVersions, isInsideSettledRange, parseVersion } from '../../helpers/version-helpers.js';
-import { isFragment } from '../../vite/page-composer.js';
-import { CLAUDE_BLOCK_START, getScriptsPlan, getSyncPlan, SYNC_ITEM_KINDS } from '../sync-plan.js';
+import { getDevkitPackageJson } from '../../../../providers/devkit-provider.js';
+import { mapToPosixPath } from '../../../../helpers/url.js';
+import { DEFAULT_DEV_PORT, DEVKIT_PACKAGE_NAME, LEGACY_FILES, PLAYWRIGHT_CONFIG_FILES, REGISTRY_KINDS, VITE_CONFIG_FILES } from '../../../../constants.js';
+import { getPortsForBlock } from '../../../../providers/registry-provider.js';
+import { fetchNpmDistTags } from '../../../../providers/npm-provider.js';
+import { compareVersions, isInsideSettledRange, parseVersion } from '../../../../helpers/version-helpers.js';
+import { isFragment } from '../../../../vite/page-composer.js';
+import { CLAUDE_BLOCK_START, getScriptsPlan, getSyncPlan, SYNC_ITEM_KINDS } from '../../sync/sync-manager.js';
 import { parseLegacyGlobalName } from './library-output.js';
 import { getWorkspaceRoots } from './workspace.js';
 import { CHECK_NAMES } from './findings.js';
+import { getComponentFileText, getComponentPackageJson, getFirstComponentFile, hasComponentFile } from '../../../../providers/component-files-provider.js';
 
 /**
  * Test and build tools whose versions the devkit settles (rulebook C-TE-15): a repo that declares
@@ -35,7 +34,7 @@ const BOILERPLATE_HEADER_PATTERN = /class="back-link"/;
 function getVersionedPackages(config) {
   const workspacePackages = getWorkspaceRoots(config).map((workspaceRoot) => ({
     label: `${mapToPosixPath(relative(config.root, workspaceRoot))}: `,
-    packageJson: getJsonFile(join(workspaceRoot, 'package.json')),
+    packageJson: getComponentPackageJson(workspaceRoot),
   }));
   return [{ label: '', packageJson: config.packageJson }, ...workspacePackages];
 }
@@ -130,11 +129,11 @@ function checkDevkitIsNewest(devkitRange, { addPass, addWarning }) {
 
 /** Doctor step: vite.config and playwright.config use the presets (ports, global name and pages can't drift). */
 export function checkPresetConfigs({ config }, { addPass, addWarning, addError }) {
-  const viteConfigFile = getFirstExistingFile(config.root, VITE_CONFIG_FILES);
+  const viteConfigFile = getFirstComponentFile(config.root, VITE_CONFIG_FILES);
   if (!viteConfigFile) {
     addError(CHECK_NAMES.vite, 'no vite.config.*', 'create one: export default defineComponentConfig()');
   } else {
-    const viteConfigText = readFileSync(join(config.root, viteConfigFile), 'utf8');
+    const viteConfigText = getComponentFileText(config.root, viteConfigFile);
     if (VITE_PRESET_PATTERN.test(viteConfigText)) {
       addPass(CHECK_NAMES.vite, `${viteConfigFile} uses the devkit preset`);
     } else {
@@ -147,8 +146,8 @@ export function checkPresetConfigs({ config }, { addPass, addWarning, addError }
     }
   }
 
-  const playwrightConfigFile = getFirstExistingFile(config.root, PLAYWRIGHT_CONFIG_FILES);
-  if (playwrightConfigFile && !PLAYWRIGHT_PRESET_PATTERN.test(readFileSync(join(config.root, playwrightConfigFile), 'utf8'))) {
+  const playwrightConfigFile = getFirstComponentFile(config.root, PLAYWRIGHT_CONFIG_FILES);
+  if (playwrightConfigFile && !PLAYWRIGHT_PRESET_PATTERN.test(getComponentFileText(config.root, playwrightConfigFile))) {
     addWarning(
       CHECK_NAMES.playwright,
       `${playwrightConfigFile} doesn't use the devkit preset (port may drift from kmwc.ports.dev)`,
@@ -159,7 +158,7 @@ export function checkPresetConfigs({ config }, { addPass, addWarning, addError }
 
 /** Doctor step: no local copies of devkit-owned files, no page still loading them, no page repeating the layout. */
 export function checkLegacyFiles({ config, pages }, { addPass, addWarning, addError }) {
-  const legacyFiles = LEGACY_FILES.filter((fileName) => existsSync(join(config.root, fileName)));
+  const legacyFiles = LEGACY_FILES.filter((fileName) => hasComponentFile(config.root, fileName));
   for (const legacyFile of legacyFiles) addError(CHECK_NAMES.legacy, `${legacyFile} is a local copy of a devkit-owned file`, 'delete it — the devkit provides it');
   if (!legacyFiles.length) addPass(CHECK_NAMES.legacy, 'no local copies of devkit-owned files');
 

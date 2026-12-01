@@ -31,3 +31,21 @@ export function parseDeclarations(declarationsText) {
 export function getStyleElements(html) {
   return [...html.matchAll(STYLE_ELEMENT_PATTERN)].map(([, attributeText, cssText]) => ({ attributeText, cssText }));
 }
+
+/**
+ * The element a selector styles, as a selector of its own: the last compound with
+ * pseudo-classes / -elements dropped (`.tree .badge:hover::after` → `.badge`), or
+ * null when there's no class / id / attribute to look for (`:root`, `div`, `from`). Pure.
+ */
+export function getSelectorSubject(selector) {
+  let depth = 0;
+  let start = 0;
+  for (let index = 0; index < selector.length; index++) {
+    const character = selector[index];
+    if (character === '(' || character === '[') depth++;
+    else if (character === ')' || character === ']') depth--;
+    else if (depth === 0 && /[\s>+~]/.test(character)) start = index + 1;
+  }
+  const subject = selector.slice(start).replace(/::?[\w-]+(\([^()]*\))?/g, '').trim();
+  return /[.#[]/.test(subject) ? subject : null;
+}
