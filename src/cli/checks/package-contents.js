@@ -8,7 +8,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { PACKAGE_FILES_EXCLUSIONS, PACKAGE_LEAK_RULES } from '../../constants.js';
 import { getJsonFile } from '../../helpers/file-system.js';
-import { getNpmFailureReason, runNpm } from '../../helpers/npm.js';
+import { getNpmFailureReason, runNpm } from '../../providers/npm-provider.js';
 import { mapToPosixPath } from '../../helpers/url.js';
 import { getPackageFilePath, getPackageLabel } from './workspace.js';
 import { CHECK_NAMES } from './findings.js';

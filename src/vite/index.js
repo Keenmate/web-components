@@ -18,10 +18,12 @@
  */
 import { readdirSync, existsSync, cpSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { getKmwcConfig, getDevkitPackageJson, generateBuildDefines, getLibraryOutputFileName } from '../config.js';
+import { getKmwcConfig } from '../managers/config-manager.js';
+import { getDevkitPackageJson } from '../providers/devkit-provider.js';
+import { generateBuildDefines, getLibraryOutputFileName } from '../mappers/config-mappers.js';
 import { DEVKIT_ROOT } from '../devkit-root.js';
 import { DEV_SERVER_HOST, FIXTURE_PAGE_CONTRACT, NON_PAGE_HTML_FILES } from '../constants.js';
-import { loadPeerModule } from '../helpers/peer-modules.js';
+import { loadPeerModule } from '../providers/peer-modules-provider.js';
 import { isAbsoluteUrl, mapToPathWithoutLeadingSlash, mapToPosixPath, mapToUrlWithoutTrailingSlash } from '../helpers/url.js';
 import { PAGE_CONFIG_GLOBAL, PAGE_MODES } from '../examples/constants.js';
 import { renderThemeBootstrapScript } from '../examples/theme-switch.js';

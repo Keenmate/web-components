@@ -12,11 +12,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { getDevkitPackageJson, getKmwcConfig, mapKmwcConfig, MANIFEST_SCHEMA_URL } from '../src/config.js';
+import { getDevkitPackageJson } from '../src/providers/devkit-provider.js';
+import { getKmwcConfig } from '../src/managers/config-manager.js';
+import { MANIFEST_SCHEMA_URL } from '../src/constants.js';
 import { getSyncPlan, getScriptsPlan } from '../src/cli/sync-plan.js';
 import { checkComponent, run } from '../src/cli/commands/doctor.js';
-import { getBashPath } from '../src/cli/checks/rulebook-suites.js';
-import { isInsideSettledRange } from '../src/cli/checks/repo-setup.js';
+import { getBashPath } from '../src/providers/rulebook-provider.js';
+import { isInsideSettledRange } from '../src/helpers/version-helpers.js';
 import { getFindingLines, runQuietly, withEnvironment, withTemporaryDirectory } from './fixtures.js';
 
 const FIXTURE_ID = 'web-doctor-fixture';
@@ -478,9 +480,9 @@ test('doctor e2e: monorepo — an unlisted workspace package warns, a listed pat
     assert.ok(findLine(errors, /^\[workspace\] kmwc\.packages lists packages\/web-gone, which has no package\.json$/));
     assert.ok(findLine(warnings, /^\[workspace\] workspace package packages\/web-doctor-fixture-core is not in kmwc\.packages/));
   });
-  assert.throws(() => mapKmwcConfig({ name: 'x', kmwc: { packages: [{ path: 'packages/a', kind: 'widget' }] } }), /kmwc\.packages: .* needs a "path" and a "kind" \(component \| library\)/);
-  assert.throws(() => mapKmwcConfig({ name: 'x', kmwc: { packages: [] } }), /expected a non-empty array/);
-  assert.deepEqual(mapKmwcConfig({ name: 'x', kmwc: { kind: 'library' } }, '/repo').packages.map(({ path, kind }) => [path, kind]), [['.', 'library']]);
+  assert.throws(() => getKmwcConfig(undefined, { packageJson: { name: 'x', kmwc: { packages: [{ path: 'packages/a', kind: 'widget' }] } } }), /kmwc\.packages: .* needs a "path" and a "kind" \(component \| library\)/);
+  assert.throws(() => getKmwcConfig(undefined, { packageJson: { name: 'x', kmwc: { packages: [] } } }), /expected a non-empty array/);
+  assert.deepEqual(getKmwcConfig('/repo', { packageJson: { name: 'x', kmwc: { kind: 'library' } } }).packages.map(({ path, kind }) => [path, kind]), [['.', 'library']]);
 });
 
 test("doctor: the rulebook runs on Git for Windows' bash, never a bare `bash` that may be WSL's", () => {

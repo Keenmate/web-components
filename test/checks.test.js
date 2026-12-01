@@ -4,13 +4,14 @@ import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { mapKmwcConfig, PACKAGE_FILES_EXCLUSIONS } from '../src/config.js';
+import { getKmwcConfig } from '../src/managers/config-manager.js';
+import { PACKAGE_FILES_EXCLUSIONS } from '../src/constants.js';
 import { DEVKIT_ROOT } from '../src/devkit-root.js';
-import { getRegistryKind, getPortBlockRange } from '../src/registry.js';
-import { parseSuiteFailures, getRulebookSuites, RULEBOOK_SUITES } from '../src/cli/checks/rulebook-suites.js';
+import { getRegistryKind, getPortBlockRange } from '../src/providers/registry-provider.js';
+import { parseSuiteFailures, getRulebookSuites, RULEBOOK_SUITES } from '../src/providers/rulebook-provider.js';
 import { getMissingFilesEntries, getPackageLeaks } from '../src/cli/checks/package-contents.js';
 import { getNewestPublishedVersion } from '../src/cli/checks/repo-setup.js';
-import { compareVersions, parseVersion } from '../src/helpers/npm.js';
+import { compareVersions, parseVersion } from '../src/helpers/version-helpers.js';
 import { generatePackageJson } from '../src/cli/commands/new.js';
 import { parseAcceptedCheckIds } from '../src/cli/checks/validation-notes.js';
 import { getLibraryOutputPaths, getLibraryOutputMismatches, parseLegacyGlobalName } from '../src/cli/checks/library-output.js';
@@ -49,7 +50,7 @@ test('doctor: a library runs only the suites that apply to it', () => {
   assert.equal(getRegistryKind('web-components-core'), 'library');
   assert.equal(getRegistryKind('web-multiselect'), 'component');
   assert.equal(getRegistryKind('web-not-registered'), 'component');
-  assert.equal(mapKmwcConfig(createPackageJson({ kind: 'library' })).kind, 'library');
+  assert.equal(getKmwcConfig(undefined, { packageJson: createPackageJson({ kind: 'library' }) }).kind, 'library');
   assert.deepEqual(getRulebookSuites('component'), RULEBOOK_SUITES);
   const librarySuiteNames = getRulebookSuites('library').map((suite) => suite.name);
   assert.deepEqual(librarySuiteNames, ['naming-conventions', 'readme-structure', 'release-notes', 'publish-command', 'example-pages', 'testing']);
@@ -62,7 +63,7 @@ test('doctor: VALIDATION-NOTES.md headings accept check ids; prose mentions do n
 });
 
 test('doctor: package.json targets must match the library build outputs', () => {
-  const library = mapKmwcConfig(createPackageJson({ library: { fileName: 'web-sample' } }), DEVKIT_ROOT).library;
+  const library = getKmwcConfig(DEVKIT_ROOT, { packageJson: createPackageJson({ library: { fileName: 'web-sample' } }) }).library;
   assert.deepEqual(getLibraryOutputPaths(library), ['dist/web-sample.js', 'dist/web-sample.umd.js', 'dist/style.css', 'dist/index.d.ts']);
   const packageJson = {
     main: './dist/web-sample.umd.js',

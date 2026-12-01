@@ -9,7 +9,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DEVKIT_ROOT } from '../../devkit-root.js';
 import { DEVKIT_PACKAGE_NAME, REGISTRY_KINDS } from '../../constants.js';
-import { getRegistry, getRegistryEntryRoot, PORT_RANGES } from '../../registry.js';
+import { getRegistry, getRegistryEntryRoot } from '../../providers/registry-provider.js';
+import { PORT_RANGES } from '../../constants.js';
 import { getJsonFileOrNull } from '../../helpers/file-system.js';
 import { mapToLfLineEndings, replaceMarkedBlock } from '../../helpers/text.js';
 

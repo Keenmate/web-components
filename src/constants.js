@@ -31,6 +31,20 @@ export const LOCAL_STYLESHEET_FILE = 'examples-local.css';
 /** The link-preview card `kmwc social-image` writes to the repo root (picked up as examples.socialImage). */
 export const SOCIAL_IMAGE_FILE = 'social.png';
 
+/**
+ * Ports: every registry entry owns one block of PORT_BLOCK_SIZE — dev = the block, preview = +1,
+ * examples image = +10 — numbered by 100 inside its kind's range.
+ */
+export const PORT_BLOCK_SIZE = 100;
+export const PREVIEW_PORT_OFFSET = 1;
+export const IMAGE_PORT_OFFSET = 10;
+export const PORT_RANGES = [
+  { kinds: [REGISTRY_KINDS.component], firstBlock: 12100, lastBlock: 14900 },
+  { kinds: [REGISTRY_KINDS.library], firstBlock: 15000, lastBlock: 15900 },
+  { kinds: [REGISTRY_KINDS.showcase, REGISTRY_KINDS.docs], firstBlock: 16000, lastBlock: 16900 },
+  { kinds: [REGISTRY_KINDS.test], firstBlock: 17000, lastBlock: 17900 },
+];
+
 /** The dev server port when kmwc.ports.dev is missing (Vite's own default). */
 export const DEFAULT_DEV_PORT = 5173;
 

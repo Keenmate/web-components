@@ -8,23 +8,13 @@
  * numbered by 100 in registry order, so a new component lands next to the
  * other components.
  */
-import { existsSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { DEVKIT_ROOT } from './devkit-root.js';
-import { REGISTRY_KINDS } from './constants.js';
-import { getJsonFile } from './helpers/file-system.js';
+import { DEVKIT_ROOT } from '../devkit-root.js';
+import { IMAGE_PORT_OFFSET, PORT_BLOCK_SIZE, PORT_RANGES, PREVIEW_PORT_OFFSET, REGISTRY_KINDS } from '../constants.js';
+import { getJsonFile } from '../helpers/file-system.js';
 
 const REGISTRY_PATH = join(DEVKIT_ROOT, 'components.json');
-
-export const PORT_BLOCK_SIZE = 100;
-export const PREVIEW_PORT_OFFSET = 1;
-export const IMAGE_PORT_OFFSET = 10;
-export const PORT_RANGES = [
-  { kinds: [REGISTRY_KINDS.component], firstBlock: 12100, lastBlock: 14900 },
-  { kinds: [REGISTRY_KINDS.library], firstBlock: 15000, lastBlock: 15900 },
-  { kinds: [REGISTRY_KINDS.showcase, REGISTRY_KINDS.docs], firstBlock: 16000, lastBlock: 16900 },
-  { kinds: [REGISTRY_KINDS.test], firstBlock: 17000, lastBlock: 17900 },
-];
 
 export function getRegistry() {
   return getJsonFile(REGISTRY_PATH);
@@ -54,15 +44,15 @@ export function getRegistryEntryRoot(entry, registryRoot = DEVKIT_ROOT) {
 }
 
 /**
- * A sibling's checkout next to the repo at `root`, or null: registry paths are relative to the
- * devkit checkout, which sits beside the components, so `../<id>` resolves from any component
- * root too. Entries inside the devkit (`.`, `playground`), the repo itself and a sibling that
- * isn't checked out (no package.json) give null.
+ * Where a sibling's checkout would be, next to the repo at `root`, or null: registry paths are
+ * relative to the devkit checkout, which sits beside the components, so `../<id>` resolves from
+ * any component root too. Entries inside the devkit (`.`, `playground`) and the repo itself give
+ * null. Whether it is checked out is the component files provider's question (getCheckoutRoot).
  */
-export function getSiblingCheckoutRoot(root, entry) {
+export function getSiblingEntryRoot(root, entry) {
   if (!entry.path?.startsWith('../')) return null;
   const siblingRoot = getRegistryEntryRoot(entry, root);
-  return siblingRoot !== resolve(root) && existsSync(join(siblingRoot, 'package.json')) ? siblingRoot : null;
+  return siblingRoot !== resolve(root) ? siblingRoot : null;
 }
 
 /** Insert `entry` after the last entry of its kind (registry order is port order) and save components.json. */

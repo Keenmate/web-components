@@ -19,9 +19,9 @@
  * Default projects: Chromium, Firefox (at most two workers) and WebKit at a desktop size;
  * `hasTouchProjects` adds a phone on Chromium and on WebKit that run only `*.touch.spec.ts`. Pass `projects` to replace them; anything else is shallow-merged on top.
  */
-import { getKmwcConfig } from '../config.js';
+import { getKmwcConfig } from '../managers/config-manager.js';
 import { DEV_SERVER_HOST } from '../constants.js';
-import { getPlaywright } from '../helpers/peer-modules.js';
+import { getPlaywright } from '../providers/peer-modules-provider.js';
 import { VIEWPORTS } from './viewports.js';
 
 export { test, expect } from './base-test.js';

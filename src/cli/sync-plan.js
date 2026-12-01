@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { DEVKIT_ROOT } from '../devkit-root.js';
 import { PLAYWRIGHT_CONFIG_FILES, VITEST_CONFIG_FILES } from '../constants.js';
 import { renderTemplate } from '../helpers/template.js';
+import { getDevkitTemplate } from '../providers/devkit-provider.js';
 import { getFileTextOrNull, getFirstExistingFile } from '../helpers/file-system.js';
 import { mapToLfLineEndings, replaceMarkedBlock } from '../helpers/text.js';
 
@@ -43,10 +44,6 @@ const SCRIPT_FLAG_RULES = [
   { scriptName: 'test:e2e', forbiddenPattern: /--workers\b/, reason: 'the Playwright preset sets the workers' },
   { scriptName: 'test:e2e:all', forbiddenPattern: /--workers\b|--project\b/, reason: 'every project; the preset sets the workers, Firefox ≤ 2' },
 ];
-
-function getTemplate(templateName) {
-  return readFileSync(join(DEVKIT_ROOT, 'templates', templateName), 'utf8');
-}
 
 export function getTemplateVariables(config) {
   return {
@@ -109,7 +106,7 @@ export function getStandardScripts(config) {
 
 /** Insert or replace the managed block in a CLAUDE.md body (creates the file body when absent). */
 export function updateClaudeBlock(claudeMdText) {
-  const blockText = `\n${getTemplate('claude-block.md').trim()}\n`;
+  const blockText = `\n${getDevkitTemplate('claude-block.md').trim()}\n`;
   const block = `${CLAUDE_BLOCK_START}${blockText}${CLAUDE_BLOCK_END}`;
   if (claudeMdText == null) return `# CLAUDE.md\n\n${block}\n`;
   const updatedText = replaceMarkedBlock(claudeMdText, { startMarker: CLAUDE_BLOCK_START, endMarker: CLAUDE_BLOCK_END, blockText });
@@ -136,7 +133,7 @@ export function getSyncPlan(config) {
 
   for (const generatedFile of GENERATED_FILES) {
     if (skippedFiles.has(generatedFile.path)) continue;
-    const expectedText = renderTemplate(getTemplate(generatedFile.template), variables);
+    const expectedText = renderTemplate(getDevkitTemplate(generatedFile.template), variables);
     const currentText = getCurrentText(config, generatedFile.path);
     planItems.push({ path: generatedFile.path, kind: SYNC_ITEM_KINDS.generated, expectedText, currentText, isChanged: currentText !== expectedText });
   }

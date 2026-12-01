@@ -6,12 +6,13 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { getDevkitPackageJson } from '../../config.js';
+import { getDevkitPackageJson } from '../../providers/devkit-provider.js';
 import { mapToPosixPath } from '../../helpers/url.js';
 import { DEFAULT_DEV_PORT, DEVKIT_PACKAGE_NAME, LEGACY_FILES, PLAYWRIGHT_CONFIG_FILES, REGISTRY_KINDS, VITE_CONFIG_FILES } from '../../constants.js';
-import { getPortsForBlock } from '../../registry.js';
+import { getPortsForBlock } from '../../providers/registry-provider.js';
 import { getFirstExistingFile, getJsonFile } from '../../helpers/file-system.js';
-import { compareVersions, fetchNpmDistTags, parseVersion } from '../../helpers/npm.js';
+import { fetchNpmDistTags } from '../../providers/npm-provider.js';
+import { compareVersions, isInsideSettledRange, parseVersion } from '../../helpers/version-helpers.js';
 import { isFragment } from '../../vite/page-composer.js';
 import { CLAUDE_BLOCK_START, getScriptsPlan, getSyncPlan, SYNC_ITEM_KINDS } from '../sync-plan.js';
 import { parseLegacyGlobalName } from './library-output.js';
@@ -29,27 +30,6 @@ const LEGACY_PAGE_REFERENCES = LEGACY_FILES.filter((fileName) => /^examples-/.te
 const VITE_PRESET_PATTERN = /defineComponentConfig|createExamplesPlugin/;
 const PLAYWRIGHT_PRESET_PATTERN = /definePlaywrightConfig/;
 const BOILERPLATE_HEADER_PATTERN = /class="back-link"/;
-
-/** The lowest version a range allows: `^7.3.0` → [7, 3, 0]; null without a version. */
-function parseMinimumVersion(versionRange) {
-  const match = String(versionRange || '').match(/(\d+)(?:\.(\d+))?(?:\.(\d+))?/);
-  return match ? [Number(match[1]), Number(match[2] || 0), Number(match[3] || 0)] : null;
-}
-
-/**
- * Is `versionRange` inside `settledRange`? Same major, and a minimum no lower than the settled
- * one. A range that names no version (`*`, `latest`, a `file:` link) is not inside.
- */
-export function isInsideSettledRange(versionRange, settledRange) {
-  const minimumVersion = parseMinimumVersion(versionRange);
-  const settledMinimumVersion = parseMinimumVersion(settledRange);
-  if (!minimumVersion || !settledMinimumVersion) return false;
-  if (minimumVersion[0] !== settledMinimumVersion[0]) return false;
-  for (let index = 1; index < 3; index++) {
-    if (minimumVersion[index] !== settledMinimumVersion[index]) return minimumVersion[index] > settledMinimumVersion[index];
-  }
-  return true;
-}
 
 /** Every package.json doctor reads tool versions from: the repo root and each workspace package. */
 function getVersionedPackages(config) {

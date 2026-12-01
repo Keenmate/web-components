@@ -6,7 +6,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { getKmwcConfig } from '../../config.js';
+import { getKmwcConfig } from '../../managers/config-manager.js';
 import { getSyncPlan, getScriptsPlan } from '../sync-plan.js';
 import { getJsonFile, writeJsonFile } from '../../helpers/file-system.js';
 

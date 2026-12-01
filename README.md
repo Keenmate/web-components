@@ -201,12 +201,13 @@ make dev                 # the playground's dev server
 
 ```
 src/
-  config.js            public entry (`.`): package.json#kmwc → the resolved config
-  registry.js          components.json: entries, kinds, port ranges and blocks, sibling checkouts
-  rulebook.js          where the BlissFramework rulebook is checked out
-  constants.js         names several modules share (kinds, file names, URLs) — browser-safe
+  index.js             public entry (`.`): getKmwcConfig, generateBuildDefines
+  managers/            config-manager.js: package.json#kmwc + the providers → the resolved config
+  mappers/             config-mappers.js: the config's defaults and shape (pure)
+  providers/           registry, rulebook, component-files, devkit, npm, peer-modules, browser
+  constants.js         names several modules share (kinds, ports, file names, URLs) — browser-safe
   devkit-root.js       the devkit's own path (Node only)
-  helpers/             side layer: html, text, css, url, file-system, peer-modules, npm, template
+  helpers/             side layer: html, text, css, url, file-system, version, template
   vite/                public entry (`./vite`): the preset, the examples plugin,
                        page-composer.js (layout, includes, demos, link previews),
                        chapter-index.js (the spotlight's index), code-highlighter.js

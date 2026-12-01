@@ -9,7 +9,7 @@
  * Exit 1 on any port outside its block.
  */
 import { getRegistryPortStrays } from '../checks/ports.js';
-import { getPortBlockRange, getRegistry } from '../../registry.js';
+import { getPortBlockRange, getRegistry } from '../../providers/registry-provider.js';
 
 const renderBlockRange = (portBlock) => getPortBlockRange(portBlock).join('–');
 

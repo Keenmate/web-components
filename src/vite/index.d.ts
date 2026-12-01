@@ -1,5 +1,5 @@
 import type { ConfigEnv, Plugin, PluginOption, UserConfig, UserConfigFnPromise } from 'vite';
-import type { KmwcConfig, KmwcPackageConfig } from '../config.js';
+import type { KmwcConfig, KmwcPackageConfig } from '../index.js';
 
 export interface VitePresetConfig {
   /** Component root; defaults to `process.cwd()`. */

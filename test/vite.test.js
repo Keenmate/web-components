@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderTemplate } from '../src/helpers/template.js';
-import { mapKmwcConfig } from '../src/config.js';
+import { getKmwcConfig } from '../src/managers/config-manager.js';
 import { DEVKIT_ROOT } from '../src/devkit-root.js';
 import { createExamplesPlugin } from '../src/vite/index.js';
 import { generateChapterIndex, getPageChapters, getHeadingText } from '../src/vite/chapter-index.js';
@@ -212,7 +212,7 @@ test('composer: hand-written code blocks are highlighted only when they name a l
 });
 
 test('composer: fragments get the layout, full documents pass through', () => {
-  const config = mapKmwcConfig(createPackageJson({ title: 'Web Sample' }), '/x');
+  const config = getKmwcConfig('/x', { packageJson: createPackageJson({ title: 'Web Sample' }) });
   const pageHtml = renderPage(
     '<meta name="kmwc:title" content="Basics">\n<meta name="kmwc:subtitle" content="Sub">\n<meta name="kmwc:body-class" content="dark-output">\n<link rel="stylesheet" href="local.css">\n<div class="card">x</div>',
     { config, pagePath: '/examples-basics.html' }
@@ -295,7 +295,7 @@ test('composer + doctor: one rule says which language code blocks get highlighte
 test('composer: every page gets link-preview tags (Open Graph, Twitter card, canonical)', () => {
   const getHead = (html) => html.split('</head>')[0];
   const getContent = (html, key) => html.match(new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)">`))?.[1];
-  const config = mapKmwcConfig(createPackageJson({ title: 'Web Sample', examples: { canonicalOrigin: 'https://examples.web-sample.dev/', socialImage: '/social.png' } }), '/x');
+  const config = getKmwcConfig('/x', { packageJson: createPackageJson({ title: 'Web Sample', examples: { canonicalOrigin: 'https://examples.web-sample.dev/', socialImage: '/social.png' } }) });
 
   const pageHead = getHead(renderPage('<meta name="kmwc:title" content="Basics &amp; <em>more</em>">\n<meta name="kmwc:subtitle" content="Labels, <code>is-active</code> state">\n<p>x</p>', { config, pagePath: '/examples-basics.html' }));
   assert.equal(getContent(pageHead, 'og:title'), 'Basics &amp; more', 'plain text: tags dropped, entities kept once');
@@ -320,7 +320,7 @@ test('composer: every page gets link-preview tags (Open Graph, Twitter card, can
   assert.equal(getContent(indexHead, 'og:url'), 'https://examples.web-sample.dev/');
 
   // No origin: no URL tags (a preview URL must be absolute), a relative image is dropped, a summary card.
-  const noOriginConfig = mapKmwcConfig(createPackageJson({ title: 'Web Sample', examples: { socialImage: 'social.png' } }), '/x');
+  const noOriginConfig = getKmwcConfig('/x', { packageJson: createPackageJson({ title: 'Web Sample', examples: { socialImage: 'social.png' } }) });
   const noOriginHead = getHead(renderPage('<meta name="kmwc:title" content="X">', { config: noOriginConfig, pagePath: '/examples-x.html' }));
   assert.equal(getContent(noOriginHead, 'og:title'), 'X');
   assert.ok(!/og:url|og:image|rel="canonical"/.test(noOriginHead));
@@ -329,7 +329,7 @@ test('composer: every page gets link-preview tags (Open Graph, Twitter card, can
 });
 
 test('composer: every scaffold page (full and --minimal) composes', () => {
-  const config = mapKmwcConfig(createPackageJson({ title: 'Web Sample' }), join(DEVKIT_ROOT, 'templates', 'new'));
+  const config = getKmwcConfig(join(DEVKIT_ROOT, 'templates', 'new'), { packageJson: createPackageJson({ title: 'Web Sample' }) });
   const templateVariables = new Proxy({}, { has: () => true, get: (_, name) => (name === 'PREFIX' ? 'ws' : name === 'TAG' ? 'web-sample' : `x-${String(name).toLowerCase()}`) });
   for (const variantDirectory of ['new', 'new-minimal']) {
     const variantRoot = join(DEVKIT_ROOT, 'templates', variantDirectory);

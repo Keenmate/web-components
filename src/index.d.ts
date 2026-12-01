@@ -153,38 +153,10 @@ export interface KmwcConfig {
   packages: KmwcPackage[];
 }
 
-export const DEVKIT_ROOT: string;
-export const DEFAULT_RULEBOOK_PATH: string;
-/** The nearest `<ancestor>/BlissFramework/guidelines/web-components` above `startPath`, or null. */
-export function getRulebookPath(startPath: string): string | null;
-export const LEGACY_FILES: string[];
-export const PACKAGE_LEAK_RULES: Array<{ pattern: RegExp; label: string }>;
-export const PACKAGE_FILES_EXCLUSIONS: string[];
-export const NON_PAGE_HTML_FILES: string[];
-export const MANIFEST_SCHEMA_URL: string;
-export const PORT_BLOCK_SIZE: number;
-export const PORT_RANGES: Array<{ kinds: string[]; firstBlock: number; lastBlock: number }>;
-export const PREVIEW_PORT_OFFSET: number;
-export const IMAGE_PORT_OFFSET: number;
-export function getPortsForBlock(portBlock: number): { dev: number; preview: number; image: number };
-export function getRegistryKind(id: string, registry?: { components: Array<{ id: string; kind: string }> }): string;
-/** The repo's colour pair from components.json (`accent`: [start, end]), or null. */
-export function getRegistryAccent(id: string, registry?: { components: Array<{ id: string; accent?: [string, string] }> }): [string, string] | null;
-/** The file `kmwc social-image` writes to the repo root. */
-export const SOCIAL_IMAGE_FILE: string;
-export function getPortRange(kind: string): { kinds: string[]; firstBlock: number; lastBlock: number };
-export function getNextPortBlock(registry?: { components: Array<Record<string, any>> }, kind?: string): number;
-export function getPeerModule(root: string, moduleId: string): any;
-export function loadPeerModule(root: string, moduleId: string): Promise<any>;
-export function getJsonFile(filePath: string): any;
-export function getDevkitPackageJson(): Record<string, any>;
-export function getRegistry(): { components: Array<Record<string, any>> };
-export function getUnscopedName(packageName: string): string;
-export function mapToTitleCase(id: string): string;
-export function mapToPascalCase(id: string): string;
-export function getKmwcConfig(root?: string): KmwcConfig;
-/** `registry` replaces components.json (the entry's kind and colours). */
-export function mapKmwcConfig(packageJson: Record<string, any>, root?: string, mapConfig?: { registry?: { components: Array<Record<string, any>> } }): KmwcConfig;
+/**
+ * The resolved `package.json#kmwc` of the component rooted at `root` (default: the working
+ * directory). `packageJson` replaces the repo's file, `registry` the devkit's components.json.
+ */
+export function getKmwcConfig(root?: string, sources?: { packageJson?: Record<string, any>; registry?: { components: Array<Record<string, any>> } }): KmwcConfig;
+/** Build-time constants every component's source may reference: `__VERSION__`, `__PACKAGE_NAME__`, `__AUTHOR__`, `__LICENSE__`, `__REPOSITORY__`, `__HOMEPAGE__`. */
 export function generateBuildDefines(config: KmwcConfig): Record<string, string>;
-/** The dist/ file name of one library format: `es` → `<fileName>.js`, else `<fileName>.<format>.js`. */
-export function getLibraryOutputFileName(library: Pick<KmwcConfig['library'], 'fileName'>, format: string): string;

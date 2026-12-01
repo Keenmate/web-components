@@ -4,13 +4,13 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderTemplate } from '../src/helpers/template.js';
-import { mapKmwcConfig } from '../src/config.js';
+import { getKmwcConfig } from '../src/managers/config-manager.js';
 import { DEVKIT_ROOT } from '../src/devkit-root.js';
 import { getSyncPlan, getTemplateVariables, updateClaudeBlock, CLAUDE_BLOCK_START, CLAUDE_BLOCK_END, GENERATED_MARK } from '../src/cli/sync-plan.js';
 import { createPackageJson, getPlaygroundConfig } from './fixtures.js';
 
 test('templates: every placeholder resolves, Makefile recipes use tabs, publish is gated', () => {
-  const variables = getTemplateVariables(mapKmwcConfig(createPackageJson({ ports: { dev: 14000 } }), '/x'));
+  const variables = getTemplateVariables(getKmwcConfig('/x', { packageJson: createPackageJson({ ports: { dev: 14000 } }) }));
   for (const templateName of readdirSync(join(DEVKIT_ROOT, 'templates')).filter((fileName) => fileName.endsWith('.tmpl'))) {
     const renderedText = renderTemplate(readFileSync(join(DEVKIT_ROOT, 'templates', templateName), 'utf8'), variables);
     assert.ok(!/\{\{[A-Z_]+\}\}/.test(renderedText), `${templateName} has unresolved placeholders`);
@@ -25,7 +25,7 @@ test('templates: every placeholder resolves, Makefile recipes use tabs, publish 
 });
 
 test('templates: monorepo package.json paths copy into their directories', () => {
-  const config = mapKmwcConfig(createPackageJson({ image: { packageJsonPaths: ['package.json', 'packages/a/package.json'] } }), '/x');
+  const config = getKmwcConfig('/x', { packageJson: createPackageJson({ image: { packageJsonPaths: ['package.json', 'packages/a/package.json'] } }) });
   assert.equal(getTemplateVariables(config).COPY_PACKAGE_JSONS, 'COPY package.json ./\nCOPY packages/a/package.json packages/a/');
 });
 

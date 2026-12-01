@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { getKmwcConfig } from '../src/config.js';
+import { getKmwcConfig } from '../src/managers/config-manager.js';
 import { getFindingLines, runQuietly, withTemporaryDirectory } from './fixtures.js';
 import { checkComponent } from '../src/cli/commands/doctor.js';
 import { run as runNew } from '../src/cli/commands/new.js';

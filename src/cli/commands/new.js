@@ -31,14 +31,16 @@
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import { getDevkitPackageJson, getUnscopedName } from '../../config.js';
+import { getDevkitPackageJson } from '../../providers/devkit-provider.js';
+import { getUnscopedName } from '../../mappers/config-mappers.js';
 import { DEVKIT_ROOT } from '../../devkit-root.js';
-import { CORE_PACKAGE_NAME, CORE_REGISTRY_ID, DEFAULT_LICENSE, DEVKIT_PACKAGE_NAME, KEENMATE_AUTHOR, KEENMATE_GITHUB_URL, PACKAGE_FILES_EXCLUSIONS, REGISTRY_KINDS } from '../../constants.js';
-import { addRegistryEntry, getNextPortBlock, getPortsForBlock, getRegistry, getRegistryEntry, getSiblingCheckoutRoot, PORT_BLOCK_SIZE } from '../../registry.js';
-import { DEFAULT_RULEBOOK_PATH } from '../../rulebook.js';
+import { CORE_PACKAGE_NAME, CORE_REGISTRY_ID, DEFAULT_LICENSE, PORT_BLOCK_SIZE, DEVKIT_PACKAGE_NAME, KEENMATE_AUTHOR, KEENMATE_GITHUB_URL, PACKAGE_FILES_EXCLUSIONS, REGISTRY_KINDS } from '../../constants.js';
+import { addRegistryEntry, getNextPortBlock, getPortsForBlock, getRegistry, getRegistryEntry, getSiblingEntryRoot } from '../../providers/registry-provider.js';
+import { getCheckoutRoot } from '../../providers/component-files-provider.js';
+import { DEFAULT_RULEBOOK_PATH, getRulebookPrefix, getRulebookPrefixes } from '../../providers/rulebook-provider.js';
 import { renderTemplate } from '../../helpers/template.js';
-import { getFileTextOrNull, getFilesRecursive, getJsonFile, writeJsonFile } from '../../helpers/file-system.js';
-import { fetchNpmViewField } from '../../helpers/npm.js';
+import { getFilesRecursive, getJsonFile, writeJsonFile } from '../../helpers/file-system.js';
+import { fetchNpmViewField } from '../../providers/npm-provider.js';
 import { mapToPascalCase } from '../../helpers/text.js';
 import { mapToPosixPath } from '../../helpers/url.js';
 import { run as runSync } from './sync.js';
@@ -57,18 +59,6 @@ const FALLBACK_CORE_VERSION = '1.0.0-rc26';
 const INITIAL_VERSION = '0.1.0';
 
 /** Prefixes reserved in the rulebook (base-variables.md "Existing prefixes" table) — empty when not checked out. */
-/** The rulebook's prefix table (base-variables.md "Existing prefixes") → Map packageName → prefix. */
-function getRulebookPrefixes(rulebookPath = DEFAULT_RULEBOOK_PATH) {
-  const baseVariablesText = getFileTextOrNull(join(rulebookPath, 'base-variables.md'));
-  if (!baseVariablesText) return new Map();
-  const tableRows = baseVariablesText.matchAll(/^\|\s*`(@keenmate\/[^`]+)`\s*\|\s*`([a-z]+)`\s*\|/gm);
-  return new Map([...tableRows].map((match) => [match[1], match[2]]));
-}
-
-/** The prefix the rulebook reserved for `packageName` (a component planned before its repo exists), or null. */
-export function getRulebookPrefix(packageName, rulebookPath = DEFAULT_RULEBOOK_PATH) {
-  return getRulebookPrefixes(rulebookPath).get(packageName) ?? null;
-}
 
 /** Prefixes other components hold; one the rulebook reserved for `packageName` itself is its own, not a clash. */
 export function getReservedPrefixes(registry = getRegistry(), rulebookPath = DEFAULT_RULEBOOK_PATH, { packageName } = {}) {
@@ -116,7 +106,7 @@ function generateScaffoldFiles(templateRoot, targetPath, variables, featureName)
 /** The core version a new component depends on: the sibling checkout's, else npm's `rc`, else the fallback. */
 function getCoreVersion({ isOffline }) {
   const coreEntry = getRegistryEntry(CORE_REGISTRY_ID);
-  const coreRoot = coreEntry && getSiblingCheckoutRoot(DEVKIT_ROOT, coreEntry);
+  const coreRoot = coreEntry && getCheckoutRoot(getSiblingEntryRoot(DEVKIT_ROOT, coreEntry));
   if (coreRoot) return getJsonFile(join(coreRoot, 'package.json')).version;
   return (!isOffline && fetchNpmViewField(`${CORE_PACKAGE_NAME}@rc`, 'version')) || FALLBACK_CORE_VERSION;
 }

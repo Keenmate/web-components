@@ -99,6 +99,14 @@
   under the old ids is still restored.
 - **`kmwc check-pages` reads the stylesheets a page links** too, like doctor.
 
+### Removed
+
+- **The root entry (`@keenmate/web-components-devkit`) exports only `getKmwcConfig` and
+  `generateBuildDefines`** — what every component's vitest config imports. The registry, rulebook,
+  peer-module, constant and text exports it carried from before they had modules of their own are
+  gone (no component imported them); `mapKmwcConfig` is internal. `getKmwcConfig(root, { packageJson,
+  registry })` takes a package.json and a registry for tests.
+
 ### Fixed
 
 - **"Copied!" on a demo's copy button reads at 4.5:1 again in light mode.** The kit's code success
@@ -182,7 +190,10 @@
 - Bliss alignment of the CLI started (`docs/bliss-alignment-plan.md`, not published). Phase 2, "let it
   crash": every `catch` takes only the error it is for (`MODULE_NOT_FOUND`, `URIError`, a selector
   `SyntaxError`, a storage `DOMException`, a `JSON.stringify` `TypeError`) and rethrows the rest; the
-  `execCommand` fallback removes its textarea even when the command throws.
+  `execCommand` fallback removes its textarea even when the command throws. Phase 3, providers:
+  `src/providers/` (registry, rulebook, component-files, devkit, npm, peer-modules, browser — none
+  calls another), `src/mappers/config-mappers.js` (the config, pure), `src/managers/config-manager.js`
+  (asks the providers), `helpers/version-helpers.js`; the port numbers are constants.
 
 ## [1.0.0-rc19] - 2026-11-30 [PUBLISHED]
 

@@ -1,5 +1,5 @@
 /**
- * Side layer: the npm CLI, run the same way everywhere (on Windows `npm` is
+ * Provider: npm — the CLI run the same way everywhere (on Windows `npm` is
  * `npm.cmd`, which only a shell can start).
  */
 import { spawnSync } from 'node:child_process';
@@ -34,20 +34,3 @@ export function getNpmFailureReason(result) {
   return result.error?.message ?? result.stderr?.split('\n').find((line) => line.trim())?.replace(/^npm (?:error|ERR!) /, '') ?? `exit code ${result.status}`;
 }
 
-const VERSION_PATTERN = /(\d+)\.(\d+)\.(\d+)(?:-([0-9a-z.-]+))?/i;
-
-/** `^1.0.0-rc18` → { numbers: [1, 0, 0], prerelease: 'rc18' } (prerelease '' for a release); null without a full version. */
-export function parseVersion(versionText) {
-  const match = String(versionText || '').match(VERSION_PATTERN);
-  return match ? { numbers: [Number(match[1]), Number(match[2]), Number(match[3])], prerelease: match[4] || '' } : null;
-}
-
-/** Sort order of two versions (< 0: `versionA` is older). A prerelease comes before its release, rc9 before rc18. */
-export function compareVersions(versionA, versionB) {
-  const [parsedA, parsedB] = [parseVersion(versionA), parseVersion(versionB)];
-  for (let index = 0; index < 3; index++) {
-    if (parsedA.numbers[index] !== parsedB.numbers[index]) return parsedA.numbers[index] - parsedB.numbers[index];
-  }
-  if (!parsedA.prerelease || !parsedB.prerelease) return Number(!parsedA.prerelease) - Number(!parsedB.prerelease);
-  return parsedA.prerelease.localeCompare(parsedB.prerelease, 'en', { numeric: true });
-}

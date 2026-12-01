@@ -1,5 +1,5 @@
 /**
- * Side layer: peer dependencies (vite, @playwright/test) loaded from the
+ * Provider: peer dependencies (vite, @playwright/test) loaded from the
  * COMPONENT's node_modules, not the devkit's. When the devkit is a `file:` /
  * `npm link` symlink, Node resolves a bare import from the devkit's real path,
  * which would load a second copy (or none) — Playwright in particular breaks

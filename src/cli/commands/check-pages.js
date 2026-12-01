@@ -9,17 +9,18 @@
  * Runs against the repo's own dev server (started here on kmwc.ports.dev), or a
  * server you already have (--url, e.g. the built site on the preview port).
  * Widths default to desktop + two phones. Uses the component's own
- * @playwright/test (see helpers/peer-modules.js) — `npx playwright install chromium` once.
+ * @playwright/test (see providers/peer-modules-provider.js) — `npx playwright install chromium` once.
  */
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { getKmwcConfig } from '../../config.js';
+import { getKmwcConfig } from '../../managers/config-manager.js';
 import { getExamplePages } from '../../vite/index.js';
 import { DEV_SERVER_HOST, VITE_CONFIG_FILES } from '../../constants.js';
 import { getRuleSelectors, getStyleElements } from '../../helpers/css.js';
 import { getFirstExistingFile } from '../../helpers/file-system.js';
 import { getPageStylesheets } from '../checks/page-css.js';
-import { getPlaywright, loadPeerModule } from '../../helpers/peer-modules.js';
+import { getPlaywright, loadPeerModule } from '../../providers/peer-modules-provider.js';
+import { withChromium } from '../../providers/browser-provider.js';
 import { mapToUrlWithoutTrailingSlash } from '../../helpers/url.js';
 
 export const DEFAULT_WIDTHS = [1440, 390, 320];
@@ -234,23 +235,23 @@ export async function run(args) {
 
   const server = args.url ? null : await startDevServer(config);
   const baseUrl = mapToUrlWithoutTrailingSlash(args.url || `http://${DEV_SERVER_HOST}:${config.ports.dev}`);
-  const browser = await chromium.launch();
   let problemCount = 0;
   try {
-    console.log(`kmwc check-pages — ${pageFiles.length} page(s) × ${widths.join(' / ')}px on ${baseUrl}\n`);
-    for (const [pageIndex, pageFile] of pageFiles.entries()) {
-      const pageProblems = [];
-      const pageRules = getPageRules(config.root, pagePaths[pageIndex]);
-      for (const [widthIndex, width] of widths.entries()) {
-        // Shadow-only rules don't depend on the width: check them on the first load only.
-        const report = await loadPageReport(browser, `${baseUrl}/${pageFile}`, width, widthIndex === 0 ? pageRules : []);
-        for (const problem of getPageProblems(report)) pageProblems.push(`@${width}px ${problem}`);
+    await withChromium(chromium, async (browser) => {
+      console.log(`kmwc check-pages — ${pageFiles.length} page(s) × ${widths.join(' / ')}px on ${baseUrl}\n`);
+      for (const [pageIndex, pageFile] of pageFiles.entries()) {
+        const pageProblems = [];
+        const pageRules = getPageRules(config.root, pagePaths[pageIndex]);
+        for (const [widthIndex, width] of widths.entries()) {
+          // Shadow-only rules don't depend on the width: check them on the first load only.
+          const report = await loadPageReport(browser, `${baseUrl}/${pageFile}`, width, widthIndex === 0 ? pageRules : []);
+          for (const problem of getPageProblems(report)) pageProblems.push(`@${width}px ${problem}`);
+        }
+        problemCount += pageProblems.length;
+        console.log(`${pageProblems.length ? '✗' : '✓'} ${pageFile}${pageProblems.map((problem) => `\n    ${problem}`).join('')}`);
       }
-      problemCount += pageProblems.length;
-      console.log(`${pageProblems.length ? '✗' : '✓'} ${pageFile}${pageProblems.map((problem) => `\n    ${problem}`).join('')}`);
-    }
+    });
   } finally {
-    await browser.close();
     if (server) await server.close();
   }
   console.log(`\n${problemCount ? '✗' : '✓'} ${problemCount} problem(s)`);

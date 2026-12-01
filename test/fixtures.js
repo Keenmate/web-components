@@ -3,11 +3,11 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { DEVKIT_ROOT } from '../src/devkit-root.js';
-import { mapKmwcConfig } from '../src/config.js';
+import { getKmwcConfig } from '../src/managers/config-manager.js';
 
 export const PLAYGROUND_ROOT = join(DEVKIT_ROOT, 'playground');
 export const createPackageJson = (packageConfig = {}) => ({ name: '@keenmate/web-sample', version: '1.2.3', description: 'A sample', kmwc: packageConfig });
-export const getPlaygroundConfig = () => mapKmwcConfig(JSON.parse(readFileSync(join(PLAYGROUND_ROOT, 'package.json'), 'utf8')), PLAYGROUND_ROOT);
+export const getPlaygroundConfig = () => getKmwcConfig(PLAYGROUND_ROOT, { packageJson: JSON.parse(readFileSync(join(PLAYGROUND_ROOT, 'package.json'), 'utf8')) });
 
 /** Run `callback`, then `cleanup` — after the promise settles when `callback` is async. */
 function runThenCleanUp(callback, cleanup) {

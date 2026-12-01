@@ -15,7 +15,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { getKmwcConfig } from '../src/config.js';
+import { getKmwcConfig } from '../src/managers/config-manager.js';
 import { PLAYGROUND_ROOT } from './fixtures.js';
 import { getLibraryOutputPaths, getLibraryOutputMismatches } from '../src/cli/checks/library-output.js';
 

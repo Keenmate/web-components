@@ -71,7 +71,7 @@ export function getPageChapters(html, { pageHref }) {
  * Chapters of every example page, in page order (alphabetical, as Vite builds them) →
  * `{ chapters, failedPages: [{ pageHref, message }] }`. A page that fails to compose leaves the
  * index (the rest still searches) and is named in `failedPages` for the caller to report.
- * @param {import('../config.d.ts').KmwcConfig} config
+ * @param {import('../index.js').KmwcConfig} config
  * @param {Record<string, string>} pages page name → absolute path (getExamplePages)
  */
 export function generateChapterIndex(config, pages, readFile = (path) => readFileSync(path, 'utf8')) {

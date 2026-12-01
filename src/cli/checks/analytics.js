@@ -3,7 +3,8 @@
  * share a Plausible site id.
  */
 import { join } from 'node:path';
-import { getSiblingCheckoutRoot } from '../../registry.js';
+import { getSiblingEntryRoot } from '../../providers/registry-provider.js';
+import { getCheckoutRoot } from '../../providers/component-files-provider.js';
 import { getFileTextOrNull, getJsonFileOrNull } from '../../helpers/file-system.js';
 import { CHECK_NAMES } from './findings.js';
 
@@ -24,7 +25,7 @@ export function getSharedPlausibleSiteIds(config, registry, siteId) {
   return registry.components
     .filter((entry) => entry.id !== config.id)
     .filter((entry) => {
-      const siblingRoot = getSiblingCheckoutRoot(config.root, entry);
+      const siblingRoot = getCheckoutRoot(getSiblingEntryRoot(config.root, entry));
       return siblingRoot && getPlausibleSiteId(siblingRoot) === siteId;
     })
     .map((entry) => entry.id);

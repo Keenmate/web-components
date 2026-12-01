@@ -7,8 +7,8 @@ import { mapToEscapedHtml, mapToDecodedHtml, mapToPlainText } from '../src/helpe
 import { replaceMarkedBlock, getLineNumber, mapToBlankedText } from '../src/helpers/text.js';
 import { isAbsoluteUrl, mapToHostText, mapToPosixPath } from '../src/helpers/url.js';
 import { writeJsonFile, getFilesRecursive } from '../src/helpers/file-system.js';
-import { fetchNpmViewField } from '../src/helpers/npm.js';
-import { getPlaywright, NODE_MODULES_SEGMENT_PATTERN } from '../src/helpers/peer-modules.js';
+import { fetchNpmViewField } from '../src/providers/npm-provider.js';
+import { getPlaywright, NODE_MODULES_SEGMENT_PATTERN } from '../src/providers/peer-modules-provider.js';
 import { withEnvironment, withTemporaryDirectory } from './fixtures.js';
 
 test('helpers/html: one escaper and one decoder for the plugin, the CLI and the kit', () => {
@@ -49,19 +49,19 @@ test('helpers: a JSON file keeps its indentation; the recursive file list skips 
   });
 });
 
-test('helpers/npm: an unreachable registry throws — it never reads as "not on npm"', () => {
+test('providers/npm: an unreachable registry throws — it never reads as "not on npm"', () => {
   withEnvironment({ npm_config_registry: 'http://127.0.0.1:9/', npm_config_fetch_retries: '0' }, () => {
     assert.throws(() => fetchNpmViewField('@keenmate/web-zz-fixture', 'name'), /`npm view @keenmate\/web-zz-fixture name` failed \(code ECONNREFUSED\).*--offline/);
   });
 });
 
-test('helpers/peer-modules: a node_modules segment is found with either separator', () => {
+test('providers/peer-modules: a node_modules segment is found with either separator', () => {
   assert.ok(NODE_MODULES_SEGMENT_PATTERN.test(String.raw`C:\Git\KM\web-x\node_modules\@playwright\test\cli.js`), 'Windows argv[1]');
   assert.ok(NODE_MODULES_SEGMENT_PATTERN.test('/home/x/web-x/node_modules/@playwright/test/cli.js'));
   assert.ok(!NODE_MODULES_SEGMENT_PATTERN.test(String.raw`C:\Git\KM\web-x\my_node_modules_notes\cli.js`));
 });
 
-test('helpers/peer-modules: getPlaywright says "not installed" only when it is — a broken install keeps its own error', async () => {
+test('providers/peer-modules: getPlaywright says "not installed" only when it is — a broken install keeps its own error', async () => {
   await withTemporaryDirectory('kmwc-playwright-', (root) => {
     writeFileSync(join(root, 'package.json'), '{}');
     assert.throws(() => getPlaywright(root), /^Error: @playwright\/test is not installed in this repo — npm i -D/);

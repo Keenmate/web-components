@@ -6,16 +6,16 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { DEVKIT_ROOT } from '../../devkit-root.js';
-import { PLAYWRIGHT_CONFIG_FILES, VITE_CONFIG_FILES } from '../../constants.js';
+import { PLAYWRIGHT_CONFIG_FILES, PREVIEW_PORT_OFFSET, VITE_CONFIG_FILES } from '../../constants.js';
 import {
   getPortBlockRange,
   getPortsForBlock,
   getRegistryEntry,
   getRegistryEntryRoot,
-  getSiblingCheckoutRoot,
+  getSiblingEntryRoot,
   isPortInRange,
-  PREVIEW_PORT_OFFSET,
-} from '../../registry.js';
+} from '../../providers/registry-provider.js';
+import { getCheckoutRoot } from '../../providers/component-files-provider.js';
 import { getFileTextOrNull, getJsonFileOrNull } from '../../helpers/file-system.js';
 import { getUniqueSorted } from '../../helpers/text.js';
 import { CHECK_NAMES } from './findings.js';
@@ -89,7 +89,7 @@ export function getSiblingPortCollisions(config, registry) {
   return registry.components
     .filter((entry) => entry.id !== config.id)
     .flatMap((entry) => {
-      const siblingRoot = getSiblingCheckoutRoot(config.root, entry);
+      const siblingRoot = getCheckoutRoot(getSiblingEntryRoot(config.root, entry));
       if (!siblingRoot) return [];
       return getRepoPorts(siblingRoot)
         .filter(({ port }) => isPortInRange(port, blockRange))

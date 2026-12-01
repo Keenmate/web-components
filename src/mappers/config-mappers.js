@@ -1,84 +1,36 @@
 /**
- * `@keenmate/web-components-devkit` — config resolution.
+ * Mappers: `package.json#kmwc` (+ what the providers found: the registry entry, the rulebook,
+ * the repo's files) → the resolved config every preset and command reads. Pure — the config
+ * manager (managers/config-manager.js) gathers the inputs.
  *
- * Every component describes itself ONCE, in the `kmwc` section of its
- * package.json. The Vite preset, the Playwright preset and every `kmwc` CLI
- * command read it through `getKmwcConfig()`, so ports, titles, accent colours,
- * analytics ids and image names can't drift between vite.config.ts, the
- * Makefile, the Dockerfile and the example pages.
- *
- * Plain JSON (not a JS config file) on purpose: the CLI, templates and the
- * README generator read it without a TS loader, and the registry generator can
- * read sibling repos without executing their code.
+ * Every component describes itself ONCE, in the `kmwc` section of its package.json, so ports,
+ * titles, accent colours, analytics ids and image names can't drift between vite.config.ts, the
+ * Makefile, the Dockerfile and the example pages. Plain JSON (not a JS config file) on purpose:
+ * the CLI, templates and the README generator read it without a TS loader, and the registry
+ * generator can read sibling repos without executing their code.
  */
-import { existsSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { DEVKIT_ROOT } from './devkit-root.js';
-import { DEFAULT_DEV_PORT, DEFAULT_LICENSE, KEENMATE_AUTHOR, REGISTRY_KINDS, SOCIAL_IMAGE_FILE } from './constants.js';
-import { getRegistry, getRegistryEntry, PREVIEW_PORT_OFFSET, IMAGE_PORT_OFFSET } from './registry.js';
-import { DEFAULT_RULEBOOK_PATH, getRulebookPath } from './rulebook.js';
-import { getJsonFile } from './helpers/file-system.js';
-import { mapToTitleCase, mapToPascalCase } from './helpers/text.js';
-
-// This entry's public surface from before the registry, the rulebook lookup and the
-// helpers had modules of their own.
-export { DEVKIT_ROOT } from './devkit-root.js';
-export {
-  LEGACY_FILES,
-  MANIFEST_SCHEMA_URL,
-  NON_PAGE_HTML_FILES,
-  PACKAGE_FILES_EXCLUSIONS,
-  PACKAGE_LEAK_RULES,
-  SOCIAL_IMAGE_FILE,
-} from './constants.js';
-export {
-  getRegistry,
-  getRegistryKind,
-  getRegistryAccent,
-  getPortsForBlock,
-  getPortRange,
-  getNextPortBlock,
-  PORT_BLOCK_SIZE,
-  PORT_RANGES,
-  PREVIEW_PORT_OFFSET,
-  IMAGE_PORT_OFFSET,
-} from './registry.js';
-export { getRulebookPath, DEFAULT_RULEBOOK_PATH } from './rulebook.js';
-export { getJsonFile } from './helpers/file-system.js';
-export { getPeerModule, loadPeerModule } from './helpers/peer-modules.js';
-export { mapToTitleCase, mapToPascalCase } from './helpers/text.js';
-
+import { resolve } from 'node:path';
+import { DEFAULT_DEV_PORT, DEFAULT_LICENSE, IMAGE_PORT_OFFSET, KEENMATE_AUTHOR, PREVIEW_PORT_OFFSET, REGISTRY_KINDS, SOCIAL_IMAGE_FILE } from '../constants.js';
+import { mapToTitleCase, mapToPascalCase } from '../helpers/text.js';
 
 /** Kinds a package inside a repo (`kmwc.packages`) can have. */
 const PACKAGE_KINDS = [REGISTRY_KINDS.component, REGISTRY_KINDS.library];
-
-export function getDevkitPackageJson() {
-  return getJsonFile(join(DEVKIT_ROOT, 'package.json'));
-}
+const DEFAULT_PLAUSIBLE_HOST_URL = 'https://stats.keenmate.services';
 
 /** Strip the npm scope: `@keenmate/web-multiselect` → `web-multiselect`. */
 export function getUnscopedName(packageName) {
   return String(packageName || '').replace(/^@[^/]+\//, '');
 }
 
-function getRepositoryUrl(packageJson) {
+/** The component's id: `kmwc.id`, else its unscoped package name (its registry id). */
+export function getComponentId(packageJson) {
+  return packageJson.kmwc?.id || getUnscopedName(packageJson.name) || REGISTRY_KINDS.component;
+}
+
+function mapToRepositoryUrl(packageJson) {
   const rawUrl = typeof packageJson.repository === 'string' ? packageJson.repository : packageJson.repository?.url;
   if (!rawUrl) return '';
   return rawUrl.replace(/^git\+/, '').replace(/\.git$/, '');
-}
-
-/**
- * Read and resolve `package.json#kmwc` for the component rooted at `root`.
- * Every field has a default, so a component only states what's specific to it.
- *
- * @param {string} [root] component root (defaults to `process.cwd()`)
- * @returns {import('./config.js').KmwcConfig}
- */
-export function getKmwcConfig(root = process.cwd()) {
-  const resolvedRoot = resolve(root);
-  const packageJsonPath = join(resolvedRoot, 'package.json');
-  if (!existsSync(packageJsonPath)) throw new Error(`kmwc: no package.json in ${resolvedRoot}`);
-  return mapKmwcConfig(getJsonFile(packageJsonPath), resolvedRoot);
 }
 
 /**
@@ -97,14 +49,18 @@ function mapPackages(packageEntries, root, repoKind) {
 }
 
 /**
- * Map a parsed package.json to the resolved config. Besides the package.json it reads the
- * registry entry (kind, colours — `registry` replaces components.json), whether `social.png`
- * exists under `root`, and KMWC_RULEBOOK_PATH.
+ * A parsed package.json → the resolved config. Every field has a default, so a component only
+ * states what's specific to it.
+ *
+ * @param {Record<string, any>} packageJson
+ * @param {{ root: string, registryEntry?: Record<string, any> | null, rulebookPath: string, rulebookPathOverride?: string, hasSocialImage?: boolean }} sources
+ *   what the providers found: the repo root, its registry entry (kind, colours), the rulebook found
+ *   above the repo (used when kmwc.rulebook.path names none), KMWC_RULEBOOK_PATH (wins over both)
+ *   and whether social.png is in the repo
  */
-export function mapKmwcConfig(packageJson, root = process.cwd(), { registry = getRegistry() } = {}) {
+export function mapKmwcConfig(packageJson, { root, registryEntry = null, rulebookPath, rulebookPathOverride = '', hasSocialImage = false }) {
   const packageConfig = packageJson.kmwc || {};
-  const id = packageConfig.id || getUnscopedName(packageJson.name) || REGISTRY_KINDS.component;
-  const registryEntry = getRegistryEntry(id, registry);
+  const id = getComponentId(packageJson);
   // `library: false` — the repo builds its package itself (tsc …) or ships none;
   // Vite serves and builds only the examples site.
   const library = packageConfig.library === false ? { shouldBuild: false } : packageConfig.library || {};
@@ -133,7 +89,7 @@ export function mapKmwcConfig(packageJson, root = process.cwd(), { registry = ge
     tagline: packageConfig.tagline || packageJson.description || '',
     tag: packageConfig.tag || id,
     prefix: packageConfig.prefix || '',
-    repository: getRepositoryUrl(packageJson),
+    repository: mapToRepositoryUrl(packageJson),
     homepage: packageJson.homepage || '',
     author: typeof packageJson.author === 'string' ? packageJson.author : packageJson.author?.name || KEENMATE_AUTHOR,
     license: packageJson.license || DEFAULT_LICENSE,
@@ -163,7 +119,7 @@ export function mapKmwcConfig(packageJson, root = process.cwd(), { registry = ge
     examples: {
       outDir: examples.outDir || 'dist-examples',
       canonicalOrigin: examples.canonicalOrigin || '',
-      socialImage: examples.socialImage || (existsSync(join(root, SOCIAL_IMAGE_FILE)) ? SOCIAL_IMAGE_FILE : ''),
+      socialImage: examples.socialImage || (hasSocialImage ? SOCIAL_IMAGE_FILE : ''),
       staticPaths: examples.staticPaths || [],
       excludedPages: examples.excludedPages || [],
       storagePrefix: examples.storagePrefix || id,
@@ -171,7 +127,7 @@ export function mapKmwcConfig(packageJson, root = process.cwd(), { registry = ge
     },
     analytics: {
       plausibleSiteId: analytics.plausibleSiteId || '',
-      plausibleHostUrl: analytics.plausibleHostUrl || 'https://stats.keenmate.services',
+      plausibleHostUrl: analytics.plausibleHostUrl || DEFAULT_PLAUSIBLE_HOST_URL,
     },
     image: {
       name: image.name || `registry.keenmate.dev/${id}-examples:prod`,
@@ -189,9 +145,7 @@ export function mapKmwcConfig(packageJson, root = process.cwd(), { registry = ge
       isEnabled: cssVariables.checkMode !== 'off',
     },
     rulebook: {
-      path:
-        process.env.KMWC_RULEBOOK_PATH ||
-        (rulebook.path ? resolve(root, rulebook.path) : getRulebookPath(root) ?? DEFAULT_RULEBOOK_PATH),
+      path: rulebookPathOverride || (rulebook.path ? resolve(root, rulebook.path) : rulebookPath),
       skippedChecks: rulebook.skippedChecks || [],
     },
     sync: {

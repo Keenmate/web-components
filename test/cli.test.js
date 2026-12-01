@@ -5,11 +5,12 @@ import { readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { renderSocialCardHtml } from '../src/cli/commands/social-image.js';
-import { mapKmwcConfig } from '../src/config.js';
+import { getKmwcConfig } from '../src/managers/config-manager.js';
 import { DEVKIT_ROOT } from '../src/devkit-root.js';
 import { checkManifestVariables } from '../src/cli/checks/variable-manifest.js';
 import { checkVersionForTag } from '../src/cli/commands/check-release.js';
-import { checkPrefix, generatePrefix, getReservedPrefixes, getRulebookPrefix } from '../src/cli/commands/new.js';
+import { checkPrefix, generatePrefix, getReservedPrefixes } from '../src/cli/commands/new.js';
+import { getRulebookPrefix } from '../src/providers/rulebook-provider.js';
 import { parseArgs } from '../src/cli/args.js';
 import { parseWidths, getPageProblems, getSelectorSubject, getPageRules, DEFAULT_WIDTHS } from '../src/cli/commands/check-pages.js';
 import { createPackageJson, withTemporaryDirectory } from './fixtures.js';
@@ -146,7 +147,7 @@ test('check-pages: page rules and the element each one styles (for the shadow-ro
 });
 
 test('social card: a component shows its <tag>, a library its package name (it has no element)', () => {
-  const renderCard = (packageJson) => renderSocialCardHtml(mapKmwcConfig(packageJson, '/x'), { logoSvg: '<svg></svg>' });
+  const renderCard = (packageJson) => renderSocialCardHtml(getKmwcConfig('/x', { packageJson: packageJson }), { logoSvg: '<svg></svg>' });
   const componentCard = renderCard({ name: '@keenmate/web-multiselect', kmwc: { title: 'Web MultiSelect', tag: 'web-multiselect' } });
   assert.match(componentCard, /&lt;web-multiselect&gt;/);
   assert.match(componentCard, /linear-gradient\([^)]*#667eea/, 'the registry accent paints the card');

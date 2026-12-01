@@ -14,9 +14,9 @@
  * (exit 1); warnings don't.
  */
 import { basename } from 'node:path';
-import { getKmwcConfig } from '../../config.js';
+import { getKmwcConfig } from '../../managers/config-manager.js';
 import { REGISTRY_KINDS } from '../../constants.js';
-import { getRegistry, getRegistryEntry } from '../../registry.js';
+import { getRegistry, getRegistryEntry } from '../../providers/registry-provider.js';
 import { getFileTextOrNull } from '../../helpers/file-system.js';
 import { getExamplePages } from '../../vite/index.js';
 import { createFindings, FINDING_LEVELS } from '../checks/findings.js';

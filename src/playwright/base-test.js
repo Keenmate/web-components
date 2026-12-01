@@ -5,7 +5,7 @@
  * Built on the runner's own @playwright/test instance (getRunningPlaywright), so linked
  * checkouts don't load a second copy.
  */
-import { getRunningPlaywright } from '../helpers/peer-modules.js';
+import { getRunningPlaywright } from '../providers/peer-modules-provider.js';
 
 const playwright = getRunningPlaywright();
 

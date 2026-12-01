@@ -4,16 +4,17 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { mapKmwcConfig } from '../src/config.js';
-import { getRegistryAccent, getRegistry, renderRegistryJson, getNextPortBlock, getPortRange, getPortsForBlock, PORT_BLOCK_SIZE } from '../src/registry.js';
+import { getKmwcConfig } from '../src/managers/config-manager.js';
+import { getRegistryAccent, getRegistry, renderRegistryJson, getNextPortBlock, getPortRange, getPortsForBlock } from '../src/providers/registry-provider.js';
+import { PORT_BLOCK_SIZE } from '../src/constants.js';
 import { DEVKIT_ROOT } from '../src/devkit-root.js';
-import { getRulebookPath } from '../src/rulebook.js';
+import { getRulebookPath } from '../src/providers/rulebook-provider.js';
 import { getStandardScripts } from '../src/cli/sync-plan.js';
 import { renderCatalogue } from '../src/cli/commands/readme.js';
 import { createPackageJson, withEnvironment, withTemporaryDirectory } from './fixtures.js';
 
 test('config: defaults derive from the package', () => {
-  const config = mapKmwcConfig(createPackageJson({ ports: { dev: 14000 } }), '/x');
+  const config = getKmwcConfig('/x', { packageJson: createPackageJson({ ports: { dev: 14000 } }) });
   assert.equal(config.id, 'web-sample');
   assert.equal(config.title, 'Web Sample');
   assert.equal(config.tagline, 'A sample');
@@ -37,8 +38,8 @@ test('config: the rulebook is found above the component, wherever the devkit is 
     assert.equal(getRulebookPath(componentRoot), rulebookPath);
     assert.equal(getRulebookPath(join(componentRoot, 'node_modules')), rulebookPath);
     withEnvironment({ KMWC_RULEBOOK_PATH: undefined }, () => {
-      assert.equal(mapKmwcConfig(createPackageJson(), componentRoot).rulebook.path, rulebookPath);
-      assert.equal(mapKmwcConfig(createPackageJson({ rulebook: { path: '../rules' } }), componentRoot).rulebook.path, join(treeRoot, 'Git', 'KM', 'rules'));
+      assert.equal(getKmwcConfig(componentRoot, { packageJson: createPackageJson() }).rulebook.path, rulebookPath);
+      assert.equal(getKmwcConfig(componentRoot, { packageJson: createPackageJson({ rulebook: { path: '../rules' } }) }).rulebook.path, join(treeRoot, 'Git', 'KM', 'rules'));
     });
     assert.equal(getRulebookPath(join(treeRoot, 'elsewhere')), getRulebookPath(tmpdir()), 'nothing above → whatever the real filesystem has (usually null)');
   });
@@ -105,18 +106,18 @@ test('readme: catalogue renders every registry entry', () => {
 test('config: library: false and cssVariables: false — no library build, no check:vars', () => {
   withTemporaryDirectory('kmwc-library-', (temporaryRoot) => {
     writeFileSync(join(temporaryRoot, 'component-variables.manifest.json'), '{}');
-    const defaultConfig = mapKmwcConfig(createPackageJson(), temporaryRoot);
+    const defaultConfig = getKmwcConfig(temporaryRoot, { packageJson: createPackageJson() });
     assert.equal(defaultConfig.library.shouldBuild, true);
     assert.equal(defaultConfig.cssVariables.isEnabled, true);
     assert.equal(getStandardScripts(defaultConfig).build, 'vite build');
     assert.equal(getStandardScripts(defaultConfig)['check:vars'], 'kmwc check-vars');
 
-    const libraryConfig = mapKmwcConfig(createPackageJson({ library: false, cssVariables: false }), temporaryRoot);
+    const libraryConfig = getKmwcConfig(temporaryRoot, { packageJson: createPackageJson({ library: false, cssVariables: false }) });
     assert.equal(libraryConfig.library.shouldBuild, false);
     assert.equal(libraryConfig.library.entry, 'src/index.ts', 'pages still load the entry');
     assert.equal(libraryConfig.cssVariables.isEnabled, false);
     assert.equal('build' in getStandardScripts(libraryConfig), false);
     assert.equal('check:vars' in getStandardScripts(libraryConfig), false);
-    assert.equal(mapKmwcConfig(createPackageJson({ cssVariables: { checkMode: 'off' } }), temporaryRoot).cssVariables.isEnabled, false);
+    assert.equal(getKmwcConfig(temporaryRoot, { packageJson: createPackageJson({ cssVariables: { checkMode: 'off' } }) }).cssVariables.isEnabled, false);
   });
 });

@@ -42,12 +42,15 @@ component repo and find a bug in a shared helper, the fix belongs in this repo.
 
 ```
 components.json          registry: catalogue, CSS prefixes, port blocks
-src/config.js            package.json#kmwc → resolved config (defaults live here); public entry
-src/registry.js          components.json: entries, kinds' port ranges and blocks, sibling checkouts
-src/rulebook.js          where the BlissFramework rulebook is checked out
-src/constants.js         names several modules share (kinds, file names, URLs) — browser-safe
+src/index.js            public entry (`.`): getKmwcConfig, generateBuildDefines
+src/managers/            config-manager.js: asks the providers, maps package.json#kmwc → the resolved config
+src/mappers/             config-mappers.js: the config's defaults and shape (pure)
+src/providers/           what kmwc's business is (layers-of-application.md): registry (components.json),
+                         rulebook (path, suites, prefix table), component-files (a repo's files),
+                         devkit (its package.json, templates), npm, peer-modules, browser (Chromium)
+src/constants.js         names several modules share (kinds, ports, file names, URLs) — browser-safe
 src/devkit-root.js       DEVKIT_ROOT (Node only)
-src/helpers/             side layer: html, text, css, url, file-system, peer-modules, npm, template
+src/helpers/             side layer: html, text, css, url, file-system, version, template
 src/vite/                defineComponentConfig() + createExamplesPlugin()
   page-composer.js         fragment pages → layout, <kmwc-include>, <kmwc-demo> (pure, unit-tested)
 src/playwright/          definePlaywrightConfig(), the base test, spec helpers (loadFixture, contrast, …)
@@ -78,7 +81,7 @@ scripts/                 maintainer scripts, not shipped (spotlight ↔ web-comm
 - **No build step.** Source is plain ESM JS, with hand-written `.d.ts` next to
   each public entry. Keep the `.d.ts` in sync when you change a signature.
 - **Peer deps resolve from the component** (`getPeerModule` / `loadPeerModule` /
-  `getPlaywright` in `helpers/peer-modules.js`), never via a bare import in devkit code.
+  `getPlaywright` in `providers/peer-modules-provider.js`), never via a bare import in devkit code.
   Linked checkouts would otherwise load the devkit's own copy of vite/playwright, or none.
 - **A shared concern has one copy.** Before writing a helper, look in `src/helpers/` (and
   `src/examples/dom.js` / `storage.js` / `clipboard.js` for the kit). Anything the kit imports
@@ -104,7 +107,7 @@ scripts/                 maintainer scripts, not shipped (spotlight ↔ web-comm
   guide (rulebook `release-notes.md`).
 - **Ports & prefixes:** every registry entry owns one `port` block (dev = block,
   preview = +1, image = +10 — `getPortsForBlock()`), numbered by 100 in registry
-  order inside its kind's range (`PORT_RANGES` in registry.js: components
+  order inside its kind's range (`PORT_RANGES` in constants.js: components
   12100–14900, libraries 15000–, showcases/docs 16000–, tests 17000–). Add a repo
   at the end of its kind's group. The unit tests reject gaps, overflow and collisions. No versions/status in the registry —
   they go stale. Each repo's colours are its `accent` pair (example-site accent + `kmwc

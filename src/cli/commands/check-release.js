@@ -10,9 +10,9 @@
  * Exit 1 on a failed gate. `--offline` skips the npm lookup.
  */
 import { join } from 'node:path';
-import { getKmwcConfig } from '../../config.js';
+import { getKmwcConfig } from '../../managers/config-manager.js';
 import { getFileTextOrNull } from '../../helpers/file-system.js';
-import { fetchNpmViewField } from '../../helpers/npm.js';
+import { fetchNpmViewField } from '../../providers/npm-provider.js';
 
 const RC_VERSION_PATTERN = /-rc\d+$/;
 const PRE_RELEASE_PATTERN = /-/;

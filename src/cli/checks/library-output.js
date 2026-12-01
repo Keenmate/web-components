@@ -3,7 +3,7 @@
  * the files the preset's library build emits — a renamed UMD/ES file or CSS
  * breaks consumers silently.
  */
-import { getLibraryOutputFileName } from '../../config.js';
+import { getLibraryOutputFileName } from '../../mappers/config-mappers.js';
 import { CHECK_NAMES } from './findings.js';
 
 const PACKAGE_TARGET_FIELDS = ['main', 'module', 'types', 'typings', 'style', 'browser', 'unpkg', 'jsdelivr'];
