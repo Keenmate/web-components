@@ -161,7 +161,7 @@ export function expectSettled<TValue>(read: () => TValue | Promise<TValue>, expe
 // ── The platform's modifier key ──────────────────────────────────────────────
 
 /** Does the page report an Apple platform (core's ⌘ instead of Ctrl)? Desktop Safari does on every host OS. */
-export function isApplePlatform(page: Page): Promise<boolean>;
+export function checkApplePlatform(page: Page): Promise<boolean>;
 /** Press `Mod+<key>` as the page sees the platform: Meta on Apple, Control elsewhere. */
 export function pressModChord(page: Page, key: string): Promise<void>;
 /** The keycap core draws for `Mod+<key>`: `⌘K` on Apple, `Ctrl+K` elsewhere. */

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
-import { test, expect, VIEWPORTS, attachClipboardRecorder, getClipboardText, getRenderedColors, getRenderedContrast, getContrastRatio, waitForAnimations } from './fixtures';
+import { test, expect, VIEWPORTS, attachClipboardRecorder, getClipboardText, getRenderedColors, getRenderedContrast, getContrastRatio, getRelativeLuminance, waitForAnimations } from './fixtures';
 
 import { findShadowOnlyRules } from '../../src/cli/commands/check-pages.js';
 
@@ -159,12 +159,14 @@ test.describe('examples kit', () => {
     await expect(container).toBeVisible();
     await expect(input).toBeFocused();
     await expect(page.locator('.kmwc-spotlight__home-heading').first()).toHaveText('Basic Usage · this page');
-    await expect(items).toHaveCount(45);
+    // Every section of every page (a new page or section changes this number).
+    await expect(items).toHaveCount(51);
+    const lastIndex = String((await items.count()) - 1);
     expect(await page.evaluate(() => document.body.style.overflow)).toBe('hidden'); // body scroll locked
 
     // wcp keys: ↑ wraps to the end, PgDn steps 8, Home back to the top.
     await page.keyboard.press('ArrowUp');
-    await expect(activeItem).toHaveAttribute('data-index', '44');
+    await expect(activeItem).toHaveAttribute('data-index', lastIndex);
     await page.keyboard.press('Home');
     await page.keyboard.press('PageDown');
     await expect(activeItem).toHaveAttribute('data-index', '8');
@@ -317,13 +319,13 @@ test.describe('examples kit', () => {
   test('index page renders from the registry, with cross-page nav', async ({ page }) => {
     await page.goto('/index.html');
     await expect(page.locator('.kmwc-index__header h1')).toHaveText('Web Playground');
-    await expect(page.locator('.kmwc-index__card')).toHaveCount(6);
+    await expect(page.locator('.kmwc-index__card')).toHaveCount(7);
     await expect(page.locator('.kmwc-index__version')).toHaveText(/^v0\.1\.0/);
     // Footer: the devkit that built the page, next to the Keenmate / GitHub links.
     const devkitLink = page.locator('.kmwc-index__footer .kmwc-index__devkit');
     await expect(devkitLink).toHaveText(`web-components-devkit v${DEVKIT_VERSION}`);
     await expect(devkitLink).toHaveAttribute('href', 'https://github.com/keenmate/web-components');
-    await expect(page.locator('.kmwc-chapter-nav__item')).toHaveCount(6);
+    await expect(page.locator('.kmwc-chapter-nav__item')).toHaveCount(7);
     await expect(page.locator('.kmwc-copy-link')).toHaveCount(0);
     // The index keeps its own footer; the kit's page footer is for the other pages.
     await expect(page.locator('.kmwc-page-footer')).toHaveCount(0);
@@ -352,16 +354,16 @@ test.describe('examples kit', () => {
     await expect(page.locator('.card').nth(3).locator('input:checked:not(:disabled)')).toHaveCSS('background-color', 'rgb(120, 113, 108)');
     await expect(page.locator('#fc-indeterminate')).toHaveCSS('background-color', 'rgb(120, 113, 108)');
     await expect(page.locator('input[role="switch"]:checked')).toHaveCSS('background-color', 'rgb(120, 113, 108)');
-    // Focus: the accent's text tone (--kmwc-accent-text-color: readable on the page, not the raw fill).
-    const accentTextColor = await page.evaluate(() => {
+    // Focus: the focus colour (--kmwc-focus-color: the accent moved just far enough for 3:1, not the raw fill).
+    const focusColor = await page.evaluate(() => {
       const probe = document.body.appendChild(document.createElement('span'));
-      probe.style.color = 'var(--kmwc-accent-text-color)';
+      probe.style.color = 'var(--kmwc-focus-color)';
       const color = getComputedStyle(probe).color;
       probe.remove();
       return color;
     });
     await page.locator('#fc-text').focus();
-    await expect(page.locator('#fc-text')).toHaveCSS('border-top-color', accentTextColor);
+    await expect(page.locator('#fc-text')).toHaveCSS('border-top-color', focusColor);
     // .kmwc-native keeps the browser's controls.
     await expect(page.locator('.kmwc-native input[type="checkbox"]')).toHaveCSS('appearance', 'auto');
     await expect(page.locator('.kmwc-native select')).not.toHaveCSS('height', '36px');
@@ -731,6 +733,91 @@ test.describe('examples kit', () => {
       expect(ratios.footerLink, `${label}: footer link`).toBeGreaterThanOrEqual(4.5);
       expect(ratios.focusRing, `${label}: focus ring (non-text, WCAG 3:1)`).toBeGreaterThanOrEqual(3);
     }
+  });
+
+  test('a focused field and checkbox show a 3:1 focus mark whatever the accent, light and dark', async ({ page }) => {
+    await page.goto('/examples-forms.html');
+    // The input halo was a 3px ring of 5 % accent and the checkbox ring 15 % — next to invisible; both
+    // now continue the border in --kmwc-focus-color (base-css-variables 2.3.0): one 2px line, 3:1.
+    const textField = page.locator('.card input[type="text"]:not(.kmwc-native)').first();
+    const checkbox = page.locator('.card input[type="checkbox"]:not(.kmwc-native)').first();
+    for (const [theme, accentColor] of ['light', 'dark'].flatMap((theme) => ['', '#041e42', '#fbbf24', '#38bdf8'].map((accent) => [theme, accent]))) {
+      await setThemeAndAccent(page, theme, accentColor);
+      const label = `${theme}, accent ${accentColor || 'site default'}`;
+      for (const [name, control] of [['text field', textField], ['checkbox', checkbox]] as const) {
+        await control.focus();
+        await waitForAnimations(control); // the border colour transitions in
+        // The mark is the border plus a ring of the same colour outside it: one line, at least 2px.
+        const mark = await control.evaluate((element) => {
+          const style = getComputedStyle(element);
+          const ring = style.boxShadow.match(/^(.+?) 0px 0px 0px ([\d.]+)px$/);
+          return { borderColor: style.borderTopColor, borderWidth: parseFloat(style.borderTopWidth), ringColor: ring?.[1], ringWidth: Number(ring?.[2] ?? 0) };
+        });
+        expect(mark.ringColor, `${label}: ${name} ring in the border colour`).toBe(mark.borderColor);
+        expect(mark.borderWidth + mark.ringWidth, `${label}: ${name} focus line width`).toBeGreaterThanOrEqual(2);
+        const { foreground: markColor } = await getRenderedColors(control, { foregroundProperty: 'border-top-color' });
+        const { background: behindControl } = await getRenderedColors(control.locator('xpath=..'));
+        expect(getContrastRatio(markColor, behindControl), `${label}: ${name} focus mark`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  test('buttons: kmwc-native opts out; .btn-icon is a control-height square, .btn-sm smaller', async ({ page }) => {
+    await page.goto('/examples-basic.html');
+    await page.evaluate(() => {
+      const card = document.querySelector('.container > .card')!;
+      card.insertAdjacentHTML('beforeend', `
+        <button id="kit-button">Kit</button>
+        <button id="native-button" class="kmwc-native">Native</button>
+        <div class="kmwc-native"><button id="inside-native">Inside</button></div>
+        <button id="icon-button" class="btn-icon btn-ghost">✕</button>
+        <button id="small-icon-button" class="btn-icon btn-sm">✕</button>
+        <button id="small-button" class="btn-sm">Small</button>`);
+    });
+    const readStyle = (id: string) => page.locator(`#${id}`).evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { background: style.backgroundColor, width: element.getBoundingClientRect().width, height: element.getBoundingClientRect().height };
+    });
+    const kitButton = await readStyle('kit-button');
+    expect((await readStyle('native-button')).background).not.toBe(kitButton.background);
+    expect((await readStyle('inside-native')).background).not.toBe(kitButton.background);
+    const iconButton = await readStyle('icon-button');
+    expect(iconButton.width).toBe(iconButton.height);
+    expect(iconButton.height).toBe(kitButton.height);
+    expect(iconButton.background, 'ghost: no fill').toBe('rgba(0, 0, 0, 0)');
+    const smallIconButton = await readStyle('small-icon-button');
+    expect(smallIconButton.width).toBe(smallIconButton.height);
+    expect(smallIconButton.height).toBeLessThan(kitButton.height);
+    expect((await readStyle('small-button')).height).toBe(smallIconButton.height);
+  });
+
+  test('hidden hides a kit-styled element; the last .form-group leaves no gap below it', async ({ page }) => {
+    await page.goto('/examples-basic.html');
+    await page.evaluate(() => {
+      document.querySelector('.container > .card')!.insertAdjacentHTML('beforeend', `
+        <span id="hidden-pill" class="pill" hidden>Hidden</span>
+        <div id="form-groups"><div class="form-group">First</div><div class="form-group" id="last-group">Last</div></div>`);
+    });
+    await expect(page.locator('#hidden-pill')).toBeHidden();
+    const margins = await page.locator('#form-groups .form-group').evaluateAll((groups) => groups.map((group) => getComputedStyle(group).marginBottom));
+    expect(margins).toEqual(['24px', '0px']);
+  });
+
+  test('a section with data-theme="dark" gets the dark kit colours on a light page', async ({ page }) => {
+    await page.goto('/examples-basic.html');
+    await setThemeAndAccent(page, 'light', '');
+    await page.evaluate(() => {
+      const card = document.querySelector('.container > .card')!;
+      const darkCard = card.cloneNode(true) as HTMLElement;
+      darkCard.id = 'scoped-dark-card';
+      darkCard.setAttribute('data-theme', 'dark');
+      card.after(darkCard);
+    });
+    const lightColors = await getRenderedColors(page.locator('.container > .card').first().locator('p').first());
+    const darkColors = await getRenderedColors(page.locator('#scoped-dark-card p').first());
+    expect(getRelativeLuminance(lightColors.background)).toBeGreaterThan(0.8);
+    expect(getRelativeLuminance(darkColors.background), 'the card surface follows the section').toBeLessThan(0.1);
+    expect(getContrastRatio(darkColors.foreground, darkColors.background), 'and its text stays readable').toBeGreaterThanOrEqual(4.5);
   });
 
   test('a resize frame drags horizontally; its width readout follows the measured box and turns narrow below the threshold', async ({ page }) => {

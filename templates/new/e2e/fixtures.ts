@@ -3,5 +3,6 @@
 import { test as base } from '@keenmate/web-components-devkit/playwright';
 
 export * from '@keenmate/web-components-devkit/playwright';
+export * from './helpers';
 
 export const test = base.extend<{}>({});

@@ -87,8 +87,8 @@ request), so pages load no highlighter; its colours are kit tokens
   unchanged from the old shared CSS — `.card`, `.example-section`, `.controls`,
   `.demo-area`, `.demo-card`, `.code-block`, `.note(.info|.success|.warning|.danger)`,
   `.grid`/`.card-grid`, `.reference-table` (+ `.table-*` modifiers), `.log-panel`, `.pill`,
-  `.status-dot`, `.control-group`, the theming control panel (`.controls-header`, `.control-section`, `.section-desc`), buttons (`.btn-secondary`, `.btn-outline`,
-  `.btn-danger`), `<kbd>` keys and `<mark>` search matches (the spotlight's look),
+  `.status-dot`, `.control-group`, the theming control panel (`.controls-header`, `.control-section`, `.section-desc`), buttons (every `<button>`; `.btn-secondary`, `.btn-outline`,
+  `.btn-danger`, `.btn-ghost`, sizes `.btn-sm` and `.btn-icon` — `kmwc-native` opts one out), `<kbd>` keys and `<mark>` search matches (the spotlight's look),
   `.push-end` (to the end of a flex row) — while everything the kit **generates** is prefixed BEM
   (`kmwc-chapter-nav__item--active`, `kmwc-copy-link--copied`, …).
 - **Form controls** look the same on every page without a class: text fields,

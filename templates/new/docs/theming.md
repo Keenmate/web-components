@@ -55,3 +55,5 @@ the component's layered defaults.
 |---|---|---|
 | The toggle button | `.{{PREFIX}}__root` (`.{{PREFIX}}__root--active` when active) | `::part(root)` |
 | The label | `.{{PREFIX}}__label` | `::part(label)` |
+| The state text (`labels.on` / `labels.off`) | `.{{PREFIX}}__state` | `::part(state)` |
+| The counter (`labels.toggleCount`) | `.{{PREFIX}}__count` | `::part(count)` |

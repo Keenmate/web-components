@@ -16,6 +16,12 @@
         scroll-behavior: smooth;
     }
 
+    /* `hidden` hides, whatever display a kit class gives the element (.pill, .controls, …) —
+       the browser's own [hidden] rule loses to any display. `until-found` keeps its meaning. */
+    [hidden]:not([hidden="until-found"]) {
+        display: none !important;
+    }
+
     body {
         font-family: var(--kmwc-font-family);
         padding: 2rem;

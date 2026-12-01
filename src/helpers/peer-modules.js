@@ -10,6 +10,8 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const PLAYWRIGHT_MODULE_ID = '@playwright/test';
+/** A `node_modules` path segment, with either separator (`process.argv[1]` uses `\` on Windows). */
+export const NODE_MODULES_SEGMENT_PATTERN = /[\\/]node_modules[\\/]/;
 
 function getRequireFromRoot(root) {
   return createRequire(join(resolve(root), 'package.json'));
@@ -42,7 +44,7 @@ export function getPlaywright(root) {
  */
 export function getRunningPlaywright() {
   const runnerScript = process.argv[1];
-  if (runnerScript && /[\/]node_modules[\/]/.test(runnerScript)) {
+  if (runnerScript && NODE_MODULES_SEGMENT_PATTERN.test(runnerScript)) {
     try {
       return createRequire(resolve(runnerScript))(PLAYWRIGHT_MODULE_ID);
     } catch {

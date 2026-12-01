@@ -1,0 +1,213 @@
+<meta name="kmwc:title" content="Localization">
+<meta name="kmwc:subtitle" content="The shared localization page — instance <code>labels</code>, the page-wide dictionary, <code>translateCallback</code>, tooltip follow, <code>locale</code> number formatting and <code>shouldEscapeLabels</code>, in the same six sections every Keenmate component has.">
+
+<div class="note">
+    Every UI string goes through core <code>/locale</code>. Keys are flat <code>&lt;elementType&gt;.&lt;name&gt;</code>
+    (<code>labels.on</code>, <code>labels.off</code>, <code>tooltips.on</code>, <code>tooltips.off</code>,
+    <code>labels.toggleCount</code> — <code>DEFAULT_LABELS</code> in <code>src/types.ts</code>). Per key: the instance
+    <code>labels</code> (short or full <code>{{TAG}}.</code> key) → the element's own <code>translateCallback</code> → the page-wide
+    <code>translateCallback</code> → the page dictionary <code>window.components.locale.labels</code> → the built-in English.
+    The toggles in LO02, LO03, LO05 and LO06 are <strong>page-wide</strong>: they change every component on this page, on purpose.
+</div>
+
+<div class="card">
+    <h2>LO01 · Instance <code>labels</code></h2>
+    <p>
+        Override texts on ONE element with <code>labels</code> — a short key (<code>labels.on</code>) and a full key
+        (<code>{{TAG}}.labels.off</code>) both work; every key you leave out stays English. The neighbour is untouched.
+    </p>
+    <div class="controls">
+        <label><input type="checkbox" id="lo01-labels" checked> instance <code>labels</code> on the first component</label>
+    </div>
+    <div class="controls">
+        <{{TAG}} id="lo01-own" label="With labels"></{{TAG}}>
+        <{{TAG}} id="lo01-plain" label="Without"></{{TAG}}>
+    </div>
+    <div class="output"><div class="output-label">rendered strings</div><pre id="lo01-out"></pre></div>
+    <div class="code-block" data-language="js"><pre><code>el.labels = {
+  'labels.on': 'Zapnuto',                 // short key
+  '{{TAG}}.labels.off': 'Vypnuto',        // full key
+};   // or the attribute: labels='{"labels.on": "Zapnuto"}'</code></pre></div>
+</div>
+
+<div class="card">
+    <h2>LO02 · Page-wide dictionary</h2>
+    <p>
+        One flat dictionary on <code>window.components.locale.labels</code> — the app's translation JSON as loaded, full keys,
+        other components' keys side by side — translates every instance on the page at once. Keys an instance set itself
+        (LO01) still win.
+    </p>
+    <div class="controls">
+        <label><input type="checkbox" id="lo02-dictionary"> page dictionary (Czech)</label>
+    </div>
+    <div class="controls">
+        <{{TAG}} id="lo02" label="Dictionary"></{{TAG}}>
+    </div>
+    <div class="output"><div class="output-label">rendered strings</div><pre id="lo02-out"></pre></div>
+    <div class="code-block" data-language="js"><pre><code>// e.g. const labels = await (await fetch('/i18n/cs.json')).json();
+window.components.locale = {
+  labels: {
+    '{{TAG}}.labels.on': 'Zapnuto',
+    '{{TAG}}.labels.off': 'Vypnuto',
+    '{{TAG}}.labels.toggleCount': 'Přepnuto: {ctx.count}×',
+  },
+};</code></pre></div>
+</div>
+
+<div class="card">
+    <h2>LO03 · <code>translateCallback</code></h2>
+    <p>
+        An app with its own i18n (i18next, FormatJS, …) answers keys through a callback. It gets
+        <code>{ component, key, template, params, locale }</code> — <code>key</code> is the full
+        <code>{{TAG}}.&lt;elementType&gt;.&lt;name&gt;</code> — and returns the text, or <code>null</code> = not mine.
+        The element's own callback is asked first (German, only <code>labels.on</code> here); its <code>null</code> passes the
+        key on to the page-wide one (Slovak). A key the instance <code>labels</code> set (the second component's
+        <code>labels.on</code>) is never sent to a callback.
+    </p>
+    <div class="controls">
+        <label><input type="checkbox" id="lo03-page"> page-wide <code>translateCallback</code> (Slovak)</label>
+        <label><input type="checkbox" id="lo03-own"> the first component's own <code>translateCallback</code> (German)</label>
+    </div>
+    <div class="controls">
+        <{{TAG}} id="lo03-callback" label="Own callback" active></{{TAG}}>
+        <{{TAG}} id="lo03-labels" label="Instance labels" active labels='{"labels.on": "Instance wins"}'></{{TAG}}>
+    </div>
+    <div class="output"><div class="output-label">rendered strings</div><pre id="lo03-out"></pre></div>
+    <div class="code-block" data-language="js"><pre><code>const SLOVAK = { '{{TAG}}.labels.on': 'Zapnuté', '{{TAG}}.labels.off': 'Vypnuté' };
+// page-wide — one bridge for every key of every component; null = not mine
+window.components.locale = { translateCallback: ({ key }) =&gt; SLOVAK[key] ?? null };
+
+// one element — asked BEFORE the page-wide callback
+el.translateCallback = ({ key }) =&gt; (key === '{{TAG}}.labels.on' ? 'Eingeschaltet' : null);</code></pre></div>
+</div>
+
+<div class="card">
+    <h2>LO04 · Screen-reader name / tooltip follow</h2>
+    <p>
+        A <code>tooltips.x</code> (or <code>ariaLabels.x</code>) nobody set takes a customized key with the same
+        <code>&lt;name&gt;</code>, so translating the visible state translates its tooltip too. Translate only
+        <code>labels.on</code> / <code>labels.off</code>: the button's <code>title</code> (<code>tooltips.on</code> /
+        <code>tooltips.off</code>) follows. The button itself needs no accessible name of its own — its text names it.
+    </p>
+    <div class="controls">
+        <label><input type="checkbox" id="lo04-caption"> translate <code>labels.on</code> + <code>labels.off</code> only</label>
+    </div>
+    <div class="controls">
+        <{{TAG}} id="lo04" label="Hover me"></{{TAG}}>
+    </div>
+    <div class="output"><div class="output-label">state text + tooltip</div><pre id="lo04-out"></pre></div>
+    <div class="code-block" data-language="js"><pre><code>el.labels = { 'labels.on': 'Zapnuto', 'labels.off': 'Vypnuto' };
+// → title "Vypnuto" too (tooltips.off was never set); an explicit tooltips.off always wins</code></pre></div>
+</div>
+
+<div class="card">
+    <h2>LO05 · <code>locale</code> + formatting</h2>
+    <p>
+        Numbers in labels (<code>{ctx.count}</code> in <code>labels.toggleCount</code>) are formatted for the element's
+        <code>locale</code> → <code>window.components.locale.locale</code> → the browser. The element's own <code>locale</code>
+        wins; unset (or <code>auto</code>) follows the page. The component formats no dates — numbers only.
+    </p>
+    <div class="controls"><strong class="muted">page locale</strong>
+        <label><input type="radio" name="lo05-page-locale" value="" checked> unset (browser)</label>
+        <label><input type="radio" name="lo05-page-locale" value="de-DE"> de-DE</label>
+        <label><input type="radio" name="lo05-page-locale" value="cs-CZ"> cs-CZ</label>
+        <label><input type="radio" name="lo05-page-locale" value="en-IN"> en-IN</label>
+    </div>
+    <div class="controls"><strong class="muted">element <code>locale</code></strong>
+        <label><input type="radio" name="lo05-element-locale" value="" checked> unset (page)</label>
+        <label><input type="radio" name="lo05-element-locale" value="en"> en</label>
+        <label><input type="radio" name="lo05-element-locale" value="de"> de</label>
+        <label><input type="radio" name="lo05-element-locale" value="cs"> cs</label>
+    </div>
+    <div class="controls">
+        <{{TAG}} id="lo05" label="Counter" toggle-count="1234567"></{{TAG}}>
+    </div>
+    <div class="output"><div class="output-label">the counter</div><pre id="lo05-out"></pre></div>
+    <div class="code-block" data-language="js"><pre><code>window.components.locale = { locale: 'de-DE' };   // "Toggles: 1.234.567"  (cs-CZ: "1 234 567", en-IN: "12,34,567")
+el.locale = 'en';   // this element only (attribute: &lt;{{TAG}} locale="en"&gt;): "1,234,567"</code></pre></div>
+</div>
+
+<div class="card">
+    <h2>LO06 · <code>shouldEscapeLabels</code></h2>
+    <p>
+        Labels are HTML templates: the template's own <code>&lt;b&gt;</code> renders bold, while a <code>{ctx.label}</code>
+        value — here the label <code>&lt;i&gt;Ann&lt;/i&gt;</code>, DATA from the app — is always escaped, so its tags show as
+        text. With <code>window.components.security.shouldEscapeLabels</code> the whole label is text: the template's
+        <code>&lt;b&gt;</code> shows as characters too (for apps whose translators must not inject markup).
+    </p>
+    <div class="controls">
+        <label><input type="checkbox" id="lo06-escape"> <code>shouldEscapeLabels</code></label>
+    </div>
+    <div class="controls">
+        <{{TAG}} id="lo06" label="&lt;i&gt;Ann&lt;/i&gt;" labels='{"labels.off": "Off for &lt;b&gt;{ctx.label}&lt;/b&gt;"}'></{{TAG}}>
+    </div>
+    <div class="output"><div class="output-label">the state: markup → shown text</div><pre id="lo06-out"></pre></div>
+    <div class="code-block" data-language="js"><pre><code>el.label = '&lt;i&gt;Ann&lt;/i&gt;';
+el.labels = { 'labels.off': 'Off for &lt;b&gt;{ctx.label}&lt;/b&gt;' };
+// → Off for &lt;b&gt;&amp;lt;i&amp;gt;Ann&amp;lt;/i&amp;gt;&lt;/b&gt;   (bold; the data's tags as text)
+window.components.security = { shouldEscapeLabels: true };
+// → Off for &amp;lt;b&amp;gt;&amp;lt;i&amp;gt;Ann…   (the whole label is text)</code></pre></div>
+</div>
+
+<script type="module">
+    import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples';
+
+    const TAG = '{{TAG}}';
+    const CZECH = { [`${TAG}.labels.on`]: 'Zapnuto', [`${TAG}.labels.off`]: 'Vypnuto', [`${TAG}.labels.toggleCount`]: 'Přepnuto: {ctx.count}×' };
+    const SLOVAK = { [`${TAG}.labels.on`]: 'Zapnuté', [`${TAG}.labels.off`]: 'Vypnuté' };
+    const byId = (id) => document.getElementById(id);
+    const checkedValue = (name) => document.querySelector(`input[name="${name}"]:checked`)?.value || null;
+
+    // The page-wide settings come from all the page-wide toggles at once (LO02, LO03, LO05, LO06).
+    function applyPageSettings() {
+        const pageLocale = checkedValue('lo05-page-locale');
+        window.components.locale = {
+            ...(pageLocale ? { locale: pageLocale } : {}),
+            ...(byId('lo02-dictionary').checked ? { labels: CZECH } : {}),
+            ...(byId('lo03-page').checked ? { translateCallback: ({ key }) => SLOVAK[key] ?? null } : {}),
+        };
+        window.components.security = { shouldEscapeLabels: byId('lo06-escape').checked };
+    }
+
+    function applyElementSettings() {
+        byId('lo01-own').labels = byId('lo01-labels').checked ? { 'labels.on': 'Zapnuto', [`${TAG}.labels.off`]: 'Vypnuto' } : null;
+        byId('lo03-callback').translateCallback = byId('lo03-own').checked ? ({ key }) => (key === `${TAG}.labels.on` ? 'Eingeschaltet' : null) : null;
+        byId('lo04').labels = byId('lo04-caption').checked ? { 'labels.on': 'Zapnuto', 'labels.off': 'Vypnuto' } : null;
+        byId('lo05').locale = checkedValue('lo05-element-locale');
+    }
+
+    // Read what each component rendered, from its shadow root.
+    const readStrings = (id) => {
+        const root = byId(id).shadowRoot;
+        return `#${id}: state "${root.querySelector('.{{PREFIX}}__state').textContent}" · ` +
+            `count "${root.querySelector('.{{PREFIX}}__count').textContent}" · title "${root.querySelector('.{{PREFIX}}__root').title}"`;
+    };
+    const READOUTS = {
+        'lo01-out': () => [readStrings('lo01-own'), readStrings('lo01-plain')],
+        'lo02-out': () => [readStrings('lo02')],
+        'lo03-out': () => [readStrings('lo03-callback'), readStrings('lo03-labels')],
+        'lo04-out': () => [readStrings('lo04')],
+        'lo05-out': () => [readStrings('lo05')],
+        'lo06-out': () => [`markup: ${byId('lo06').shadowRoot.querySelector('.{{PREFIX}}__state').innerHTML}`, readStrings('lo06')],
+    };
+    async function renderReadouts() {
+        await Promise.all([...document.querySelectorAll(TAG)].map((element) => element.whenSettled?.()));
+        for (const [id, read] of Object.entries(READOUTS)) byId(id).textContent = read().join('\n');
+    }
+
+    async function applyAll() {
+        applyPageSettings();
+        applyElementSettings();
+        await renderReadouts();
+    }
+
+    document.addEventListener('change', (event) => {
+        if (event.target.closest('.controls')) applyAll();
+    });
+    // A click on any component toggles it: refresh the readouts too.
+    for (const element of document.querySelectorAll(TAG)) element.addEventListener('change', renderReadouts);
+
+    attachControlsPersistence('localization');
+    await customElements.whenDefined(TAG);
+    await applyAll();
+</script>

@@ -11,7 +11,7 @@ export { WebPlayground } from './playground.js';
 export type { PlaygroundConfig, PlaygroundEventDetail } from './types.js';
 export { logging };
 
-registerComponent('web-playground', PlaygroundElement as unknown as CustomElementConstructor, {
+registerComponent('web-playground', PlaygroundElement, {
   config: { name: __PACKAGE_NAME__, version: __VERSION__, author: __AUTHOR__ },
   logging,
 });

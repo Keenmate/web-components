@@ -20,6 +20,7 @@ export const VITE_CONFIG_FILES = ['vite.config.js', 'vite.config.mjs', 'vite.con
 
 /** Playwright config files. */
 export const PLAYWRIGHT_CONFIG_FILES = ['playwright.config.ts', 'playwright.config.js', 'playwright.config.mjs', 'playwright.config.mts'];
+export const VITEST_CONFIG_FILES = ['vitest.config.ts', 'vitest.config.js', 'vitest.config.mjs', 'vitest.config.mts'];
 
 /** A component's own page CSS next to the kit (loaded by its pages, read by the page checks). */
 export const LOCAL_STYLESHEET_FILE = 'examples-local.css';

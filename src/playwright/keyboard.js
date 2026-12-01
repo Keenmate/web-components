@@ -5,7 +5,7 @@
  */
 
 /** Does the page report an Apple platform (macOS, iOS, iPadOS) — core's ⌘ instead of Ctrl? */
-export function isApplePlatform(page) {
+export function checkApplePlatform(page) {
   return page.evaluate(() => {
     const platform = navigator.userAgentData?.platform;
     if (platform) return /^(macOS|iOS)$/i.test(platform);
@@ -15,11 +15,11 @@ export function isApplePlatform(page) {
 
 /** Press `Mod+<key>` as the page sees the platform: `Meta+<key>` on Apple, `Control+<key>` elsewhere. */
 export async function pressModChord(page, key) {
-  await page.keyboard.press(`${(await isApplePlatform(page)) ? 'Meta' : 'Control'}+${key}`);
+  await page.keyboard.press(`${(await checkApplePlatform(page)) ? 'Meta' : 'Control'}+${key}`);
 }
 
 /** The keycap core draws for `Mod+<key>`: `⌘K` on Apple platforms, `Ctrl+K` elsewhere (the key upper-cased). */
 export async function getModKeycap(page, key) {
   const keyText = key.length === 1 ? key.toUpperCase() : key;
-  return (await isApplePlatform(page)) ? `⌘${keyText}` : `Ctrl+${keyText}`;
+  return (await checkApplePlatform(page)) ? `⌘${keyText}` : `Ctrl+${keyText}`;
 }

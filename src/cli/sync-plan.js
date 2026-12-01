@@ -7,7 +7,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { DEVKIT_ROOT } from '../devkit-root.js';
-import { PLAYWRIGHT_CONFIG_FILES } from '../constants.js';
+import { PLAYWRIGHT_CONFIG_FILES, VITEST_CONFIG_FILES } from '../constants.js';
 import { renderTemplate } from '../helpers/template.js';
 import { getFileTextOrNull, getFirstExistingFile } from '../helpers/file-system.js';
 import { mapToLfLineEndings, replaceMarkedBlock } from '../helpers/text.js';
@@ -88,6 +88,10 @@ export function getStandardScripts(config) {
       'test:e2e:install': 'playwright install chromium firefox webkit',
       'check:pages': 'kmwc check-pages',
     });
+  }
+  if (getFirstExistingFile(config.root, VITEST_CONFIG_FILES)) {
+    // Rulebook testing.md "Unit tests" (C-TE-8: vitest → a test:unit script).
+    Object.assign(scripts, { 'test:unit': 'vitest run', 'test:unit:watch': 'vitest' });
   }
   return scripts;
 }

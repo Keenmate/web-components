@@ -29,6 +29,7 @@ export const RULEBOOK_SUITES = [
   { name: 'release-notes', isPrefixed: false, isComponentOnly: false },
   { name: 'custom-elements-manifest', isPrefixed: false, isComponentOnly: true },
   { name: 'responsive-overlay', isPrefixed: true, isComponentOnly: true },
+  { name: 'core-adoption', isPrefixed: false, isComponentOnly: true },
   // Repo-wide: one /publish command, one example site and one e2e suite per repo, checked at its root.
   { name: 'publish-command', isPrefixed: false, isComponentOnly: false, isRepoWide: true },
   { name: 'example-pages', isPrefixed: false, isComponentOnly: false, isRepoWide: true },

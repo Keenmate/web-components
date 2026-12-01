@@ -4,7 +4,10 @@
    The root toggle button. */
 .{{PREFIX}}__root {
     display: inline-flex;
+    flex-wrap: wrap;  /* label, state and counter wrap as whole pieces on a narrow screen */
     align-items: center;
+    column-gap: 0.5em;
+    max-width: 100%;
     min-height: var(--{{PREFIX}}-root-min-height);
     padding: var(--{{PREFIX}}-root-padding-block) var(--{{PREFIX}}-root-padding-inline);
     border: 1px solid var(--{{PREFIX}}-border-color);
@@ -17,4 +20,15 @@
 
 .{{PREFIX}}__label {
     white-space: nowrap;
+}
+
+/* The state ("On" / "Off") and the counter, after the label — UI strings from core /locale. */
+.{{PREFIX}}__state,
+.{{PREFIX}}__count {
+    white-space: nowrap;
+}
+
+.{{PREFIX}}__count {
+    opacity: 0.75;
+    font-size: 0.875em;
 }

@@ -175,7 +175,7 @@
 
     .kmwc-spotlight__close:focus-visible {
         outline: var(--kmwc-focus-ring);
-        outline-offset: -2px;
+        outline-offset: var(--kmwc-focused-outline-offset);
     }
 
     .kmwc-spotlight--fullscreen {
@@ -256,8 +256,8 @@
     }
 
     .kmwc-spotlight__input:focus {
-        border-color: var(--kmwc-accent-text-color);
-        box-shadow: 0 0 0 3px var(--kmwc-accent-light-bg);
+        border: var(--kmwc-input-border-focus);
+        box-shadow: var(--kmwc-input-box-shadow-focus);
     }
 
     .kmwc-spotlight__input::placeholder {
@@ -327,7 +327,7 @@
     .kmwc-spotlight__item--active {
         background-color: var(--kmwc-focused-bg);
         outline: var(--kmwc-focused-outline);
-        outline-offset: calc(-1 * var(--kmwc-outline-width));
+        outline-offset: var(--kmwc-focused-outline-offset);
     }
 
     .kmwc-spotlight__item--active:hover {

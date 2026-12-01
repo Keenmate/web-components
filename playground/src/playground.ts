@@ -10,6 +10,8 @@ const CSS_CLASSES = {
   root: 'pg__root',
   rootActive: 'pg__root--active',
   label: 'pg__label',
+  state: 'pg__state',
+  count: 'pg__count',
 } as const;
 
 export class WebPlayground {
@@ -17,6 +19,8 @@ export class WebPlayground {
   #config: PlaygroundConfig;
   #rootElement: HTMLButtonElement | null = null;
   #labelElement: HTMLSpanElement | null = null;
+  #stateElement: HTMLSpanElement | null = null;
+  #countElement: HTMLSpanElement | null = null;
 
   constructor(container: HTMLElement, config: PlaygroundConfig) {
     this.#container = container;
@@ -26,24 +30,37 @@ export class WebPlayground {
 
   /** Build the markup once. */
   render(): void {
-    this.#container.innerHTML = `<button type="button" class="${CSS_CLASSES.root}" part="root"><span class="${CSS_CLASSES.label}" part="label"></span></button>`;
+    this.#container.innerHTML =
+      `<button type="button" class="${CSS_CLASSES.root}" part="root">` +
+      `<span class="${CSS_CLASSES.label}" part="label"></span>` +
+      `<span class="${CSS_CLASSES.state}" part="state"></span>` +
+      `<span class="${CSS_CLASSES.count}" part="count"></span>` +
+      `</button>`;
     this.#rootElement = this.#container.querySelector(`.${CSS_CLASSES.root}`);
     this.#labelElement = this.#container.querySelector(`.${CSS_CLASSES.label}`);
+    this.#stateElement = this.#container.querySelector(`.${CSS_CLASSES.state}`);
+    this.#countElement = this.#container.querySelector(`.${CSS_CLASSES.count}`);
     this.#rootElement?.addEventListener('click', this.handleRootClick);
     this.update(this.#config);
   }
 
-  /** Patch the rendered DOM to a (partial) new config. */
+  /** Patch the rendered DOM to a (partial) new config. Texts are re-read every time (a locale change passes `{}`). */
   update(partialConfig: Partial<PlaygroundConfig>): void {
     this.#config = { ...this.#config, ...partialConfig };
-    if (this.#labelElement) this.#labelElement.textContent = this.#config.label;
-    this.#rootElement?.classList.toggle(CSS_CLASSES.rootActive, this.#config.isActive);
-    this.#rootElement?.setAttribute('aria-pressed', String(this.#config.isActive));
+    const { label, isActive, toggleCount, labels } = this.#config;
+    const ctx = { label, count: toggleCount };
+    if (this.#labelElement) this.#labelElement.textContent = label;
+    // html(): the template may hold markup; the {ctx.*} values are escaped (they are data).
+    if (this.#stateElement) this.#stateElement.innerHTML = labels.html(isActive ? 'labels.on' : 'labels.off', { ctx });
+    if (this.#countElement) this.#countElement.innerHTML = labels.html('labels.toggleCount', { ctx });
+    this.#rootElement?.setAttribute('title', labels.text(isActive ? 'tooltips.on' : 'tooltips.off', { ctx }));
+    this.#rootElement?.classList.toggle(CSS_CLASSES.rootActive, isActive);
+    this.#rootElement?.setAttribute('aria-pressed', String(isActive));
   }
 
   toggle(): void {
-    this.update({ isActive: !this.#config.isActive });
-    this.#config.onChange?.({ isActive: this.#config.isActive });
+    this.update({ isActive: !this.#config.isActive, toggleCount: this.#config.toggleCount + 1 });
+    this.#config.onChange?.({ isActive: this.#config.isActive, toggleCount: this.#config.toggleCount });
   }
 
   destroy(): void {

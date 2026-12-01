@@ -12,7 +12,7 @@
 import { join } from 'node:path';
 import { getKmwcConfig } from '../../config.js';
 import { getFileTextOrNull } from '../../helpers/file-system.js';
-import { getNpmViewField } from '../../helpers/npm.js';
+import { fetchNpmViewField } from '../../helpers/npm.js';
 
 const RC_VERSION_PATTERN = /-rc\d+$/;
 const PRE_RELEASE_PATTERN = /-/;
@@ -32,7 +32,7 @@ export function checkVersionForTag(version, distTag) {
   return null;
 }
 
-const isPublished = (packageName, version) => getNpmViewField(`${packageName}@${version}`, 'version') === version;
+const isPublished = (packageName, version) => fetchNpmViewField(`${packageName}@${version}`, 'version') === version;
 
 function getTopChangelogVersion(root) {
   return getFileTextOrNull(join(root, CHANGELOG_FILE))?.match(CHANGELOG_VERSION_PATTERN)?.[1] ?? null;

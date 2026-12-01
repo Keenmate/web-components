@@ -130,7 +130,9 @@ Chromium, Firefox (at most 2 workers) and WebKit at 1440×1024; `hasTouchProject
 Pixel 7 and an iPhone 14 that run only `*.touch.spec.ts` (the desktop projects skip them).
 `projects` replaces the list — `getDefaultProjects(devices)` gives you the defaults to extend.
 Scripts: `test:e2e` = `--project=chromium` (development, the `/publish` gate), `test:e2e:all` =
-every project. On Windows, run WebKit on its own (`--project=webkit`).
+every project. On Windows, run WebKit on its own (`--project=webkit`). With a `vitest.config.*`,
+`kmwc sync` adds `test:unit` (`vitest run`) and `test:unit:watch`; the scaffold's config takes the
+build constants from `generateBuildDefines(getKmwcConfig())`, so `src/index.ts` imports under vitest.
 
 ### The base test
 
@@ -172,7 +174,7 @@ devkit never loads a second copy.
 | `getProperty` / `callMethod(locator, …)` | a property / a method's awaited result, made serializable in the page (a `Set` arrives as an array, a `File` as `{ name, size, type }` — `page.evaluate` alone gives `{}`) |
 | `setProperty` / `setAttribute(locator, …)` | then await the element's `whenSettled()` when it has one; `setAttribute(…, null)` removes |
 | `attachClipboardRecorder(page, { shouldFail? })`, `setClipboardFailing(page, bool \| apis)`, `getClipboardText(page)` | `writeText`, `readText` and the `execCommand('copy')` fallback in every engine (no permissions, no OS clipboard); `shouldFail` for the "copy failed" path — `['writeText']` fails only the async API, so a component's fallback runs |
-| `pressModChord(page, 'k')`, `getModKeycap(page, 'k')`, `isApplePlatform(page)` | core's `Mod`: ⌘ when the page reports an Apple platform, Ctrl elsewhere — Desktop Safari reports a Mac on every host, and Playwright's `ControlOrMeta` follows the host, not the page; the keycap is `⌘K` / `Ctrl+K` |
+| `pressModChord(page, 'k')`, `getModKeycap(page, 'k')`, `checkApplePlatform(page)` | core's `Mod`: ⌘ when the page reports an Apple platform, Ctrl elsewhere — Desktop Safari reports a Mac on every host, and Playwright's `ControlOrMeta` follows the host, not the page; the keycap is `⌘K` / `Ctrl+K` |
 | `VIEWPORTS.phonePortrait` / `.phoneLandscape` / `.tabletPortrait` / `.desktop` | shared sizes |
 | `waitForAnimations(locator)` | waits for every finite CSS transition / animation on the element, its subtree and its shadow trees — after a hover, a theme switch, an opening panel |
 | `waitForFrames(page, count = 2)` | waits for animation frames in the page — for work a component defers to `requestAnimationFrame` that leaves no state to wait for (wait for the state when there is one) |

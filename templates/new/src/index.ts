@@ -11,7 +11,7 @@ export { {{LOGIC_CLASS}} } from './{{FEATURE}}.js';
 export type { {{CONFIG_TYPE}}, {{EVENT_DETAIL_TYPE}} } from './types.js';
 export { logging };
 
-registerComponent('{{TAG}}', {{ELEMENT_CLASS}} as unknown as CustomElementConstructor, {
+registerComponent('{{TAG}}', {{ELEMENT_CLASS}}, {
   config: { name: __PACKAGE_NAME__, version: __VERSION__, author: __AUTHOR__ },
   logging,
 });

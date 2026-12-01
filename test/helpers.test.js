@@ -7,7 +7,9 @@ import { mapToEscapedHtml, mapToDecodedHtml, mapToPlainText } from '../src/helpe
 import { replaceMarkedBlock, getLineNumber, mapToBlankedText } from '../src/helpers/text.js';
 import { isAbsoluteUrl, mapToHostText, mapToPosixPath } from '../src/helpers/url.js';
 import { writeJsonFile, getFilesRecursive } from '../src/helpers/file-system.js';
-import { withTemporaryDirectory } from './fixtures.js';
+import { fetchNpmViewField } from '../src/helpers/npm.js';
+import { NODE_MODULES_SEGMENT_PATTERN } from '../src/helpers/peer-modules.js';
+import { withEnvironment, withTemporaryDirectory } from './fixtures.js';
 
 test('helpers/html: one escaper and one decoder for the plugin, the CLI and the kit', () => {
   assert.equal(mapToEscapedHtml(`<a title='x'>&"`), '&lt;a title=&#39;x&#39;&gt;&amp;&quot;');
@@ -45,4 +47,16 @@ test('helpers: a JSON file keeps its indentation; the recursive file list skips 
     assert.deepEqual(getFilesRecursive(join(root, 'src'), { skippedDirectoryNames: ['node_modules'] }), ['css/a.css']);
     assert.deepEqual(getFilesRecursive(join(root, 'missing')), []);
   });
+});
+
+test('helpers/npm: an unreachable registry throws — it never reads as "not on npm"', () => {
+  withEnvironment({ npm_config_registry: 'http://127.0.0.1:9/', npm_config_fetch_retries: '0' }, () => {
+    assert.throws(() => fetchNpmViewField('@keenmate/web-zz-fixture', 'name'), /`npm view @keenmate\/web-zz-fixture name` failed \(code ECONNREFUSED\).*--offline/);
+  });
+});
+
+test('helpers/peer-modules: a node_modules segment is found with either separator', () => {
+  assert.ok(NODE_MODULES_SEGMENT_PATTERN.test(String.raw`C:\Git\KM\web-x\node_modules\@playwright\test\cli.js`), 'Windows argv[1]');
+  assert.ok(NODE_MODULES_SEGMENT_PATTERN.test('/home/x/web-x/node_modules/@playwright/test/cli.js'));
+  assert.ok(!NODE_MODULES_SEGMENT_PATTERN.test(String.raw`C:\Git\KM\web-x\my_node_modules_notes\cli.js`));
 });

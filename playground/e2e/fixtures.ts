@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { test as base } from '@keenmate/web-components-devkit/playwright';
 
 export * from '@keenmate/web-components-devkit/playwright';
+export * from './helpers';
 
 // The playground's base test: the devkit's (rulebook testing.md), plus coverage recording.
 //

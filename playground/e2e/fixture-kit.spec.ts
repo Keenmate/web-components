@@ -22,7 +22,7 @@ import {
   expectSettled,
   getRecordedSteps,
   getFocusedElement,
-  isApplePlatform,
+  checkApplePlatform,
   pressModChord,
   getModKeycap,
   UNCHANGED_DURATION,
@@ -136,7 +136,7 @@ test.describe('fixture kit', () => {
 
   test('pressModChord presses the modifier the page reports; getModKeycap draws it', async ({ page }) => {
     await loadFixture(page, 'fixture-kit');
-    const isApple = await isApplePlatform(page);
+    const isApple = await checkApplePlatform(page);
     await page.evaluate(() => {
       document.addEventListener('keydown', (event) => {
         if (event.key.toLowerCase() === 'k') (window as any).fixture.chord = { metaKey: event.metaKey, ctrlKey: event.ctrlKey };
@@ -198,11 +198,11 @@ test.describe('fixture kit', () => {
     await loadFixture(page, 'fixture-kit');
     await page.locator('#subject .pg__root').click();
     await expect.poll(() => getRecordedEvents(page, 'change')).toEqual([
-      expect.objectContaining({ name: 'change', target: '<web-playground#subject>', currentTarget: '<web-playground#subject>', detail: { isActive: true } }),
+      expect.objectContaining({ name: 'change', target: '<web-playground#subject>', currentTarget: '<web-playground#subject>', detail: { isActive: true, toggleCount: 1 } }),
     ]);
     const [record] = await getRecordedEvents(page, 'change');
     expect(record).toEqual(expect.objectContaining({ bubbles: expect.any(Boolean), composed: expect.any(Boolean), order: expect.any(Number) }));
-    expect(await getLogLines(page, 'fixture-kit')).toEqual(['change: {"isActive":true}']);
+    expect(await getLogLines(page, 'fixture-kit')).toEqual(['change: {"isActive":true,"toggleCount":1}']);
     await clearRecordings(page);
     expect(await getRecordedEvents(page)).toEqual([]);
     expect(await getLogLines(page, 'fixture-kit')).toEqual([]);

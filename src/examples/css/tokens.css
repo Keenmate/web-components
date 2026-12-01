@@ -26,8 +26,7 @@
        COLOR SCHEME — driven by <html data-theme> (theme switch)
        ==========================================================================
        light (default) / dark force the scheme; auto follows the OS. Components
-       on the page inherit color-scheme and see the same data-theme signal via
-       :host-context([data-theme="…"]). */
+       on the page inherit color-scheme. */
     :root {
         color-scheme: light;
     }
@@ -38,6 +37,17 @@
 
     :root[data-theme="auto"] {
         color-scheme: light dark;
+    }
+
+    /* A section with a theme of its own (a demo card with data-theme="dark"): the kit's colours follow
+       it too. The tokens are light-dark() values that resolve where they're used, so the section's
+       color-scheme is enough — no page rule per demo. */
+    [data-theme="dark"] {
+        color-scheme: dark;
+    }
+
+    [data-theme="light"] {
+        color-scheme: light;
     }
 
     :root {
@@ -89,12 +99,19 @@
            FOCUSED ITEM — the keyboard cursor in a list (spotlight rows); the
            shared state every Keenmate list uses (wcp --cp-item-active-*)
            ====================================================================== */
-        --kmwc-outline-width: var(--base-outline-width, 1px);
+        /* Keyboard-focus colour (base-css-variables 2.3.0; mirrors web-commandpalette --cp-focus-color): the
+           contract's --base-focused-outline-color — the primary moved toward white (dark) / black (light) just
+           far enough for 3:1 on every default surface — else the same formula on the kit's accent. Every focus
+           mark draws with it (rings, the focused row, a focused field), never with the raw accent. */
+        --kmwc-focus-color: var(--base-focused-outline-color, light-dark(color(from color(from var(--kmwc-accent-color) srgb-linear calc(r * min(1, 0.235 / (0.2126 * r + 0.7152 * g + 0.0722 * b))) calc(g * min(1, 0.235 / (0.2126 * r + 0.7152 * g + 0.0722 * b))) calc(b * min(1, 0.235 / (0.2126 * r + 0.7152 * g + 0.0722 * b)))) srgb r g b), color(from color(from color(from oklch(from var(--kmwc-accent-color) max(l, 0.72) c h) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)) srgb-linear calc(r + (1 - r) * clamp(0, (0.33 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1)) calc(g + (1 - g) * clamp(0, (0.33 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1)) calc(b + (1 - b) * clamp(0, (0.33 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1))) srgb r g b)));
+        --kmwc-outline-width: var(--base-outline-width, 2px);
         --kmwc-focused-bg: var(--base-focused-bg, transparent);
         --kmwc-focused-text-color: var(--base-focused-text-color, currentColor);
-        --kmwc-focused-outline: var(--base-focused-outline, var(--kmwc-outline-width) solid var(--kmwc-accent-text-color));
-        /* The keyboard focus ring of the kit's own buttons (chrome, page buttons): stronger than a list's focused row. */
-        --kmwc-focus-ring: 2px solid var(--kmwc-accent-text-color);
+        /* The focus outline, drawn inset (offset = minus the width, so nothing shifts or clips). */
+        --kmwc-focused-outline: var(--base-focused-outline, var(--kmwc-outline-width) solid var(--kmwc-focus-color));
+        --kmwc-focused-outline-offset: calc(-1 * var(--kmwc-outline-width));
+        /* The keyboard focus ring of the kit's own buttons and controls (drawn outside them). */
+        --kmwc-focus-ring: var(--kmwc-focused-outline);
 
         /* ======================================================================
            COLORS — INPUTS & CODE
@@ -103,9 +120,10 @@
         --kmwc-input-color: var(--base-input-text-color, var(--kmwc-text-color-1));
         --kmwc-input-border: var(--base-input-border, 1px solid var(--kmwc-border-color-strong));
         --kmwc-input-border-hover: var(--base-input-border-hover, 1px solid var(--kmwc-accent-text-color));
-        --kmwc-input-border-focus: var(--base-input-border-focus, 1px solid var(--kmwc-accent-text-color));
-        --kmwc-input-shadow-color-focus: var(--base-input-shadow-color-focus, color-mix(in srgb, var(--kmwc-accent-color) 5%, transparent));
-        --kmwc-input-box-shadow-focus: var(--base-input-box-shadow-focus, 0 0 0 3px var(--kmwc-input-shadow-color-focus));
+        --kmwc-input-border-focus: var(--base-input-border-focus, 1px solid var(--kmwc-focus-color));
+        /* A ring outside the focus-coloured border: border + ring = one 2px line (base-css-variables 2.3.0). */
+        --kmwc-input-shadow-color-focus: var(--base-input-shadow-color-focus, var(--kmwc-focus-color));
+        --kmwc-input-box-shadow-focus: var(--base-input-box-shadow-focus, 0 0 0 calc(var(--kmwc-outline-width) - 1px) var(--kmwc-input-shadow-color-focus));
         --kmwc-input-placeholder-color: var(--base-input-placeholder-color, var(--kmwc-text-color-3));
         --kmwc-input-icon-color: var(--base-input-icon-color, var(--kmwc-text-color-3));  /* select caret */
         --kmwc-input-disabled-bg: var(--base-input-bg-disabled, var(--base-disabled-bg, light-dark(oklch(from var(--kmwc-main-bg) calc(l - 0.024) c h), oklch(from var(--kmwc-main-bg) calc(l + 0.048) c h))));
@@ -179,6 +197,7 @@
            A kit size, not --base-input-size-md-height: the contract's unitless
            heights assume a 10px rem, the example pages keep the browser's 16px. */
         --kmwc-control-height: 2.25rem;
+        --kmwc-control-height-sm: 1.75rem;  /* .btn-sm */
         --kmwc-checkbox-size: calc(1rem * var(--base-checkbox-scale, 1));
         --kmwc-max-width: 1400px;
 

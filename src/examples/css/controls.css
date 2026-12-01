@@ -11,6 +11,10 @@
         margin-bottom: 1.5rem;
     }
 
+    .form-group:last-child {
+        margin-bottom: 0;
+    }
+
     .form-group label {
         display: block;
         margin-bottom: 0.5rem;
@@ -222,9 +226,11 @@
     }
 
     /* ==========================================================================
-       BUTTONS
+       BUTTONS — every button, like the form controls; `kmwc-native` on it (or an
+       ancestor) opts out. Variants: .btn-secondary / -outline / -danger / -ghost;
+       sizes: .btn-sm (smaller) and .btn-icon (a square for one glyph).
        ========================================================================== */
-    button,
+    :where(button):not(:where(.kmwc-native, .kmwc-native *)),
     button.btn-primary {
         cursor: pointer;
         background: var(--kmwc-accent-color);
@@ -242,18 +248,17 @@
         transition: background 0.2s;
     }
 
-    button:focus-visible {
+    :where(button):not(:where(.kmwc-native, .kmwc-native *)):focus-visible {
         outline: var(--kmwc-focus-ring);
         outline-offset: 2px;
     }
 
-    button:hover,
+    :where(button):not(:where(.kmwc-native, .kmwc-native *)):hover,
     button.btn-primary:hover {
         background: var(--kmwc-accent-color-hover);
     }
 
-    button:disabled,
-    button[disabled] {
+    :where(button):not(:where(.kmwc-native, .kmwc-native *)):disabled {
         opacity: 0.5;
         cursor: not-allowed;
     }
@@ -286,5 +291,42 @@
 
     button.btn-danger:hover {
         background: var(--kmwc-danger-fill-color-hover);
+    }
+
+    /* No fill until hovered: toolbar and close buttons next to other content. */
+    button.btn-ghost {
+        background: transparent;
+        color: var(--kmwc-text-color-2);
+    }
+
+    button.btn-ghost:hover {
+        background: var(--kmwc-hover-bg);
+        color: var(--kmwc-text-color-1);
+    }
+
+    button.btn-sm {
+        min-height: var(--kmwc-control-height-sm);
+        padding: calc((var(--kmwc-control-height-sm) - 1rem - 2px) / 2) 0.625rem;
+        font-size: 0.8125rem;
+        line-height: 1rem;
+    }
+
+    /* One glyph (✕, an icon): a square of the control height, the glyph centred. */
+    button.btn-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: var(--kmwc-control-height);
+        height: var(--kmwc-control-height);
+        padding: 0;
+        font-size: 1.125rem;
+        line-height: 1;
+    }
+
+    button.btn-icon.btn-sm {
+        width: var(--kmwc-control-height-sm);
+        height: var(--kmwc-control-height-sm);
+        font-size: 1rem;
     }
 }

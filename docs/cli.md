@@ -138,7 +138,10 @@ short single word — otherwise pass `--prefix`). The result passes every
 rulebook suite on its first commit:
 
 - `src/web-component.ts` (`ColorpickerElement`, Element layer, `ATTRIBUTE_TABLE`,
-  `change` event with `onChange` twin) · `src/colorpicker.ts` (`WebColorpicker`,
+  `change` event with `onChange` twin; UI strings through core `createLabels` (`DEFAULT_LABELS`,
+  `labels`, `translateCallback`, a `toggle-count` counter formatted for the locale); the `locale`, `customStyles` and
+  `getCustomStylesCallback` inputs every component has, through core `createCustomStyles`;
+  the inputs typed on the class via `ColorpickerElementConfig`) · `src/colorpicker.ts` (`WebColorpicker`,
   logic class) · `src/types.ts` · `src/logger.ts` · `src/index.ts`
 - `src/css/` — the canonical eight files, `@layer variables, component, overrides`,
   `--cpk-*` ⇢ `--base-*` ⇢ `light-dark()` chains, Strategy-B dark mode, FOUC rule
@@ -148,13 +151,17 @@ rulebook suite on its first commit:
   CHANGELOG (`## [0.1.0] - <date>`), LICENSE, `.claude/commands/publish.md`
 - a `files` allowlist (dist, docs, manifests, editor-integration JSON) ending in
   `!**/CLAUDE.md` and `!**/.claude`, so AI-assistant guidance never ships
-- examples (index, basic, theming), fixtures + smoke and dark-mode e2e specs,
-  and the `kmwc sync` files
+- examples (index, basic, theming, and localization — the rulebook's six sections, C-EP-5); the e2e suite in the rulebook's layout (`e2e/fixtures.ts`,
+  `helpers.ts`, `smoke.spec.ts` and `dark-mode.spec.ts` on `test/` fixture pages, `examples.spec.ts`
+  as the smoke over the site); unit tests on vitest + happy-dom (`vitest.config.ts`,
+  `test/unit/colorpicker.test.ts` through core `/testing`, `test:unit`)
+- the `kmwc sync` files
 
 By default the component is a small working sample (a toggle with `label` /
 `active` inputs and a `change` event) to rename or replace. Add `--minimal`
 for an empty skeleton instead: the same files and structure, but an empty
-`ATTRIBUTE_TABLE`, no events, a root that renders its slotted content, and
+`ATTRIBUTE_TABLE` (only the three standard inputs), no events, no UI strings (its localization page
+keeps the six sections, each saying why it doesn't apply yet), a root that renders its slotted content, and
 stub feature CSS — it passes the same rulebook suites.
 
 Reserve the new prefix in the rulebook's `base-variables.md` afterwards — the

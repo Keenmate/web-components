@@ -220,6 +220,8 @@ export function defineComponentConfig(presetConfig = {}) {
     const plugins = [createExamplesPlugin({ root: config.root }), ...(presetConfig.plugins || [])];
 
     if (isLibraryBuild && library.shouldEmitTypes) {
+      // The devkit's own dependency, not a peer: a bare import is right here (its `typescript`
+      // peer resolves from the component, like vite).
       const { default: createTypesPlugin } = await import('vite-plugin-dts');
       plugins.push(createTypesPlugin({ rollupTypes: true, ...library.typesPluginConfig }));
     }

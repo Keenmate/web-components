@@ -8,7 +8,7 @@
   or more repos (test audit 2026-11-30):
   - `expectSettled(read, expected, { duration, message })` — poll to the value, then hold it for
     the `expectUnchanged` window (grid had four copies);
-  - `pressModChord(page, key)`, `getModKeycap(page, key)`, `isApplePlatform(page)` — core's `Mod`
+  - `pressModChord(page, key)`, `getModKeycap(page, key)`, `checkApplePlatform(page)` — core's `Mod`
     as the page sees it: ⌘ when it reports an Apple platform (Desktop Safari does on every host,
     while Playwright's `ControlOrMeta` follows the host). editor and commandpalette decided it three
     ways with two different regexes;
@@ -22,6 +22,34 @@
     ['writeText'])` — fail only the async API, so a component's `execCommand('copy')` fallback
     runs and records (grid monkey-patched `writeText` for it).
 
+- **`kmwc new` scaffolds what the rulebook asks of every component.** The element has the
+  `locale`, `customStyles` and `getCustomStylesCallback` inputs, custom CSS through core
+  `createCustomStyles()` (C-CA-38, C-CA-15), and its inputs typed on the class by the
+  `<Element>Config` declaration merge (C-CA-16); `registerComponent` takes the class without the
+  `as unknown as CustomElementConstructor` cast. The suites come in the `testing.md` layout:
+  `e2e/helpers.ts` (re-exported by `fixtures.ts`), `e2e/examples.spec.ts` as the one smoke over the
+  example site (C-CA-11), and unit tests on vitest + happy-dom — `vitest.config.ts` (build
+  constants from `generateBuildDefines(getKmwcConfig())`, not six copied lines) and
+  `test/unit/<feature>.test.ts` through core `/testing` (C-TE-16). `--minimal` gets the same.
+- **…and the localization the rulebook asks of every component.** The sample's UI strings (the
+  state "On" / "Off", its tooltip, a `toggle-count` counter) go through core `createLabels`, with
+  the `labels` and `translateCallback` inputs and a re-render when the page-wide locale changes;
+  `examples-localization.html` has the six shared sections (instance labels, page dictionary,
+  `translateCallback`, tooltip follow, `locale` formatting, `shouldEscapeLabels`; rulebook C-EP-5),
+  each with live components, a readout from the shadow roots and the toggles, and
+  `examples.spec.ts` checks every toggle. A `--minimal` repo keeps the six sections with one line
+  each on why they don't apply yet.
+- **`kmwc sync` adds `test:unit` (`vitest run`) and `test:unit:watch`** when the repo has a
+  `vitest.config.*` (rulebook C-TE-8).
+- **Kit buttons: `kmwc-native` opts one out** (on it or an ancestor), like the form controls, and
+  three classes cover the buttons pages sized by hand: `.btn-ghost` (no fill until hovered),
+  `.btn-sm` and `.btn-icon` (a square for one glyph; with `.btn-sm` a small one). daterangepicker,
+  core and treeview set `min-height: 0` and their own sizes to get them.
+- **A section with `data-theme="dark"` (or `"light"`) gets the kit's colours of that theme** — its
+  cards, text and controls, not only the component inside. Pages carried their own
+  `color-scheme` rules or literal colours for a dark demo card (core, treeview, multiselect,
+  dropzone).
+
 ### Changed
 
 - **A package ships only its current version's release notes (rulebook D-RN-2, C-RN-8).**
@@ -34,6 +62,16 @@
   a canvas can't read either), and `getRenderedColors` keeps full precision instead of 8-bit
   rounding. multiselect resolved its focus-ring colours on a probe of its own for this reason.
 
+- **`kmwc doctor` runs the rulebook's `core-adoption` suite** (41 checks, the largest) — it wasn't
+  in the list. It found the scaffold failing four of them (now fixed, above); a check the repo
+  fails on purpose goes into `VALIDATION-NOTES.md`, as before.
+- **Focus marks in the kit draw with the focus colour (base-css-variables 2.3.0), 2px**, as
+  web-commandpalette and core do: `--kmwc-focus-color` is `--base-focused-outline-color`, else the
+  contract's formula on the accent (moved just far enough for 3:1). The focused field's ring
+  continues its border in that colour (was a 3px halo of 5 % accent), the checkbox / radio ring
+  too (was 15 % accent), and the spotlight's input, rows and close button follow. The outline width
+  default is 2px (was 1px).
+
 ### Fixed
 
 - **"Copied!" on a demo's copy button reads at 4.5:1 again in light mode.** The kit's code success
@@ -41,6 +79,18 @@
   tint over the light theme's code surface it measured 4.46:1, 3.6:1 while hovered — the pointer is
   on it right after the click. The playground's hand-written contrast maths compared it with the
   code block instead of the button's own background, so it passed.
+- **An unreachable registry no longer reads as "not on npm".** `kmwc check-release` and `kmwc new`
+  ask npm whether a version is published / a name is taken; any failure — offline, registry down —
+  used to answer "no", so check-release could pass an already-published version and `kmwc new` take
+  a name that exists. Now only npm's E404 means "not there"; anything else stops with npm's reason
+  and a `--offline` hint.
+
+- **On Windows, `/playwright` now finds the runner's own `@playwright/test`.** The path test for
+  `node_modules` only knew `/`, so it fell back to the working directory, which can load a second
+  copy in a linked or monorepo run.
+- **`hidden` hides a kit-styled element** (a `.pill`, `.controls`, …): the kit's `display` beat the
+  browser's `[hidden]` rule, so treeview added `.pill[hidden] { display: none }`. And the last
+  `.form-group` in a container leaves no 1.5rem gap below it.
 
 ### Internal
 
@@ -56,6 +106,19 @@
 - Dropped two browser tests that tested something else: `getFixtureUrl` (a pure function — its
   cases moved to the unit test) and "VIEWPORTS are the shared presets" (it read back the size
   Playwright had just set).
+- Named by the get / fetch / load convention (BlissFramework JS naming, 2026-12-01): the raw
+  `npm view` call is `fetchNpmViewField` (was `getNpmViewField`); the async Apple-platform verdict
+  is `checkApplePlatform`, since a predicate is never async.
+- The spotlight is aligned with web-commandpalette 2a9d9ef and core f9d367d again (the focus
+  marks above; the other upstream changes — option renames, `KeyChord` flags, text-input, docs —
+  touch nothing the kit mirrors). The devkit builds on `@keenmate/base-css-variables ^2.3.0`, so
+  `check:contract` knows `--base-focused-outline-color`.
+- The playground follows the scaffold (the same element, e2e and unit-test files, vitest +
+  happy-dom) and records its one accepted deviation: `devkit.spec.ts` opens example pages because
+  the kit lives there (`VALIDATION-NOTES.md`, C-CA-11). New specs: the focus marks at 3:1 for four
+  accents in both themes, a dark section on a light page, the button opt-out and sizes, `hidden`.
+- `vite-plugin-dts` stays a bare import (a comment says why): it's the devkit's own dependency,
+  not a peer.
 
 ## [1.0.0-rc19] - 2026-11-30 [PUBLISHED]
 

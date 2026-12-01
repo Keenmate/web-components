@@ -38,7 +38,7 @@ import { addRegistryEntry, getNextPortBlock, getPortsForBlock, getRegistry, getR
 import { DEFAULT_RULEBOOK_PATH } from '../../rulebook.js';
 import { renderTemplate } from '../../helpers/template.js';
 import { getFileTextOrNull, getFilesRecursive, getJsonFileOrNull, writeJsonFile } from '../../helpers/file-system.js';
-import { getNpmViewField } from '../../helpers/npm.js';
+import { fetchNpmViewField } from '../../helpers/npm.js';
 import { mapToPascalCase } from '../../helpers/text.js';
 import { mapToPosixPath } from '../../helpers/url.js';
 import { run as runSync } from './sync.js';
@@ -89,7 +89,7 @@ export function checkPrefix(prefix, reservedPrefixes) {
   return null;
 }
 
-const isPackageNameTaken = (packageName) => getNpmViewField(packageName, 'name') === packageName;
+const isPackageNameTaken = (packageName) => fetchNpmViewField(packageName, 'name') === packageName;
 
 /** Render every template under `templateRoot` into `targetPath` (later calls overwrite earlier files). */
 function generateScaffoldFiles(templateRoot, targetPath, variables, featureName) {
@@ -110,7 +110,7 @@ function generateScaffoldFiles(templateRoot, targetPath, variables, featureName)
 function getCoreVersion({ isOffline }) {
   const siblingPackageJson = getJsonFileOrNull(join(DEVKIT_ROOT, '..', 'web-components-core', 'package.json'));
   if (siblingPackageJson) return siblingPackageJson.version;
-  return (!isOffline && getNpmViewField(`${CORE_PACKAGE_NAME}@rc`, 'version')) || FALLBACK_CORE_VERSION;
+  return (!isOffline && fetchNpmViewField(`${CORE_PACKAGE_NAME}@rc`, 'version')) || FALLBACK_CORE_VERSION;
 }
 
 export function generatePackageJson({ componentId, packageName, tagline, tag, prefix, title, devPort, coreVersion, devkitVersion, logicClassName }) {
@@ -183,8 +183,10 @@ export function generatePackageJson({ componentId, packageName, tagline, tag, pr
       '@playwright/test': settledRanges['@playwright/test'],
       'custom-element-jet-brains-integration': '^1.7.0',
       'custom-element-vs-code-integration': '^1.5.0',
+      'happy-dom': settledRanges['happy-dom'],
       typescript: '^5.9.3',
       vite: settledRanges.vite,
+      vitest: settledRanges.vitest,
     },
     engines: { node: settledEngines.node },
   };
@@ -250,6 +252,7 @@ export async function run(args) {
     ELEMENT_CLASS: elementClassName,
     LOGIC_CLASS: logicClassName,
     CONFIG_TYPE: `${mapToPascalCase(featureName)}Config`,
+    LABELS_TYPE: `${mapToPascalCase(featureName)}Labels`,
     EVENT_DETAIL_TYPE: `${mapToPascalCase(featureName)}EventDetail`,
     EVENTS_TYPE: `${mapToPascalCase(featureName)}Events`,
     PREFIX: prefix,

@@ -55,3 +55,5 @@ the component's layered defaults.
 |---|---|---|
 | The toggle button | `.pg__root` (`.pg__root--active` when active) | `::part(root)` |
 | The label | `.pg__label` | `::part(label)` |
+| The state text (`labels.on` / `labels.off`) | `.pg__state` | `::part(state)` |
+| The counter (`labels.toggleCount`) | `.pg__count` | `::part(count)` |

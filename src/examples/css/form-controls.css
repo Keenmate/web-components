@@ -167,8 +167,8 @@
 
     :where(input[type="checkbox"], input[type="radio"]):not(:where(.kmwc-native, .kmwc-native *)):focus-visible {
         outline: none;
-        border-color: var(--kmwc-accent-text-color);
-        box-shadow: 0 0 0 3px var(--kmwc-accent-light-bg-hover);
+        border-color: var(--kmwc-focus-color);
+        box-shadow: 0 0 0 calc(var(--kmwc-outline-width) - 1px) var(--kmwc-focus-color);
     }
 
     :where(input[type="checkbox"]):not(:where(.kmwc-native, .kmwc-native *)):is(:checked, :indeterminate) {

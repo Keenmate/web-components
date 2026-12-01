@@ -89,7 +89,7 @@
     }
   },
   "devDependencies": {
-    "@keenmate/base-css-variables": "^2.0.0-rc07",
+    "@keenmate/base-css-variables": "^2.3.0",
     "typescript": "^5.9.3",
     "vite": "^7.3.8"
   },
