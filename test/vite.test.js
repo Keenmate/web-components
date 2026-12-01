@@ -478,6 +478,10 @@ test('vite: plugins are added after the examples plugin; overrides and getOverri
   assert.equal(viteConfig.define.__EXTRA__, '"development:web-playground"');
   assert.equal(viteConfig.define.__VERSION__, JSON.stringify(getPlaygroundConfig().version));
   assert.equal(viteConfig.base, undefined, 'dev serves from the root');
+  // The watcher skips Playwright output and the build outputs (a held file there crashed it on Windows).
+  for (const ignoredGlob of ['**/test-results*/**', '**/playwright-report*/**', '**/dist-examples/**', '**/dist/**']) {
+    assert.ok(viteConfig.server.watch.ignored.includes(ignoredGlob), `watch ignores ${ignoredGlob}`);
+  }
 
   const examplesBuild = await getViteConfig({ command: 'build', mode: 'examples' });
   assert.equal(examplesBuild.base, './', 'the examples site works from any sub-path');

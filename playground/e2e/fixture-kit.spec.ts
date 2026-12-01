@@ -20,6 +20,8 @@ import {
   waitForAnimations,
   waitForFrames,
   expectSettled,
+  expectPageErrors,
+  expectConsoleErrors,
   getRecordedSteps,
   getFocusedElement,
   checkApplePlatform,
@@ -35,6 +37,8 @@ import {
   getContrastRatio,
   parseColor,
 } from './fixtures';
+import { createServer } from 'node:net';
+import type { AddressInfo } from 'node:net';
 
 // The devkit's fixture kit (rulebook testing.md): the ready signal, the recorders, the spec
 // helpers and the base test's fixtures — test:e2e:all runs it in chromium, firefox and webkit.
@@ -416,15 +420,15 @@ test.describe('fixture kit', () => {
     await expect.poll(() => consoleMessages.filter((message) => message.type === 'warning').map((message) => message.text)).toContain('fixture-kit warning');
   });
 
-  test('pageErrors collects uncaught errors (emptied here: this test provokes one)', async ({ page, pageErrors }) => {
+  test('pageErrors collects uncaught errors; expectPageErrors takes out the provoked one', async ({ page, pageErrors }) => {
     await loadFixture(page, 'fixture-kit');
     await page.evaluate(() => {
       setTimeout(() => {
         throw new Error('provoked');
       });
     });
-    await expect.poll(() => [...pageErrors]).toEqual([expect.stringContaining('provoked')]);
-    pageErrors.length = 0;
+    await expectPageErrors(pageErrors, [/provoked/]);
+    expect(pageErrors).toEqual([]);
   });
 
   test('pageErrors fails a test that otherwise passed (the guard bites)', async ({ page, pageErrors }) => {
@@ -440,6 +444,7 @@ test.describe('fixture kit', () => {
   });
 
   test.describe('with ignored page errors', () => {
+    // Stands in for a browser's own noise (WebKit's "ResizeObserver loop …"): the option under test.
     test.use({ ignoredPageErrors: [/browser noise/] });
 
     test('ignoredPageErrors lets a matching error pass, and only that one', async ({ page, pageErrors }) => {
@@ -452,19 +457,19 @@ test.describe('fixture kit', () => {
           throw new Error('a real error');
         }, 50);
       });
-      await expect.poll(() => [...pageErrors]).toEqual([expect.stringContaining('a real error')]);
-      pageErrors.length = 0;
+      await expectPageErrors(pageErrors, [/a real error/]);
+      expect(pageErrors).toEqual([]);
     });
   });
 
-  test('consoleErrors collects console.error, not warnings (emptied here: this test logs one)', async ({ page, consoleErrors }) => {
+  test('consoleErrors collects console.error, not warnings; expectConsoleErrors takes out the provoked one', async ({ page, consoleErrors }) => {
     await loadFixture(page, 'fixture-kit');
     await page.evaluate(() => {
       console.warn('a warning is not an error');
       console.error('logged on purpose');
     });
-    await expect.poll(() => [...consoleErrors]).toEqual(['logged on purpose']);
-    consoleErrors.length = 0;
+    await expectConsoleErrors(consoleErrors, [/^logged on purpose$/]);
+    expect(consoleErrors).toEqual([]);
   });
 
   test('consoleErrors fails a test that otherwise passed (the guard bites)', async ({ page, consoleErrors }) => {
@@ -485,12 +490,13 @@ test.describe('fixture kit', () => {
       image.src = '/fixture-kit-missing.png';
       document.body.append(image);
     });
-    // The browser logs the failed request as a console error of its own.
-    await expect.poll(() => [...consoleErrors]).toEqual(['logged before the page ran', expect.stringContaining('404')]);
-    consoleErrors.length = 0;
+    // The failed request is recorded with its URL in every browser (the browser's own URL-less line is dropped).
+    await expect.poll(() => [...consoleErrors]).toEqual(['logged before the page ran', expect.stringMatching(/^HTTP 404: http:\/\/.*\/fixture-kit-missing\.png$/)]);
+    await expectConsoleErrors(consoleErrors, [/logged before the page ran/, /^HTTP 404: .*\/fixture-kit-missing\.png$/]);
   });
 
   test.describe('with ignored console errors', () => {
+    // Stands in for a browser's own noise: the option under test.
     test.use({ ignoredConsoleErrors: [/browser noise/] });
 
     test('ignoredConsoleErrors lets a matching error pass, and only that one', async ({ page, consoleErrors }) => {
@@ -499,9 +505,109 @@ test.describe('fixture kit', () => {
         console.error('browser noise');
         console.error('a real error');
       });
-      await expect.poll(() => [...consoleErrors]).toEqual(['a real error']);
-      consoleErrors.length = 0;
+      await expectConsoleErrors(consoleErrors, [/a real error/]);
+      expect(consoleErrors).toEqual([]);
     });
+  });
+
+  test('expectConsoleErrors takes out only the errors it names — another one stays for the guard', async ({ page, consoleErrors }) => {
+    await loadFixture(page, 'fixture-kit');
+    await page.evaluate(() => {
+      console.error('provoked on purpose');
+      console.error('an unrelated error');
+    });
+    await expectConsoleErrors(consoleErrors, [/provoked on purpose/]);
+    // Left in the list, this one would fail the test (the guard-bites test shows that); taken out here.
+    expect(consoleErrors).toEqual(['an unrelated error']);
+    await expectConsoleErrors(consoleErrors, [/an unrelated error/]);
+  });
+
+  test('expectConsoleErrors fails when a named error never happens, and refuses a pattern that names nothing', async ({ page, consoleErrors }) => {
+    await loadFixture(page, 'fixture-kit');
+    await expect(expectConsoleErrors(consoleErrors, [/never logged/], { timeout: 300 })).rejects.toThrow(/expected console error\(s\) never logged/);
+    await expect(expectConsoleErrors(consoleErrors, [/.*/])).rejects.toThrow(/matches any text/);
+    await expect(expectConsoleErrors(consoleErrors, [/x/g])).rejects.toThrow(/drop the g \/ y flag/);
+  });
+
+  test('a made-up *.test / *.invalid host fails without counting as an error; a real failure still counts', async ({ page, consoleErrors }) => {
+    await loadFixture(page, 'fixture-kit');
+    const results = await page.evaluate(async () => {
+      const loadImage = (source: string) =>
+        new Promise<string>((resolve) => {
+          const image = new Image();
+          image.onload = () => resolve('loaded');
+          image.onerror = () => resolve('failed');
+          image.src = source;
+        });
+      return { test: await loadImage('https://icons.test/chevron.svg'), invalid: await loadImage('https://x.invalid/onerror.png') };
+    });
+    expect(results).toEqual({ test: 'failed', invalid: 'failed' });
+    expect(consoleErrors, 'a made-up host is not an error').toEqual([]);
+    // A failure anywhere else counts (a typo, a server that isn't there): a port just freed refuses the connection.
+    const closedPort = await new Promise<number>((resolve) => {
+      const server = createServer().listen(0, '127.0.0.1', () => {
+        const { port } = server.address() as AddressInfo;
+        server.close(() => resolve(port));
+      });
+    });
+    await page.evaluate((port) => {
+      const image = new Image();
+      image.src = `http://127.0.0.1:${port}/a.png`;
+    }, closedPort);
+    await expectConsoleErrors(consoleErrors, [new RegExp(`^request failed: http://127\\.0\\.0\\.1:${closedPort}/a\\.png \\(`)]);
+  });
+
+  test.describe('with shouldServeTestHosts', () => {
+    test.use({ shouldServeTestHosts: true });
+
+    test('a *.test URL loads (an empty body of its type, readable cross-origin); *.invalid still fails', async ({ page, consoleErrors }) => {
+      await loadFixture(page, 'fixture-kit');
+      const results = await page.evaluate(async () => {
+        const loadImage = (source: string) =>
+          new Promise<string>((resolve) => {
+            const image = new Image();
+            image.onload = () => resolve(`loaded ${image.naturalWidth}×${image.naturalHeight}`);
+            image.onerror = () => resolve('failed');
+            image.src = source;
+          });
+        const response = await fetch('https://data.test/rows.json');
+        return {
+          png: await loadImage('https://img.test/photo.png'),
+          svg: await loadImage('https://icons.test/chevron.svg'),
+          json: [response.status, response.headers.get('content-type'), await response.json()],
+          invalid: await loadImage('https://x.invalid/onerror.png'),
+        };
+      });
+      expect(results).toEqual({ png: 'loaded 1×1', svg: 'loaded 1×1', json: [200, 'application/json', {}], invalid: 'failed' });
+      expect(consoleErrors).toEqual([]);
+    });
+
+    test("a test's own route for a *.test URL wins over the stub, and its error status counts", async ({ page, consoleErrors }) => {
+      await page.route('https://img.test/missing.png', (route) => route.fulfill({ status: 404 }));
+      await loadFixture(page, 'fixture-kit');
+      await page.evaluate(() => {
+        const image = new Image();
+        image.src = 'https://img.test/missing.png';
+      });
+      await expectConsoleErrors(consoleErrors, [/^HTTP 404: https:\/\/img\.test\/missing\.png$/]);
+    });
+  });
+
+  test('a request the page calls off (navigating away mid-load) is not a failure', async ({ page, consoleErrors }) => {
+    // Answered only after the page has left — the browser cancels it (ERR_ABORTED / NS_BINDING_ABORTED / cancelled).
+    let releaseRequest = () => {};
+    const isReleased = new Promise<void>((resolve) => (releaseRequest = resolve));
+    await page.route('**/never-answered.json', async (route) => {
+      await isReleased;
+      await route.fulfill({ status: 200, body: '{}' }).catch(() => {});
+    });
+    await loadFixture(page, 'fixture-kit');
+    const requestFailed = page.waitForEvent('requestfailed');
+    await page.evaluate(() => void fetch('/never-answered.json').catch(() => {}));
+    await page.goto('about:blank');
+    await requestFailed;
+    releaseRequest();
+    expect(consoleErrors).toEqual([]);
   });
 
   test.describe('with a fixed clock', () => {

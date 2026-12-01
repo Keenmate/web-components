@@ -52,14 +52,24 @@
   dropzone).
 - The base test fails a spec whose page logged a `console.error` (`consoleErrors`, auto — at load
   too, and the browser's own error for a failed request; warnings don't count), like the page-error
-  guard: a test that provokes one asserts on the list and empties it, `ignoredConsoleErrors` lets a
+  guard: a test that provokes one names it (`expectConsoleErrors`, below), `ignoredConsoleErrors` lets a
   browser's own noise pass. A component that logged an error instead of throwing passed every spec
   (rulebook testing.md).
+- `expectConsoleErrors` / `expectPageErrors` (`/playwright`): a test names the errors it provokes;
+  each pattern must match one, only the matches are taken out, a catch-all pattern throws. The
+  console guard records failed requests itself (`HTTP 404: <url>`, `request failed: <url> (…)`) the
+  same in every browser (Firefox logged none; Chromium's line had no URL). A made-up `*.test` /
+  `*.invalid` host that doesn't answer never counts; `shouldServeTestHosts` (option, off: a route turns
+  the HTTP cache off) makes `*.test` answer 200 with an empty body of its type (rulebook testing.md,
+  C-TE-17 … C-TE-19).
 - `KMWC_REGISTRY_PATH` points every command at another registry file than the devkit's
   `components.json` (`kmwc new --register` writes there) — tests, or a registry being drafted.
 
 ### Changed
 
+- **Breaking (e2e suites):** a test that provokes an error names it with `expectPageErrors` /
+  `expectConsoleErrors` instead of emptying the list (`pageErrors.length = 0` — rulebook C-TE-17 fails
+  it); a made-up URL takes a `.test` / `.invalid` host, or its failed request now fails the test.
 - **A package ships only its current version's release notes (rulebook D-RN-2, C-RN-8).**
   `kmwc new` writes `files: ["release-notes/0.1.0.md"]` instead of the whole `release-notes`
   folder, and the scaffold's `/publish` (step 2, canonical text from `publish-command.md`) moves

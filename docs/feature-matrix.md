@@ -28,8 +28,8 @@ Audit 2026-12-01 → after batch 1 (CLI, doctor and build gaps, every new test p
 | [Doctor](#doctor) | 121 | 88 → 93 | 13 → 12 | 4 → 3 | 16 → 13 |
 | [Build and config](#build-and-config) | 116 | 67 → 79 | 19 → 17 | 2 → 0 | 28 → 20 |
 | [Examples kit](#examples-kit) | 132 | 66 | 19 | 2 | 45 |
-| [Testing tooling](#testing-tooling) | 111¹ | 73 → 75 | 14 → 13 | 6 | 17 |
-| **All** | **581** | **337 → 377** | **83 → 75** | **20 → 12** | **140 → 117** |
+| [Testing tooling](#testing-tooling) | 114¹ | 73 → 78 | 14 → 13 | 6 | 17 |
+| **All** | **584** | **337 → 380** | **83 → 75** | **20 → 12** | **140 → 117** |
 
 ¹ Includes 5 "crash-asserted" ✅ rows (the suite errors out if they break). PW-32 was a missing
 feature — no `console.error` guard; the base test has one since (rulebook testing.md, 2026-12-01).
@@ -823,6 +823,9 @@ Unit run used to check this: `node --test test/playwright-preset.test.js test/he
 | PW-30 | Emptying `pageErrors` (`length = 0`) opts a test out | ✅ | low | fixture-kit.spec.ts:427,456. Those tests would fail otherwise because of PW-26 |
 | PW-31 | `consoleMessages` records `{ type, text }` of the page's console | ✅ | medium | fixture-kit.spec.ts:413-417 (a warning). examples.spec.ts:17-21 uses it for console errors |
 | PW-32 | Console-error guard (auto): a `console.error` fails a test that otherwise passed — at load too, and the browser's own error for a failed request; warnings don't count; `ignoredConsoleErrors` lets browser noise pass; emptying `consoleErrors` accepts a provoked one | ✅ | high | fixture-kit.spec.ts "consoleErrors …" (4 tests: collects errors not warnings, `test.fail()` proves it bites, an init-script error + a 404 at load, the ignore option). Bites (3 of 4 mutations; "only when the test otherwise passed" changes the message, not the verdict, so no pass/fail test can see it — the page-error guard has the same rule) |
+| PW-75 | `expectConsoleErrors` / `expectPageErrors`: wait until each pattern matched an error, take out only the matches; a pattern never matched fails; a catch-all or g/y pattern throws | ✅ | high | fixture-kit.spec.ts "…takes out only the errors it names…", "…fails when a named error never happens…" + the guard specs use them. Bites (removes-everything, never-waits, accepts-catch-all mutations each fail) |
+| PW-76 | The console guard records failed requests itself — `HTTP <status>: <url>`, `request failed: <url> (…)` — in every browser; the browser's URL-less "Failed to load resource" line is dropped; a cancelled request, favicon.ico don't count | ✅ | high | fixture-kit.spec.ts "…while the page loads, and a failed request" (exact list, Chromium/Firefox/WebKit), "a request the page calls off…". Bites (URL-less line kept, HTTP errors dropped in Firefox, cancelled counted) |
+| PW-77 | Made-up hosts: a `*.test` / `*.invalid` request that fails never counts, a real host's does; `shouldServeTestHosts` makes `*.test` load (200, empty body of its type, readable cross-origin); a test's own route wins and its error status counts | ✅ | medium | fixture-kit.spec.ts "a made-up *.test / *.invalid host fails without counting…", "with shouldServeTestHosts" (2). Bites (5 mutations). CORS: Playwright answers it for a fulfilled route, so no header is set |
 | PW-33 | `fixedTime` option fixes `Date` on every page before navigation | ✅ | medium | fixture-kit.spec.ts:460-466. The page's `today` is `2026-01-15`; this would fail on any other date |
 | PW-34 | After `fixedTime`, `page.clock.install()`/`runFor` still drive timers | ✅ | low | fixture-kit.spec.ts:468-474 |
 | PW-35 | `fixedTime` keeps timers running without install (docs: "timers keep running") | 👟 | low | Implicit only: the 300 ms timers in the fixture page and loadFixture's frame wait would hang otherwise. Crash-asserted, not named |

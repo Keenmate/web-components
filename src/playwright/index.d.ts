@@ -51,9 +51,9 @@ export interface RecordedConsoleMessage {
 }
 
 export interface BaseTestFixtures {
-  /** Uncaught page errors; the test fails when it isn't empty at the end. Empty it to accept an expected error. */
+  /** Uncaught page errors; the test fails when it isn't empty at the end. A provoked one is taken out with expectPageErrors. */
   pageErrors: string[];
-  /** `console.error` texts of the page; the test fails when it isn't empty at the end. Empty it to accept an expected error. */
+  /** `console.error` texts and failed requests of the page (`HTTP 404: <url>`, `request failed: <url> (…)`; a made-up `*.test` / `*.invalid` host's failure excluded); the test fails when it isn't empty at the end. A provoked one is taken out with expectConsoleErrors. */
   consoleErrors: string[];
   /** Console messages of the page, in order. */
   consoleMessages: RecordedConsoleMessage[];
@@ -66,6 +66,8 @@ export interface BaseTestOptions {
   ignoredPageErrors: RegExp[];
   /** Console errors the guard lets pass (matched against the text) — a browser's own noise only, with a comment why. */
   ignoredConsoleErrors: RegExp[];
+  /** `*.test` URLs load (200, an empty body of the extension's type) — for a test that needs the load to succeed. Off by default: a route turns the page's HTTP cache off. */
+  shouldServeTestHosts: boolean;
 }
 
 export const test: TestType<PlaywrightTestArgs & PlaywrightTestOptions & BaseTestFixtures & BaseTestOptions, PlaywrightWorkerArgs & PlaywrightWorkerOptions>;
@@ -141,6 +143,13 @@ export function waitForAnimations(locator: Locator): Promise<void>;
 export function waitForFrames(page: Page, count?: number): Promise<void>;
 /** `read()` reaches `expected` (polled), then holds it for expectUnchanged's window. */
 export function expectSettled<TValue>(read: () => TValue | Promise<TValue>, expected: TValue, config?: { duration?: number; message?: string }): Promise<void>;
+
+// ── Errors a test provokes on purpose ───────────────────────────────────────
+
+/** The test provoked these uncaught page errors: wait until each pattern matched one, then take only the matches out of `pageErrors` (an unnamed error still fails the test). A pattern matching any text throws. */
+export function expectPageErrors(pageErrors: string[], patterns: RegExp[], config?: { message?: string; timeout?: number }): Promise<void>;
+/** The test provoked these console errors: wait until each pattern matched one, then take only the matches out of `consoleErrors`. A pattern matching any text throws. */
+export function expectConsoleErrors(consoleErrors: string[], patterns: RegExp[], config?: { message?: string; timeout?: number }): Promise<void>;
 
 // ── The platform's modifier key ──────────────────────────────────────────────
 

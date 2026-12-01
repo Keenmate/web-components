@@ -242,9 +242,11 @@ export function defineComponentConfig(presetConfig = {}) {
         host: DEV_SERVER_HOST,
         port: config.ports.dev,
         strictPort: true,
-        // Playwright output under any name (a run's --output, the HTML / blob report): a browser
-        // still holding a video.webm makes the watcher throw EBUSY on Windows and the server exit.
-        watch: { ignored: TEST_OUTPUT_GLOBS },
+        // Playwright output under any name (a run's --output, the HTML / blob report) and the build
+        // outputs (the e2e run builds the examples site while this server runs): a file another
+        // process holds (a video.webm, a social.png being copied) makes the watcher throw EBUSY on
+        // Windows and the server exit.
+        watch: { ignored: [...TEST_OUTPUT_GLOBS, `**/${config.examples.outDir}/**`, '**/dist/**'] },
         fs: {
           // The devkit may be a sibling checkout (file: link) — let the dev
           // server read its example-kit files.

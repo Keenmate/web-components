@@ -148,8 +148,9 @@ export const test = base.extend<{ /* the repo's own fixtures */ }>({});
 
 | Fixture | Does |
 |---|---|
-| `pageErrors` (auto) | fails a test whose page threw an uncaught error — when the test otherwise passed (a `test.fail()` test too); a test that provokes one empties the list |
-| `consoleErrors` (auto) | fails a test whose page logged a `console.error` (at load too; the browser logs a failed request as one; warnings don't count) — when the test otherwise passed; a test that provokes one empties the list |
+| `pageErrors` (auto) | fails a test whose page threw an uncaught error — when the test otherwise passed (a `test.fail()` test too); a test that provokes one names it with `expectPageErrors` |
+| `consoleErrors` (auto) | fails a test whose page logged a `console.error` or whose request failed — `HTTP 404: <url>` / `request failed: <url> (…)`, the same in every browser; at load too — when the test otherwise passed. Not counted: warnings, a cancelled request, a made-up `*.test` / `*.invalid` host that doesn't answer, favicon.ico (an error status still counts). A test that provokes one names it with `expectConsoleErrors` |
+| `shouldServeTestHosts` (option) | `test.use({ shouldServeTestHosts: true })`: `https://<any>.test/…` answers 200 with an empty body of its extension's type (1×1 PNG / SVG, `{}`, empty CSS / JS, readable cross-origin) — for a test that needs the load to succeed. Off by default: a route turns the page's HTTP cache off. A test's own `page.route` wins. `*.invalid` always fails |
 | `consoleMessages` | the page's console as `{ type, text }` |
 | `fixedTime` (option) | `test.use({ fixedTime: '2026-01-15T10:00:00Z' })` fixes every page's clock (`Date`); timers keep running, `page.clock.install()` + `runFor` still work after it |
 | `ignoredPageErrors` (option) | RegExps the guard lets pass — a browser's own noise (WebKit's `ResizeObserver loop …`), with a comment why |
@@ -184,6 +185,7 @@ devkit never loads a second copy.
 | `waitForFrames(page, count = 2)` | waits for animation frames in the page — for work a component defers to `requestAnimationFrame` that leaves no state to wait for (wait for the state when there is one) |
 | `expectSettled(read, expected, { duration?, message? })` | polls until `read()` equals `expected`, then holds it for the `expectUnchanged` window — "closes and stays closed" |
 | `expectUnchanged(read, { duration?, message? })` | reads a value, keeps reading it for `UNCHANGED_DURATION` (300 ms) and fails on the first change; returns it — "stays open", "no second event": `expect(await expectUnchanged(() => isOpen(picker))).toBe(true)` |
+| `expectConsoleErrors(consoleErrors, [/…/])`, `expectPageErrors(pageErrors, [/…/])` | the test provoked these errors: waits until each pattern matched one, then takes out only the matches — an unrelated error still fails the test. A pattern matching any text (or with `g` / `y`) throws |
 | `attachFixtureInitScript(page, (hooks, arg) => …, arg)` | runs before the page's scripts with `window.fixture` already made — a spy on a prototype, a list it fills; pass spec values in `arg` (it is sent as source) |
 | `getRenderedColors(locator, { canvasColor?, foregroundProperty? })` | `{ foreground, background }` — the text colour and the opaque background behind it (own + ancestors' backgrounds in the flat tree, over the page canvas: white in light mode, dark in dark mode) |
 | `getRenderedContrast(locator, { canvasColor?, foregroundProperty? })` | the WCAG ratio of those two; `foregroundProperty: 'outline-color'` measures a focus ring (or a border) against the same background |

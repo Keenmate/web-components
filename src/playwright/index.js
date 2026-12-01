@@ -50,6 +50,7 @@ export {
 export { parseColor, getCompositeColor, getRelativeLuminance, getContrastRatio, getRgbaColors, getRenderedColors, getRenderedContrast } from './contrast.js';
 export { VIEWPORTS } from './viewports.js';
 export { expectUnchanged, expectSettled, waitForAnimations, waitForFrames, UNCHANGED_DURATION } from './waits.js';
+export { expectPageErrors, expectConsoleErrors } from './expected-errors.js';
 export { checkApplePlatform, pressModChord, getModKeycap } from './keyboard.js';
 export { DEV_SERVER_HOST };
 
