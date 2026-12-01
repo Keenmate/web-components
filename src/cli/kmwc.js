@@ -36,7 +36,7 @@ const COMMANDS = {
                             dev-only files. --verbose, --no-rulebook, --no-pack, --offline.`,
   },
   'check-vars': {
-    load: () => import('./commands/check-vars.js'),
+    load: () => import('./features/variables/check-vars-commands.js'),
     flags: { booleans: ['strict'] },
     usage: `check-vars [--strict]     Validate component-variables.manifest.json against the CSS.`,
   },
@@ -49,13 +49,13 @@ const COMMANDS = {
                             --widths 1440,390,320.`,
   },
   'check-release': {
-    load: () => import('./commands/check-release.js'),
+    load: () => import('./features/release/check-release-commands.js'),
     flags: { booleans: ['offline'], values: ['tag'] },
     usage: `check-release --tag <t>   Gate a publish: latest ⇔ release version, rc ⇔ -rcN,
                             version not on npm yet. --offline skips the npm lookup.`,
   },
   'social-image': {
-    load: () => import('./commands/social-image.js'),
+    load: () => import('./features/release/social-image-commands.js'),
     flags: {},
     usage: `social-image              Draw the example site's link-preview card (1200×630) into social.png:
                             title, tag, tagline, registry colours, Keenmate logo. Commit it —
@@ -71,13 +71,13 @@ const COMMANDS = {
                             --adopt: an already registered component (migration scratch scaffold)`,
   },
   ports: {
-    load: () => import('./commands/ports.js'),
+    load: () => import('./features/ports/ports-commands.js'),
     flags: {},
     usage: `ports                     Check every registry repo checked out next to the devkit keeps to its
                             components.json port block (devkit repo).`,
   },
   readme: {
-    load: () => import('./commands/readme.js'),
+    load: () => import('./features/catalogue/readme-commands.js'),
     flags: { booleans: ['check'] },
     usage: `readme [--check]          Regenerate the README catalogue from components.json (devkit repo).`,
   },

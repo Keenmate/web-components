@@ -198,7 +198,9 @@
   package.json mapper — it no longer calls `sync`'s `run()`), `sync` (the plan and
   `syncComponentFiles`), `pages` (check-pages: manager, page-reports and dev-server providers),
   `doctor` (manager + checks; a finding keeps its message — it is data). The checks read a
-  repo's files through the component-files provider; `npm pack` is the npm provider's.
+  repo's files through the component-files provider; `npm pack` is the npm provider's. Phase 5:
+  every command is a feature folder (`variables`, `release`, `catalogue`, `ports` too) and reads and
+  writes only through providers; `src/cli/commands/` is gone.
 
 ## [1.0.0-rc19] - 2026-11-30 [PUBLISHED]
 

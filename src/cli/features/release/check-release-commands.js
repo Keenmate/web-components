@@ -9,10 +9,9 @@
  *
  * Exit 1 on a failed gate. `--offline` skips the npm lookup.
  */
-import { join } from 'node:path';
-import { getKmwcConfig } from '../../managers/config-manager.js';
-import { getFileTextOrNull } from '../../helpers/file-system.js';
-import { fetchNpmViewField } from '../../providers/npm-provider.js';
+import { getKmwcConfig } from '../../../managers/config-manager.js';
+import { fetchNpmViewField } from '../../../providers/npm-provider.js';
+import { getComponentFileText } from '../../../providers/component-files-provider.js';
 
 const RC_VERSION_PATTERN = /-rc\d+$/;
 const PRE_RELEASE_PATTERN = /-/;
@@ -35,7 +34,7 @@ export function checkVersionForTag(version, distTag) {
 const isPublished = (packageName, version) => fetchNpmViewField(`${packageName}@${version}`, 'version') === version;
 
 function getTopChangelogVersion(root) {
-  return getFileTextOrNull(join(root, CHANGELOG_FILE))?.match(CHANGELOG_VERSION_PATTERN)?.[1] ?? null;
+  return getComponentFileText(root, CHANGELOG_FILE)?.match(CHANGELOG_VERSION_PATTERN)?.[1] ?? null;
 }
 
 export async function run(args) {

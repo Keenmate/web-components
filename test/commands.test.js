@@ -15,7 +15,7 @@ import { getFindingLines, runQuietly, withTemporaryDirectory } from './fixtures.
 import { checkComponent } from '../src/cli/features/doctor/doctor-manager.js';
 import { run as runNew } from '../src/cli/features/components/components-commands.js';
 import { run as runSync } from '../src/cli/features/sync/sync-commands.js';
-import { run as runCheckRelease } from '../src/cli/commands/check-release.js';
+import { run as runCheckRelease } from '../src/cli/features/release/check-release-commands.js';
 
 // ── kmwc new ─────────────────────────────────────────────────────────────────
 

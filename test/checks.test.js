@@ -1,4 +1,4 @@
-// Doctor's providers (src/cli/checks/) one by one; test/doctor.test.js covers the wiring end to end.
+// Doctor's checks (src/cli/features/doctor/checks/) one by one; test/doctor.test.js covers the wiring end to end.
 import { test } from 'node:test';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';

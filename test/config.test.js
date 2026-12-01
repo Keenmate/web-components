@@ -10,7 +10,7 @@ import { PORT_BLOCK_SIZE } from '../src/constants.js';
 import { DEVKIT_ROOT } from '../src/devkit-root.js';
 import { getRulebookPath } from '../src/providers/rulebook-provider.js';
 import { getStandardScripts } from '../src/cli/features/sync/sync-manager.js';
-import { renderCatalogue } from '../src/cli/commands/readme.js';
+import { renderCatalogue } from '../src/cli/features/catalogue/readme-commands.js';
 import { createPackageJson, withEnvironment, withTemporaryDirectory } from './fixtures.js';
 
 test('config: defaults derive from the package', () => {

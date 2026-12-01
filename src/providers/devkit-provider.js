@@ -2,7 +2,7 @@
  * Provider: the devkit's own files — its package.json (version, the tool ranges it settles), the
  * templates `kmwc sync` and `kmwc new` render and the examples kit's stylesheets.
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DEVKIT_ROOT } from '../devkit-root.js';
 import { getJsonFile } from '../helpers/file-system.js';
@@ -12,6 +12,16 @@ const KIT_CSS_DIRECTORY = join(DEVKIT_ROOT, 'src', 'examples', 'css');
 
 export function getDevkitPackageJson() {
   return getJsonFile(join(DEVKIT_ROOT, 'package.json'));
+}
+
+/** One of the devkit's own files (`README.md` …) as text. */
+export function getDevkitFileText(relativePath) {
+  return readFileSync(join(DEVKIT_ROOT, relativePath), 'utf8');
+}
+
+/** Write one of the devkit's own files. */
+export function writeDevkitFile(relativePath, text) {
+  writeFileSync(join(DEVKIT_ROOT, relativePath), text);
 }
 
 /** A template's text (`Makefile.tmpl`, `claude-block.md` …), by its path under templates/. */

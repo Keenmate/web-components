@@ -222,11 +222,11 @@ src/
                          the spotlight and its web-commandpalette / core mirrors
     css/                 the `@layer kmwc` design system; tokens.css reads --base-*
   cli/
-    kmwc.js, args.js     the CLI entry and flag parser
-    commands/            one module per command (I/O: read the config, call, print)
-    sync-plan.js         what `kmwc sync` writes = what doctor compares
-    checks/              doctor's checks, one module per area (pure parse* / get* functions
-                         + a doctor step); findings.js is the result model
+    kmwc.js, args.js     the CLI entry (routing, the one catch + exit code) and flag parser
+    features/            one folder per command family: *-commands.js (I/O), *-manager.js,
+                         *-provider.js — components (kmwc new), sync, doctor (+ checks/, one
+                         module per area; findings.js is the result model), pages, variables,
+                         release, catalogue, ports
 templates/             generated-file templates, the examples layout, the `kmwc new` scaffold
 docs/                  usage, cli, examples (the kit), theming, accessibility — published
 test/                  unit tests per area (config, sync, cli, checks, kit, vite, helpers) +
@@ -238,7 +238,7 @@ scripts/               maintainer scripts (not published): the spotlight mirror 
 A shared concern has one copy: look in `src/helpers/` (the kit: `dom.js`, `storage.js`,
 `clipboard.js`) before writing a helper. Whatever the kit imports stays browser-safe — a unit
 test walks its import graph for `node:` modules. A new doctor check is a module (or a step) in
-`src/cli/checks/`, listed in `DOCTOR_STEPS` in `src/cli/commands/doctor.js`.
+`src/cli/features/doctor/checks/`, listed in `DOCTOR_STEPS` in `src/cli/features/doctor/doctor-manager.js`.
 
 **The spotlight mirrors web-commandpalette** — and the core functions wcp calls — without
 importing either. `spotlight.js` (open / close, keys, list movement), `spotlight-render.js`

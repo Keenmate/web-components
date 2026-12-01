@@ -64,10 +64,16 @@ src/examples/            the kit injected into example pages
   spotlight*.js, keyboard.js, scroll-lock.js, chapter-search.js, search-normalize.js
                            the spotlight and its wcp / core mirrors (see Rules)
   css/                     @layer kmwc design system; tokens.css reads --base-*
-src/cli/                 kmwc CLI (sync, doctor, check-vars, check-pages, check-release, new, readme, ports)
-  sync-plan.js             single source for "what sync writes" = "what doctor checks"
-  checks/                  doctor's providers: one module per area (pure parse*/get* + a doctor step);
-                           findings.js is the result model; commands/doctor.js runs them in order
+src/cli/                 kmwc CLI: kmwc.js (routing, the one catch + exit code), args.js, and
+  features/<feature>/      one folder per command family, layered (docs/bliss-alignment-plan.md):
+                           *-commands.js (I/O: flags in, print out), *-manager.js (what to do, in
+                           order), *-provider.js (does it); providers never call each other
+    components/            kmwc new — intake, scaffold, sync, register
+    sync/                  sync-manager.js: the plan = "what sync writes" = "what doctor checks"
+    doctor/                doctor-manager.js runs checks/ in order (DOCTOR_STEPS); one check
+                           module per area (pure parse*/get* + a step); findings.js is the model
+    pages/                 check-pages: serve, load each page × width, report
+    variables/ release/ catalogue/ ports/   check-vars; check-release + social-image; readme; ports
 templates/               generated-file templates, examples-layout.html, templates/new (rulebook-shaped
                          scaffold) + templates/new-minimal (overlay for --minimal)
 playground/              real component made by `kmwc new`, linked via file:.. — the e2e target
@@ -113,8 +119,8 @@ scripts/                 maintainer scripts, not shipped (spotlight ↔ web-comm
   they go stale. Each repo's colours are its `accent` pair (example-site accent + `kmwc
   social-image` card); never share a pair (unit test).
 - **Changing what a component must look like** (new standard script, new
-  legacy file, new doctor check, scaffold change): update the check in `src/cli/checks/`
-  (and `DOCTOR_STEPS` in `commands/doctor.js` for a new one), the README,
+  legacy file, new doctor check, scaffold change): update the check in `src/cli/features/doctor/checks/`
+  (and `DOCTOR_STEPS` in `features/doctor/doctor-manager.js` for a new one), the README,
   `templates/claude-block.md` and the playground together.
 
 ## Commands

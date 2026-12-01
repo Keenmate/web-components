@@ -34,43 +34,44 @@ Scope: `src/cli/` and what only the CLI uses. The kit (`src/examples/`), `/vite`
 
 ## Target structure
 
+As built in phases 2–5 (2026-12-01). The providers, the config manager and mapper serve the whole
+devkit — the Vite and Playwright presets read the config too — so they sit in `src/`, not under
+`src/cli/`.
+
 ```
-src/cli/
-  kmwc.js                          # I/O: parse args, route, the ONE catch + exit code
-  command-definitions.js           # was the COMMANDS table in kmwc.js — drives parsing, help and --llm
-  help.js                          # usage / help / --version / --llm rendering
-  args.js                          # the flag parser (as today)
-  features/
-    components/                    # `kmwc new` — named after what it manages, not the verb
-      components-commands.js       # I/O: flags → intake request, prints the next steps
-      components-manager.js        # intake → scaffold → register → sync (calls managers, not commands)
-      scaffold-provider.js         # renders templates/new (+ new-minimal) into the target folder
-    sync/
-      sync-commands.js             # I/O: `sync [--check]`, prints the plan
-      sync-manager.js              # was sync-plan.js: what every devkit-owned file should contain
-    doctor/
-      doctor-commands.js           # I/O: runs the manager, prints findings / --json, exit code
-      doctor-manager.js            # the steps in order, one check context
-      checks/                      # one module per area: pure parse* / get* verdicts, no messages
-      findings.js                  # the result model + verdict → message (the I/O side of a check)
-    pages/
-      check-pages-commands.js      # I/O
-      pages-manager.js             # serve, load each page × width, collect reports
-    variables/  check-vars-commands.js (+ the verdict from doctor/checks/variable-manifest.js)
-    release/    check-release-commands.js, social-image-commands.js, readme-commands.js
-    ports/      ports-commands.js
-  shared/
-    providers/
-      registry-provider.js         # components.json: read, add an entry, port blocks
-      config-provider.js           # package.json#kmwc → resolved config
-      rulebook-provider.js         # where the rulebook is, its prefix table, running *.checks.sh
-      npm-provider.js              # npm view / pack / dist-tags (was helpers/npm.js)
-      peer-modules-provider.js     # vite / playwright from the component (was helpers/peer-modules.js)
-      component-files-provider.js  # a component repo's files: read, write, the files sync / new create
-      browser-provider.js          # launch Chromium for check-pages / social-image
-    helpers/                       # side layer, as today: text, html, css, url, template, file-system,
-      version-helpers.js           #   + parseVersion / compareVersions (out of npm.js, pure)
-    constants.js
+src/
+  index.js / index.d.ts            # public entry (`.`): getKmwcConfig, generateBuildDefines
+  managers/config-manager.js       # asks the providers, maps package.json#kmwc → the resolved config
+  mappers/config-mappers.js        # the config's defaults and shape (pure)
+  providers/
+    registry-provider.js           # components.json: entries, port blocks, adding an entry
+    rulebook-provider.js           # where the rulebook is, its suites (run, FAILs), its prefix table
+    component-files-provider.js    # a component repo's files: checkouts, read, write, git-ignored, installed packages
+    devkit-provider.js             # the devkit's own files: package.json, templates, README, kit CSS
+    npm-provider.js                # npm view / dist-tags / pack
+    peer-modules-provider.js       # vite / playwright from the component
+    browser-provider.js            # a Chromium for check-pages / social-image
+    dev-server-provider.js         # the component's Vite dev server
+  helpers/                         # side layer: text, html, css, url, template, file-system, version-helpers
+  constants.js
+  cli/
+    kmwc.js                        # I/O: parse args, route, the ONE catch + exit code
+    args.js                        # the flag parser
+    (phase 1: command-definitions.js, help.js)
+    features/
+      components/                  # `kmwc new` — named after what it manages, not the verb
+        components-commands.js     #   I/O: flags → request, prints the result and the next steps
+        components-manager.js      #   intake → scaffold → sync → register
+        components-mappers.js      #   the new package.json (pure)
+        scaffold-provider.js       #   renders templates/new (+ new-minimal)
+      sync/        sync-commands.js, sync-manager.js (the plan + syncComponentFiles)
+      doctor/      doctor-commands.js, doctor-manager.js (DOCTOR_STEPS, the check context),
+                   checks/ (one module per area; findings.js is the result model)
+      pages/       check-pages-commands.js, pages-manager.js, page-reports-provider.js, pages-constants.js
+      variables/   check-vars-commands.js
+      release/     check-release-commands.js, social-image-commands.js
+      catalogue/   readme-commands.js
+      ports/       ports-commands.js
 ```
 
 ### Providers vs helpers in kmwc
@@ -145,6 +146,17 @@ major. After every step: `npm test`, `npm run test:e2e`, `cd playground && npx k
 - Command modules export plain verbs (`sync`, `doctor`, `checkPages`, `create` for `new`) instead of
   `run`; the definitions map command names to them.
 - Update `CLAUDE.md` "Layout", `README.md` "Repository layout" and `docs/cli.md`.
+
+## Status (2026-12-01)
+
+- Phase 2 — done (8c4a371). Phase 3 — done (93db3af). Phase 4 — done (56345a0). Phase 5 — done
+  (moves, providers for every read and write in src/cli; docs follow).
+- Phase 1 — waits for pure-admin-cli's settled CLI surface. It also takes the one rename phase 5
+  left: command modules still export `run`; with `command-definitions.js` they export plain verbs.
+- Not done on purpose: doctor checks keep writing their own message and fix hint (a finding is
+  data, like a validation result — a verdict/renderer split would double every check for no
+  behaviour); tests stay grouped by area (config, sync, cli, checks, doctor, commands, vite, kit,
+  helpers) rather than mirroring the folders.
 
 ## Compatibility: none owed
 

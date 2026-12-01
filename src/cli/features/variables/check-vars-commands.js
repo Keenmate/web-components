@@ -1,12 +1,12 @@
 /**
  * kmwc check-vars — validate component-variables.manifest.json against the CSS
- * (the contract: cli/checks/variable-manifest.js). Replaces the three diverged
+ * (the contract: features/doctor/checks/variable-manifest.js). Replaces the three diverged
  * per-repo copies of scripts/check-variable-manifest.mjs.
  *
  * Undocumented component variables are a warning unless --strict; everything else errors.
  */
-import { getKmwcConfig } from '../../managers/config-manager.js';
-import { CHECK_MODES, getManifestVerdict } from '../features/doctor/checks/variable-manifest.js';
+import { getKmwcConfig } from '../../../managers/config-manager.js';
+import { CHECK_MODES, getManifestVerdict } from '../doctor/checks/variable-manifest.js';
 
 /** A titled list of variable names. */
 function renderSection(title, names) {
