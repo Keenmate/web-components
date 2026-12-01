@@ -186,6 +186,13 @@ stub feature CSS — it passes the same rulebook suites.
 Reserve the new prefix in the rulebook's `base-variables.md` afterwards — the
 command prints the reminder.
 
+`--register` adds the entry to the devkit's `components.json`, after the last
+entry of its kind (env `KMWC_REGISTRY_PATH` points every command at another
+registry file instead). The devkit dependency is `^<version>` of the devkit
+running `kmwc new` when npm has that version, else a `file:` link to this
+checkout (an rc in development isn't installable yet); `--offline` asks npm
+nothing — the name check is skipped and the dependency is `^<version>`.
+
 ## Migrating a component
 
 `kmwc doctor` lists everything that's left, so run it after each step.

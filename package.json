@@ -47,6 +47,7 @@
     "README.md",
     "docs",
     "!docs/bliss-alignment-plan.md",
+    "!docs/feature-matrix.md",
     "CHANGELOG.md",
     "release-notes/1.0.0-rc19.md"
   ],

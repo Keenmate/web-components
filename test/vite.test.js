@@ -2,8 +2,8 @@
 // (The examples kit is covered end-to-end by playground/e2e — `npm run test:e2e`.)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { renderTemplate } from '../src/helpers/template.js';
 import { getKmwcConfig } from '../src/managers/config-manager.js';
 import { DEVKIT_ROOT } from '../src/devkit-root.js';
@@ -388,6 +388,99 @@ test('chapter index: headings → code, title, page, link (coded by code, uncode
   assert.equal(brokenIndex.failedPages.length, 1);
   assert.equal(brokenIndex.failedPages[0].pageHref, 'examples-a.html');
   assert.match(brokenIndex.failedPages[0].message, /partials\/missing\.html.*file not found/);
+});
+
+test('plugin: the chapter module warns about a page it leaves out; the spotlight off → an empty index', () => {
+  const pages = {
+    'examples-a.html': '<meta name="kmwc:title" content="A">\n<kmwc-include src="partials/missing.html"></kmwc-include>\n',
+    'examples-b.html': '<meta name="kmwc:title" content="B">\n<h2>BB01 · Fine</h2>\n',
+  };
+  const loadChapterModule = (examples) =>
+    withTemporaryDirectory('kmwc-chapters-', (root) => {
+      writeFileSync(join(root, 'package.json'), JSON.stringify(createPackageJson({ ports: { dev: 14000 }, examples })));
+      for (const [fileName, html] of Object.entries(pages)) writeFileSync(join(root, fileName), html);
+      const plugin = createExamplesPlugin({ root });
+      const warnings = [];
+      const moduleText = plugin.load.call({ warn: (message) => warnings.push(message) }, plugin.resolveId('virtual:kmwc-chapters'));
+      return { moduleText, warnings };
+    });
+
+  const { moduleText, warnings } = loadChapterModule({});
+  assert.deepEqual(JSON.parse(moduleText.replace(/^export default |;$/g, '')).map((chapter) => chapter.href), ['examples-b.html#bb01']);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /^kmwc: examples-a\.html left out of the chapter search — it doesn't compose: .*partials\/missing\.html/);
+
+  const spotlightOff = loadChapterModule({ isSpotlightEnabled: false });
+  assert.equal(spotlightOff.moduleText, 'export default [];');
+  assert.deepEqual(spotlightOff.warnings, []);
+});
+
+test('plugin: window.__KMWC__ carries the page config, and a "</script>" in it stays text', async () => {
+  const title = 'Sample </script><script>window.hijacked = 1</script>';
+  await withTemporaryDirectory('kmwc-page-config-', async (root) => {
+    const packageJson = {
+      ...createPackageJson({ title, tagline: 'Tag & line', ports: { dev: 14000 }, examples: { canonicalOrigin: 'https://examples.sample.dev' } }),
+      repository: 'git+https://github.com/keenmate/web-sample.git',
+      homepage: 'https://keenmate.dev/web-sample',
+    };
+    writeFileSync(join(root, 'package.json'), JSON.stringify(packageJson));
+    const transformedHtml = await getHtmlTransformer({ root })('<!DOCTYPE html><html><head></head><body></body></html>');
+    const configScript = transformedHtml.match(/<script>window\.__KMWC__=(.*?);<\/script>/)[1];
+    assert.ok(!configScript.includes('</script>'), 'the title cannot close the script');
+    const pageConfig = JSON.parse(configScript);
+    assert.equal(pageConfig.title, title);
+    assert.deepEqual(
+      [pageConfig.tagline, pageConfig.packageName, pageConfig.version, pageConfig.mode, pageConfig.buildTimestamp, pageConfig.canonicalOrigin, pageConfig.isSpotlightEnabled, pageConfig.repository, pageConfig.homepage],
+      ['Tag & line', '@keenmate/web-sample', '1.2.3', 'dev', null, 'https://examples.sample.dev', true, 'https://github.com/keenmate/web-sample', 'https://keenmate.dev/web-sample']
+    );
+  });
+});
+
+test('plugin: an examples build copies staticPaths and social.png next to the pages; a missing entry warns', () => {
+  withTemporaryDirectory('kmwc-static-', (root) => {
+    writeFileSync(join(root, 'package.json'), JSON.stringify(createPackageJson({ ports: { dev: 14000 }, examples: { staticPaths: ['data', 'docs/api.json', 'missing'] } })));
+    for (const [filePath, text] of [['data/rows.json', '[1]'], ['docs/api.json', '{}'], ['docs/private.md', 'no'], ['social.png', 'png']]) {
+      mkdirSync(join(root, dirname(filePath)), { recursive: true });
+      writeFileSync(join(root, filePath), text);
+    }
+    const runCloseBundle = (command, mode) => {
+      const plugin = createExamplesPlugin({ root });
+      plugin.configResolved({ command, mode, build: { outDir: 'out' } });
+      const warnings = [];
+      plugin.closeBundle.call({ warn: (message) => warnings.push(message) });
+      return warnings;
+    };
+    assert.deepEqual(runCloseBundle('build', 'production'), [], 'a library build copies nothing');
+    assert.equal(existsSync(join(root, 'out')), false);
+
+    const warnings = runCloseBundle('build', 'examples');
+    assert.equal(readFileSync(join(root, 'out/data/rows.json'), 'utf8'), '[1]');
+    assert.equal(readFileSync(join(root, 'out/docs/api.json'), 'utf8'), '{}');
+    assert.equal(existsSync(join(root, 'out/docs/private.md')), false, 'only the named file of a folder');
+    assert.equal(readFileSync(join(root, 'out/social.png'), 'utf8'), 'png');
+    assert.deepEqual(warnings, ['kmwc: examples.staticPaths entry "missing" does not exist — skipped']);
+  });
+});
+
+test('vite: plugins are added after the examples plugin; overrides and getOverridesCallback deep-merge last', async () => {
+  const { defineComponentConfig } = await import('../src/vite/index.js');
+  const getViteConfig = defineComponentConfig({
+    root: PLAYGROUND_ROOT,
+    plugins: [{ name: 'extra-plugin' }],
+    overrides: { server: { port: 1 }, resolve: { alias: { '@data': '/data' } } },
+    getOverridesCallback: (env, config) => ({ define: { __EXTRA__: JSON.stringify(`${env.mode}:${config.id}`) } }),
+  });
+  const viteConfig = await getViteConfig({ command: 'serve', mode: 'development' });
+  assert.deepEqual(viteConfig.plugins.map((plugin) => plugin.name), ['kmwc-examples', 'extra-plugin']);
+  assert.equal(viteConfig.server.port, 1);
+  assert.equal(viteConfig.server.host, '127.0.0.1', 'merged, not replaced');
+  assert.equal(viteConfig.resolve.alias['@data'], '/data');
+  assert.equal(viteConfig.define.__EXTRA__, '"development:web-playground"');
+  assert.equal(viteConfig.define.__VERSION__, JSON.stringify(getPlaygroundConfig().version));
+  assert.equal(viteConfig.base, undefined, 'dev serves from the root');
+
+  const examplesBuild = await getViteConfig({ command: 'build', mode: 'examples' });
+  assert.equal(examplesBuild.base, './', 'the examples site works from any sub-path');
 });
 
 test('vite: with library: false a plain build refuses to run, the examples build still runs', async () => {

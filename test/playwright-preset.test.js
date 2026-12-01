@@ -38,6 +38,8 @@ test('preset: on CI it retries twice, forbids .only and starts its own server', 
 test('preset: three desktop engines at 1440×1024 skip touch specs; Firefox runs at most two workers', () => {
   const { projects } = definePlaywrightConfig({ root: PLAYGROUND_ROOT });
   assert.deepEqual(projects.map((project) => project.name), ['chromium', 'firefox', 'webkit']);
+  // Each project runs its own engine — a wrong device name would run Chromium under every name.
+  assert.deepEqual(projects.map((project) => project.use.defaultBrowserType), ['chromium', 'firefox', 'webkit']);
   for (const project of projects) {
     assert.equal(project.testIgnore, TOUCH_SPEC_PATTERN);
     assert.deepEqual(project.use.viewport, { width: 1440, height: 1024 });
@@ -49,6 +51,7 @@ test('preset: hasTouchProjects adds a phone on Chromium and on WebKit that run o
   const { projects } = definePlaywrightConfig({ root: PLAYGROUND_ROOT, hasTouchProjects: true });
   const touchProjects = projects.filter((project) => project.name.startsWith('touch-'));
   assert.deepEqual(touchProjects.map((project) => project.name), ['touch-chromium', 'touch-webkit']);
+  assert.deepEqual(touchProjects.map((project) => project.use.defaultBrowserType), ['chromium', 'webkit']);
   for (const project of touchProjects) {
     assert.equal(project.testMatch, TOUCH_SPEC_PATTERN);
     assert.equal(project.use.hasTouch, true);

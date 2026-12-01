@@ -319,6 +319,12 @@ test('doctor e2e: loader — a rename on the wrong side of the core bump errors,
     assert.ok(findLine(warnings, /^\[core-loader\] src\/css\/loading\.css styles \.dfx__loader next to core's \.dfx-loader/));
     assert.ok(findLine(passes, /^\[core-loader\] CSS styles \.dfx-loader, the class core 1\.0\.0-rc17 draws/));
   });
+  // Renamed too early: the CSS styles only .dfx__loader, but the installed core still draws .dfx-loader.
+  withRepo({ files: { 'src/css/fixture.css': '.dfx { gap: 4px; color: var(--base-text-color); }\n.dfx__loader { inline-size: 1em; }\n' } }, (repo) => {
+    const error = checkRepo(repo).results.find((result) => result.level === 'error' && result.checkName === 'core-loader');
+    assert.match(error?.message ?? '', /^src\/css\/fixture\.css styles \.dfx__loader, but core 1\.0\.0-rc17 draws the default loader as <span class="dfx-loader">/);
+    assert.match(error.fixHint, /^keep \.dfx-loader until the component builds on a core that draws <prefix>__loader/);
+  });
   // A library draws no loader of its own: not checked.
   withRepo({ files: newCore, kmwc: { kind: 'library' } }, (repo) => {
     assert.equal(checkRepo(repo).results.find((result) => result.checkName === 'core-loader'), undefined);
@@ -386,6 +392,17 @@ test('doctor e2e: rulebook — failures error, VALIDATION-NOTES accepts, a suite
   });
 });
 
+test('doctor e2e: rulebook — a prefixed suite gets kmwc.prefix, an unprefixed one gets none', () => {
+  // The suite scripts echo their second argument: naming-conventions is prefixed, readme-structure is not.
+  const echoingScript = '#!/usr/bin/env bash\necho "FAIL C-X-1 — prefix [$2]"\nexit 1\n';
+  withRepo({}, (repo) => {
+    for (const suiteName of ['readme-structure', 'naming-conventions']) writeFileSync(join(repo.rulebookPath, `${suiteName}.checks.sh`), echoingScript);
+    const { errors } = checkRepo(repo, { shouldRunRulebook: true });
+    assert.ok(findLine(errors, /^\[rulebook:naming-conventions\] C-X-1 prefix \[dfx\]$/), errors.join('\n'));
+    assert.ok(findLine(errors, /^\[rulebook:readme-structure\] C-X-1 prefix \[\]$/), errors.join('\n'));
+  });
+});
+
 test('doctor e2e: run() prints the findings and exits 1 on an error, 0 when clean; --json reports counts', async () => {
   await withEnvironment({ KMWC_RULEBOOK_PATH: undefined }, async () => {
     await withRepo({ files: { 'examples-shared.css': 'body {}' } }, async (repo) => {
@@ -410,6 +427,39 @@ test('doctor e2e: run() prints the findings and exits 1 on an error, 0 when clea
       const verboseRun = await runQuietly(() => run({ root: repo.root, 'no-pack': true, offline: true, verbose: true }, { registry: FIXTURE_REGISTRY }));
       assert.match(verboseRun.output, /✓ \[rulebook:readme-structure\] C-RS-3 accepted deviation/);
       assert.match(verboseRun.output, /✓ 0 error\(s\), 0 warning\(s\)$/);
+    });
+  });
+});
+
+test('doctor e2e: run() — warnings alone exit 0; --no-rulebook and --no-pack skip what they name', async () => {
+  await withEnvironment({ KMWC_RULEBOOK_PATH: undefined }, async () => {
+    // A missing Plausible site id is a warning, never an error.
+    await withRepo({ kmwc: { analytics: undefined } }, async (repo) => {
+      process.env.KMWC_RULEBOOK_PATH = repo.rulebookPath;
+      const { exitCode, output } = await runQuietly(() => run({ root: repo.root, 'no-pack': true, offline: true }, { registry: FIXTURE_REGISTRY }));
+      assert.match(output, /^⚠ \[analytics\] /m);
+      assert.match(output, /✓ 0 error\(s\), 1 warning\(s\)/);
+      assert.equal(exitCode, 0);
+    });
+    // A failing rulebook suite and a dev-only file in the package: each flag drops exactly its own error.
+    const files = { 'rulebook-output.txt': 'FAIL C-RS-2 — no Install section\n', 'rulebook-exit.txt': '1', 'src/CLAUDE.md': '# notes', 'src/index.ts': 'export {};\n' };
+    await withRepo({ packageJson: { files: ['src'] }, files }, async (repo) => {
+      process.env.KMWC_RULEBOOK_PATH = repo.rulebookPath;
+      const runDoctor = (flags) => runQuietly(() => run({ root: repo.root, offline: true, ...flags }, { registry: FIXTURE_REGISTRY }));
+      const fullRun = await runDoctor({});
+      assert.match(fullRun.output, /✗ \[rulebook:readme-structure\] C-RS-2/);
+      assert.match(fullRun.output, /✗ \[package-contents\] src\/CLAUDE\.md would be published/);
+
+      const noRulebookRun = await runDoctor({ 'no-rulebook': true });
+      assert.doesNotMatch(noRulebookRun.output, /\[rulebook/);
+      assert.match(noRulebookRun.output, /✗ \[package-contents\] src\/CLAUDE\.md would be published/);
+
+      const noPackRun = await runDoctor({ 'no-pack': true });
+      assert.doesNotMatch(noPackRun.output, /\[package-contents\]/);
+      assert.match(noPackRun.output, /✗ \[rulebook:readme-structure\] C-RS-2/);
+
+      const bareRun = await runDoctor({ 'no-rulebook': true, 'no-pack': true });
+      assert.equal(bareRun.exitCode, 0, bareRun.output);
     });
   });
 });

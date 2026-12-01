@@ -1,5 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import { test, expect, VIEWPORTS, attachClipboardRecorder, getClipboardText, setClipboardFailing, getRenderedColors, getRenderedContrast, getContrastRatio, getRelativeLuminance, waitForAnimations } from './fixtures';
@@ -1115,6 +1118,17 @@ test.describe('built site only', () => {
   });
 });
 
+/** Run a process without blocking this one (a server in the test must keep answering) → { status, stdout }. */
+function runProcess(command: string, commandArgs: string[]): Promise<{ status: number | null; stdout: string }> {
+  return new Promise((resolveRun, rejectRun) => {
+    const child = spawn(command, commandArgs);
+    let stdout = '';
+    child.stdout.on('data', (chunk) => (stdout += chunk));
+    child.on('error', rejectRun);
+    child.on('close', (status) => resolveRun({ status, stdout }));
+  });
+}
+
 test.describe('kmwc check-pages', () => {
   // The CLI itself, against this project's server (dev, or the built site): every
   // playground page is clean at a phone width. (Catching problems is unit-tested via getPageProblems.)
@@ -1126,6 +1140,52 @@ test.describe('kmwc check-pages', () => {
     expect(result.stdout).toContain('✓ examples-widgets.html');
     expect(result.stdout).toContain('✓ 0 problem(s)');
     expect(result.status).toBe(0);
+  });
+
+  test('reports each problem on a broken page and exits 1', async ({}, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'serves its own fixture repo — once is enough');
+    test.setTimeout(120_000);
+    // A repo under test-results (so @playwright/test resolves from the playground) with one clean
+    // page and one that breaks every rule, served by a bare static server.
+    const repoRoot = testInfo.outputPath('check-pages-repo');
+    const brokenPage = [
+      '<!doctype html><html><head><title>Broken</title></head><body>',
+      '<script>console.error("logged on purpose")</script>',
+      '<script>throw new Error("thrown on purpose")</script>',
+      '<img src="missing.png" alt="">',
+      '<web-never-defined></web-never-defined>',
+      '<web-later data-kmwc-undefined></web-later>',
+      '<div style="width: 2000px">wider than a phone</div>',
+      '</body></html>',
+    ].join('\n');
+    mkdirSync(repoRoot, { recursive: true });
+    writeFileSync(join(repoRoot, 'package.json'), JSON.stringify({ name: '@keenmate/web-check-pages-fixture', version: '1.0.0', kmwc: { ports: { dev: 17390 } } }));
+    writeFileSync(join(repoRoot, 'examples-broken.html'), brokenPage);
+    writeFileSync(join(repoRoot, 'examples-clean.html'), '<!doctype html><html><head><title>Clean</title></head><body><p>fine</p></body></html>');
+    const server = createServer((request, response) => {
+      const filePath = join(repoRoot, decodeURIComponent(new URL(request.url!, 'http://x').pathname));
+      if (!existsSync(filePath)) return void response.writeHead(404).end();
+      response.writeHead(200, { 'content-type': 'text/html' }).end(readFileSync(filePath));
+    });
+    await new Promise<void>((resolveListen) => server.listen(0, '127.0.0.1', resolveListen));
+    try {
+      const { port } = server.address() as AddressInfo;
+      const devkitCli = fileURLToPath(new URL('../../src/cli/kmwc.js', import.meta.url));
+      const { status, stdout } = await runProcess(process.execPath, [devkitCli, 'check-pages', '--url', `http://127.0.0.1:${port}`, '--widths', '320', '--root', repoRoot]);
+      expect(stdout).toContain('✓ examples-clean.html');
+      expect(stdout).toContain('✗ examples-broken.html');
+      expect(stdout).toContain('@320px page error: thrown on purpose');
+      expect(stdout).toContain('@320px console error: logged on purpose');
+      expect(stdout).toMatch(/@320px HTTP 404: http:\/\/127\.0\.0\.1:\d+\/missing\.png/);
+      expect(stdout).toContain('@320px never defined: <web-never-defined> (left undefined on purpose?');
+      expect(stdout).not.toContain('web-later');
+      expect(stdout).toMatch(/@320px page is \d+px wide in a 320px viewport — widest: div/);
+      // The 404 also reaches the console as Chromium's own "Failed to load resource" error.
+      expect(stdout).toContain('✗ 6 problem(s)');
+      expect(status).toBe(1);
+    } finally {
+      server.close();
+    }
   });
 
   test('finds page CSS that only matches inside a shadow root', async ({ page }) => {

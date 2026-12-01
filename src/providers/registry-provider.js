@@ -14,10 +14,11 @@ import { DEVKIT_ROOT } from '../devkit-root.js';
 import { IMAGE_PORT_OFFSET, PORT_BLOCK_SIZE, PORT_RANGES, PREVIEW_PORT_OFFSET, REGISTRY_KINDS } from '../constants.js';
 import { getJsonFile } from '../helpers/file-system.js';
 
-const REGISTRY_PATH = join(DEVKIT_ROOT, 'components.json');
+// env KMWC_REGISTRY_PATH points the devkit at another registry file (tests, a registry being drafted).
+const getRegistryPath = () => process.env.KMWC_REGISTRY_PATH || join(DEVKIT_ROOT, 'components.json');
 
 export function getRegistry() {
-  return getJsonFile(REGISTRY_PATH);
+  return getJsonFile(getRegistryPath());
 }
 
 /** The registry entry of `id`, or null. */
@@ -60,7 +61,7 @@ export function addRegistryEntry(entry) {
   const registry = getRegistry();
   const lastSameKindIndex = registry.components.map((existingEntry) => existingEntry.kind).lastIndexOf(entry.kind);
   registry.components.splice(lastSameKindIndex + 1, 0, entry);
-  writeFileSync(REGISTRY_PATH, renderRegistryJson(registry));
+  writeFileSync(getRegistryPath(), renderRegistryJson(registry));
 }
 
 // An array of strings / numbers only, spread over lines by JSON.stringify.

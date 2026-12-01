@@ -27,8 +27,8 @@ chrome around it. Every icon the kit draws is `aria-hidden="true"` and `focusabl
 - **Chapter nav** — the toggle has `aria-expanded` and `aria-controls` → the panel, a
   `<nav>` labelled "On this page" (or "Examples" on the index, where it lists pages).
 - **Copy-link** — each button is labelled "Copy link to this section"; after a click its
-  title says whether the link was copied. The "Copied!" text is visual only — there is no
-  live announcement.
+  title says whether the link was copied, and a polite live region announces "Copied to the
+  clipboard" (or that the copy failed and how to copy by hand).
 - **Theme switch** — its label is the current theme ("Dark theme (click to switch)").
 - **Tables that stack on a phone** — `display: block` drops table semantics in Safari, so
   the kit sets `role="table"`, `rowgroup`, `row`, `columnheader`, `rowheader` and `cell`

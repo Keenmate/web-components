@@ -50,6 +50,8 @@
   cards, text and controls, not only the component inside. Pages carried their own
   `color-scheme` rules or literal colours for a dark demo card (core, treeview, multiselect,
   dropzone).
+- `KMWC_REGISTRY_PATH` points every command at another registry file than the devkit's
+  `components.json` (`kmwc new --register` writes there) — tests, or a registry being drafted.
 
 ### Changed
 
@@ -148,6 +150,8 @@
   header named `kmwc.theme` for the accent (the registry's `accent` is).
 - Types: `window.fixture.isClipboardFailing` takes a list of APIs too, `renderLogLine`'s detail is
   `unknown`, and `KmwcConfig.kind` names the five kinds.
+- docs/accessibility.md said copy-link has no live announcement; it announces "Copied to the
+  clipboard" (or the failure) in a polite live region.
 
 ### Internal
 
@@ -201,6 +205,14 @@
   repo's files through the component-files provider; `npm pack` is the npm provider's. Phase 5:
   every command is a feature folder (`variables`, `release`, `catalogue`, `ports` too) and reads and
   writes only through providers; `src/cli/commands/` is gone.
+- Feature test-coverage matrix (`docs/feature-matrix.md`, not published): 581 promised
+  behaviours, each with the test that fails when it breaks. Batch 1 closed the CLI, doctor and
+  build gaps, each new test proven to bite (the code broken on purpose, the test failing): the
+  kmwc binary's exit codes, the npm gates (`check-release` "already published", `kmwc new` name
+  check and devkit range) against a stand-in npm, `check-vars --strict`, `check-pages` on a broken
+  page, doctor exiting 0 on warnings, `--no-rulebook` / `--no-pack`, the prefix reaching the
+  rulebook suites, the chapter-index warning, `staticPaths`, the preset's overrides, the build
+  defines, `window.__KMWC__`, each Playwright project's engine.
 
 ## [1.0.0-rc19] - 2026-11-30 [PUBLISHED]
 

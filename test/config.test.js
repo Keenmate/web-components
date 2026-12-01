@@ -28,6 +28,28 @@ test('config: defaults derive from the package', () => {
   assert.equal(config.cssVariables.checkMode, 'declared');
 });
 
+test('config: build defines carry the package values (root entry); author and licence default to Keenmate / MIT', async () => {
+  // The root entry, as a component's vitest config imports it.
+  const { getKmwcConfig: getRootEntryConfig, generateBuildDefines } = await import('../src/index.js');
+  const packageJson = {
+    ...createPackageJson({ ports: { dev: 14000 } }),
+    author: { name: 'Jane Doe' },
+    license: 'Apache-2.0',
+    repository: { type: 'git', url: 'git+https://github.com/keenmate/web-sample.git' },
+    homepage: 'https://keenmate.dev/web-sample',
+  };
+  assert.deepEqual(generateBuildDefines(getRootEntryConfig('/x', { packageJson })), {
+    __VERSION__: '"1.2.3"',
+    __PACKAGE_NAME__: '"@keenmate/web-sample"',
+    __AUTHOR__: '"Jane Doe"',
+    __LICENSE__: '"Apache-2.0"',
+    __REPOSITORY__: '"https://github.com/keenmate/web-sample"',
+    __HOMEPAGE__: '"https://keenmate.dev/web-sample"',
+  });
+  const defaultDefines = generateBuildDefines(getRootEntryConfig('/x', { packageJson: { ...createPackageJson({ ports: { dev: 14000 } }), repository: 'https://github.com/keenmate/web-sample' } }));
+  assert.deepEqual([defaultDefines.__AUTHOR__, defaultDefines.__LICENSE__, defaultDefines.__REPOSITORY__, defaultDefines.__HOMEPAGE__], ['"Keenmate s.r.o."', '"MIT"', '"https://github.com/keenmate/web-sample"', '""']);
+});
+
 test('config: the rulebook is found above the component, wherever the devkit is installed', () => {
   // <tmp>/Git/BlissFramework/guidelines/web-components + <tmp>/Git/KM/web-x/node_modules/… (an npm install).
   withTemporaryDirectory('kmwc-rulebook-', (treeRoot) => {
