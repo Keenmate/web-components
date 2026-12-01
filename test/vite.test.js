@@ -373,10 +373,21 @@ test('chapter index: headings → code, title, page, link (coded by code, uncode
 
   // The playground: every example page, composed (includes resolved), the landing page left out.
   const config = getPlaygroundConfig();
-  const playgroundChapters = generateChapterIndex(config, getExamplePages(config));
+  const { chapters: playgroundChapters, failedPages } = generateChapterIndex(config, getExamplePages(config));
+  assert.deepEqual(failedPages, []);
   assert.ok(!playgroundChapters.some((chapter) => chapter.pageHref === 'index.html'));
   assert.deepEqual([...new Set(playgroundChapters.map((chapter) => chapter.pageTitle))], ['Basic Usage', 'Devkit kit', 'Form controls', 'Localization', 'Tables', 'Theming', 'Widgets']);
   assert.ok(playgroundChapters.some((chapter) => chapter.code === null && chapter.title === 'Summary'));
+
+  // A page that doesn't compose (a missing partial) leaves the index and is named, with the reason.
+  const brokenPages = { 'examples-a': '/repo/examples-a.html', 'examples-b': '/repo/examples-b.html' };
+  const readPage = (pagePath) =>
+    pagePath.endsWith('examples-a.html') ? '<kmwc-include src="partials/missing.html"></kmwc-include>' : '<meta name="kmwc:title" content="B">\n<h2>BB01 · Fine</h2>\n';
+  const brokenIndex = generateChapterIndex(config, brokenPages, readPage);
+  assert.deepEqual(brokenIndex.chapters.map((chapter) => chapter.pageHref), ['examples-b.html']);
+  assert.equal(brokenIndex.failedPages.length, 1);
+  assert.equal(brokenIndex.failedPages[0].pageHref, 'examples-a.html');
+  assert.match(brokenIndex.failedPages[0].message, /partials\/missing\.html.*file not found/);
 });
 
 test('vite: with library: false a plain build refuses to run, the examples build still runs', async () => {

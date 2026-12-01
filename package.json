@@ -46,6 +46,7 @@
     "components.json",
     "README.md",
     "docs",
+    "!docs/bliss-alignment-plan.md",
     "CHANGELOG.md",
     "release-notes/1.0.0-rc19.md"
   ],

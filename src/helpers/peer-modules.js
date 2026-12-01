@@ -48,8 +48,9 @@ export function getRunningPlaywright() {
   if (runnerScript && NODE_MODULES_SEGMENT_PATTERN.test(runnerScript)) {
     try {
       return createRequire(resolve(runnerScript))(PLAYWRIGHT_MODULE_ID);
-    } catch {
+    } catch (error) {
       // Not resolvable from the runner (an unusual install) — fall back to the working directory.
+      if (error.code !== 'MODULE_NOT_FOUND') throw error;
     }
   }
   return getPlaywright(process.cwd());

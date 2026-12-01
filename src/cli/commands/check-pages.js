@@ -82,7 +82,9 @@ export function findShadowOnlyRules(rules) {
   const querySelectorOrNull = (root, selector) => {
     try {
       return root.querySelector(selector);
-    } catch {
+    } catch (error) {
+      // A selector the browser can't parse (a preprocessor leftover, a typo) matches nothing.
+      if (error.name !== 'SyntaxError') throw error;
       return null;
     }
   };

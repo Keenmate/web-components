@@ -68,21 +68,28 @@ export function getPageChapters(html, { pageHref }) {
 }
 
 /**
- * Chapters of every example page, in page order (alphabetical, as Vite builds them).
+ * Chapters of every example page, in page order (alphabetical, as Vite builds them) →
+ * `{ chapters, failedPages: [{ pageHref, message }] }`. A page that fails to compose leaves the
+ * index (the rest still searches) and is named in `failedPages` for the caller to report.
  * @param {import('../config.d.ts').KmwcConfig} config
  * @param {Record<string, string>} pages page name → absolute path (getExamplePages)
  */
 export function generateChapterIndex(config, pages, readFile = (path) => readFileSync(path, 'utf8')) {
-  return Object.entries(pages)
+  const chapters = [];
+  const failedPages = [];
+  const indexedPages = Object.entries(pages)
     .filter(([pageName]) => !UNINDEXED_PAGE_NAMES.includes(pageName))
-    .sort(([firstName], [secondName]) => firstName.localeCompare(secondName))
-    .flatMap(([, pagePath]) => {
-      const pageHref = basename(pagePath);
-      try {
-        const composedHtml = renderPage(readFile(pagePath), { config, pagePath: `/${pageHref}` });
-        return getPageChapters(composedHtml, { pageHref });
-      } catch {
-        return []; // a broken page reports its own error when served — never break the index
-      }
-    });
+    .sort(([firstName], [secondName]) => firstName.localeCompare(secondName));
+  for (const [, pagePath] of indexedPages) {
+    const pageHref = basename(pagePath);
+    let composedHtml;
+    try {
+      composedHtml = renderPage(readFile(pagePath), { config, pagePath: `/${pageHref}` });
+    } catch (error) {
+      failedPages.push({ pageHref, message: error.message });
+      continue;
+    }
+    chapters.push(...getPageChapters(composedHtml, { pageHref }));
+  }
+  return { chapters, failedPages };
 }

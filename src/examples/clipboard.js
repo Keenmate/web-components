@@ -37,18 +37,20 @@ export function copyText(text) {
 }
 
 function copyTextWithExecCommand(text) {
+  const textArea = document.createElement('textarea');
+  textArea.value = text;
+  textArea.setAttribute('readonly', '');
+  textArea.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+  document.body.appendChild(textArea);
+  textArea.select();
   try {
-    const textArea = document.createElement('textarea');
-    textArea.value = text;
-    textArea.setAttribute('readonly', '');
-    textArea.style.cssText = 'position:fixed;top:-1000px;opacity:0';
-    document.body.appendChild(textArea);
-    textArea.select();
-    const isCopied = document.execCommand('copy');
-    textArea.remove();
-    return isCopied;
-  } catch {
+    return document.execCommand('copy');
+  } catch (error) {
+    // A browser that refuses the command outright (a SecurityError) — the copy failed.
+    if (!(error instanceof DOMException)) throw error;
     return false;
+  } finally {
+    textArea.remove();
   }
 }
 

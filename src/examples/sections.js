@@ -81,8 +81,9 @@ export function findSectionByHash(hash, sections) {
   let fragment = String(hash).replace(/^#/, '');
   try {
     fragment = decodeURIComponent(fragment);
-  } catch {
+  } catch (error) {
     // a malformed escape — match it as written
+    if (!(error instanceof URIError)) throw error;
   }
   if (!fragment) return null;
   const fragmentKey = mapToCodeKey(fragment);

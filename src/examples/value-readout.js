@@ -20,7 +20,9 @@ export function renderValueText(value) {
   if (value === undefined) return 'undefined';
   try {
     return JSON.stringify(value, null, 2) ?? String(value);
-  } catch {
+  } catch (error) {
+    // JSON.stringify's TypeError: a cycle or a BigInt — show the value's text instead.
+    if (!(error instanceof TypeError)) throw error;
     return String(value);
   }
 }

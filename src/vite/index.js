@@ -98,7 +98,9 @@ export function createExamplesPlugin(pluginConfig = {}) {
 
     load(moduleId) {
       if (moduleId !== RESOLVED_CHAPTERS_ID) return null;
-      const chapters = config.examples.isSpotlightEnabled ? generateChapterIndex(config, getExamplePages(config)) : [];
+      if (!config.examples.isSpotlightEnabled) return 'export default [];';
+      const { chapters, failedPages } = generateChapterIndex(config, getExamplePages(config));
+      for (const { pageHref, message } of failedPages) this.warn(`kmwc: ${pageHref} left out of the chapter search — it doesn't compose: ${message}`);
       return `export default ${JSON.stringify(chapters)};`;
     },
 

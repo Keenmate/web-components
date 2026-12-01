@@ -129,6 +129,9 @@
   steps include `npm approve-scripts esbuild`.
 - **`--register` keeps components.json as it is written** — it used to spread every `accent` pair
   over four lines.
+- **A page that doesn't compose is named, not silently left out of the chapter search** — Vite warns
+  `kmwc: <page> left out of the chapter search — it doesn't compose: <reason>` (a missing partial, an
+  include cycle). `generateChapterIndex()` returns `{ chapters, failedPages }`.
 - **A copy button's result is announced to screen readers** through one polite live region
   (`role="status"`): a button's own text change ("Copied!") isn't reliably read out.
 - **An index card doesn't lift on hover with reduced motion** — only its shadow deepens.
@@ -176,6 +179,10 @@
   sync item kinds, Playwright timeouts and devices, the frame count, the page modes, the chapter
   nav's texts and the stacked-table label attribute; 23 exports only their own module used are
   internal now.
+- Bliss alignment of the CLI started (`docs/bliss-alignment-plan.md`, not published). Phase 2, "let it
+  crash": every `catch` takes only the error it is for (`MODULE_NOT_FOUND`, `URIError`, a selector
+  `SyntaxError`, a storage `DOMException`, a `JSON.stringify` `TypeError`) and rethrows the rest; the
+  `execCommand` fallback removes its textarea even when the command throws.
 
 ## [1.0.0-rc19] - 2026-11-30 [PUBLISHED]
 
