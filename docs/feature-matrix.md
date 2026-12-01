@@ -28,11 +28,11 @@ Audit 2026-12-01 → after batch 1 (CLI, doctor and build gaps, every new test p
 | [Doctor](#doctor) | 121 | 88 → 93 | 13 → 12 | 4 → 3 | 16 → 13 |
 | [Build and config](#build-and-config) | 116 | 67 → 79 | 19 → 17 | 2 → 0 | 28 → 20 |
 | [Examples kit](#examples-kit) | 132 | 66 | 19 | 2 | 45 |
-| [Testing tooling](#testing-tooling) | 111¹ | 73 → 74 | 14 → 13 | 6 | 17 |
-| **All** | **581** | **337 → 376** | **83 → 75** | **20 → 12** | **140 → 117** |
+| [Testing tooling](#testing-tooling) | 111¹ | 73 → 75 | 14 → 13 | 6 | 17 |
+| **All** | **581** | **337 → 377** | **83 → 75** | **20 → 12** | **140 → 117** |
 
-¹ Includes 5 "crash-asserted" ✅ rows (the suite errors out if they break) and 1 row that is not a
-gap but a missing feature: there is no `console.error` guard — only uncaught page errors fail a spec.
+¹ Includes 5 "crash-asserted" ✅ rows (the suite errors out if they break). PW-32 was a missing
+feature — no `console.error` guard; the base test has one since (rulebook testing.md, 2026-12-01).
 
 ## Patterns behind the gaps
 
@@ -822,7 +822,7 @@ Unit run used to check this: `node --test test/playwright-preset.test.js test/he
 | PW-29 | `ignoredPageErrors` lets matching messages through and still collects others | ✅ | medium | fixture-kit.spec.ts:442-457. A "browser noise" error is excluded; "a real error" is collected |
 | PW-30 | Emptying `pageErrors` (`length = 0`) opts a test out | ✅ | low | fixture-kit.spec.ts:427,456. Those tests would fail otherwise because of PW-26 |
 | PW-31 | `consoleMessages` records `{ type, text }` of the page's console | ✅ | medium | fixture-kit.spec.ts:413-417 (a warning). examples.spec.ts:17-21 uses it for console errors |
-| PW-32 | **No automatic console.error guard.** A `console.error` does not fail a test unless the spec asserts it | — (by design) | medium | This is not a feature. The only auto guard is `pageerror`. A component that logs `console.error` instead of throwing passes every spec unless the spec checks `consoleMessages` itself. examples.spec.ts:21 does that for example pages only. The README wording ("page-error guard, console") can be misread as a console guard |
+| PW-32 | Console-error guard (auto): a `console.error` fails a test that otherwise passed — at load too, and the browser's own error for a failed request; warnings don't count; `ignoredConsoleErrors` lets browser noise pass; emptying `consoleErrors` accepts a provoked one | ✅ | high | fixture-kit.spec.ts "consoleErrors …" (4 tests: collects errors not warnings, `test.fail()` proves it bites, an init-script error + a 404 at load, the ignore option). Bites (3 of 4 mutations; "only when the test otherwise passed" changes the message, not the verdict, so no pass/fail test can see it — the page-error guard has the same rule) |
 | PW-33 | `fixedTime` option fixes `Date` on every page before navigation | ✅ | medium | fixture-kit.spec.ts:460-466. The page's `today` is `2026-01-15`; this would fail on any other date |
 | PW-34 | After `fixedTime`, `page.clock.install()`/`runFor` still drive timers | ✅ | low | fixture-kit.spec.ts:468-474 |
 | PW-35 | `fixedTime` keeps timers running without install (docs: "timers keep running") | 👟 | low | Implicit only: the 300 ms timers in the fixture page and loadFixture's frame wait would hang otherwise. Crash-asserted, not named |

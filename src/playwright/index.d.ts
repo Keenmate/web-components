@@ -53,6 +53,8 @@ export interface RecordedConsoleMessage {
 export interface BaseTestFixtures {
   /** Uncaught page errors; the test fails when it isn't empty at the end. Empty it to accept an expected error. */
   pageErrors: string[];
+  /** `console.error` texts of the page; the test fails when it isn't empty at the end. Empty it to accept an expected error. */
+  consoleErrors: string[];
   /** Console messages of the page, in order. */
   consoleMessages: RecordedConsoleMessage[];
 }
@@ -62,6 +64,8 @@ export interface BaseTestOptions {
   fixedTime: string | number | Date | undefined;
   /** Page errors the guard lets pass (matched against the message) — a browser's own noise only, with a comment why. */
   ignoredPageErrors: RegExp[];
+  /** Console errors the guard lets pass (matched against the text) — a browser's own noise only, with a comment why. */
+  ignoredConsoleErrors: RegExp[];
 }
 
 export const test: TestType<PlaywrightTestArgs & PlaywrightTestOptions & BaseTestFixtures & BaseTestOptions, PlaywrightWorkerArgs & PlaywrightWorkerOptions>;

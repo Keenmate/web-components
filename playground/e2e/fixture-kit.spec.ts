@@ -457,6 +457,53 @@ test.describe('fixture kit', () => {
     });
   });
 
+  test('consoleErrors collects console.error, not warnings (emptied here: this test logs one)', async ({ page, consoleErrors }) => {
+    await loadFixture(page, 'fixture-kit');
+    await page.evaluate(() => {
+      console.warn('a warning is not an error');
+      console.error('logged on purpose');
+    });
+    await expect.poll(() => [...consoleErrors]).toEqual(['logged on purpose']);
+    consoleErrors.length = 0;
+  });
+
+  test('consoleErrors fails a test that otherwise passed (the guard bites)', async ({ page, consoleErrors }) => {
+    // Expected to fail: the body passes, the page logged an error, and the guard must turn that into a failure.
+    test.fail();
+    await loadFixture(page, 'fixture-kit');
+    await page.evaluate(() => console.error('left in the list on purpose'));
+    await expect.poll(() => consoleErrors.length).toBe(1);
+  });
+
+  test('consoleErrors catches an error logged while the page loads, and a failed request', async ({ page, consoleErrors }) => {
+    // The listener is attached before the first navigation: an error logged before any page script counts.
+    await page.addInitScript(() => console.error('logged before the page ran'));
+    await page.route('**/fixture-kit-missing.png', (route) => route.fulfill({ status: 404 }));
+    await loadFixture(page, 'fixture-kit');
+    await page.evaluate(() => {
+      const image = document.createElement('img');
+      image.src = '/fixture-kit-missing.png';
+      document.body.append(image);
+    });
+    // The browser logs the failed request as a console error of its own.
+    await expect.poll(() => [...consoleErrors]).toEqual(['logged before the page ran', expect.stringContaining('404')]);
+    consoleErrors.length = 0;
+  });
+
+  test.describe('with ignored console errors', () => {
+    test.use({ ignoredConsoleErrors: [/browser noise/] });
+
+    test('ignoredConsoleErrors lets a matching error pass, and only that one', async ({ page, consoleErrors }) => {
+      await loadFixture(page, 'fixture-kit');
+      await page.evaluate(() => {
+        console.error('browser noise');
+        console.error('a real error');
+      });
+      await expect.poll(() => [...consoleErrors]).toEqual(['a real error']);
+      consoleErrors.length = 0;
+    });
+  });
+
   test.describe('with a fixed clock', () => {
     test.use({ fixedTime: '2026-01-15T10:00:00Z' });
 

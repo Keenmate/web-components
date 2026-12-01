@@ -149,9 +149,11 @@ export const test = base.extend<{ /* the repo's own fixtures */ }>({});
 | Fixture | Does |
 |---|---|
 | `pageErrors` (auto) | fails a test whose page threw an uncaught error — when the test otherwise passed (a `test.fail()` test too); a test that provokes one empties the list |
+| `consoleErrors` (auto) | fails a test whose page logged a `console.error` (at load too; the browser logs a failed request as one; warnings don't count) — when the test otherwise passed; a test that provokes one empties the list |
 | `consoleMessages` | the page's console as `{ type, text }` |
 | `fixedTime` (option) | `test.use({ fixedTime: '2026-01-15T10:00:00Z' })` fixes every page's clock (`Date`); timers keep running, `page.clock.install()` + `runFor` still work after it |
 | `ignoredPageErrors` (option) | RegExps the guard lets pass — a browser's own noise (WebKit's `ResizeObserver loop …`), with a comment why |
+| `ignoredConsoleErrors` (option) | RegExps the console guard lets pass — a browser's own noise, with a comment why; never the component's own errors |
 
 Options go in `test.use(…)`, `base.extend({ fixedTime: ['…', { option: true }] })` or the
 config's `use`.

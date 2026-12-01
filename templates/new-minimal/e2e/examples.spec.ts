@@ -2,7 +2,7 @@ import { test, expect } from './fixtures';
 
 // Smoke over the example site — the only spec that opens examples-*.html (rulebook C-CA-11).
 // Behaviour is asserted on the test/ fixture pages; here every page loads and the component renders.
-// Uncaught page errors fail the test through the base test.
+// Uncaught page errors and console errors fail the test through the base test.
 const PAGES = ['examples-basic', 'examples-theming', 'examples-localization'];
 
 test('the hub links every example page', async ({ page }) => {

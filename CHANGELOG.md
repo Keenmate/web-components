@@ -50,6 +50,11 @@
   cards, text and controls, not only the component inside. Pages carried their own
   `color-scheme` rules or literal colours for a dark demo card (core, treeview, multiselect,
   dropzone).
+- The base test fails a spec whose page logged a `console.error` (`consoleErrors`, auto — at load
+  too, and the browser's own error for a failed request; warnings don't count), like the page-error
+  guard: a test that provokes one asserts on the list and empties it, `ignoredConsoleErrors` lets a
+  browser's own noise pass. A component that logged an error instead of throwing passed every spec
+  (rulebook testing.md).
 - `KMWC_REGISTRY_PATH` points every command at another registry file than the devkit's
   `components.json` (`kmwc new --register` writes there) — tests, or a registry being drafted.
 

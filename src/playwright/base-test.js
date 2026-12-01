@@ -49,6 +49,36 @@ export const test = playwright.test.extend({
     { auto: true },
   ],
 
+  /**
+   * Console errors the guard below lets pass: a list of RegExps matched against the text — for
+   * a browser's own noise, set in e2e/fixtures.ts or per describe with a comment why. Never for
+   * the component's own errors.
+   */
+  ignoredConsoleErrors: [[], { option: true }],
+
+  /**
+   * Fails a test whose page logged a `console.error` — a fixture page runs nothing of anyone
+   * else's, so an error is the component's (or a fixture's missing asset: the browser logs a
+   * failed request as one). Warnings don't count. A test that provokes an error on purpose asserts
+   * on the list and empties it (`consoleErrors.length = 0`), with a comment why.
+   */
+  consoleErrors: [
+    async ({ page, ignoredConsoleErrors }, use, testInfo) => {
+      const consoleErrors = [];
+      page.on('console', (message) => {
+        if (message.type() !== 'error') return;
+        const text = message.text();
+        if (!ignoredConsoleErrors.some((pattern) => pattern.test(text))) consoleErrors.push(text);
+      });
+      await use(consoleErrors);
+      // As pageErrors: only when the test otherwise passed.
+      if (consoleErrors.length > 0 && testInfo.status === 'passed') {
+        expect(consoleErrors, 'console error(s) during the test').toEqual([]);
+      }
+    },
+    { auto: true },
+  ],
+
   /** The page's console messages as `{ type, text }` — for specs that assert on logging or warnings. */
   consoleMessages: async ({ page }, use) => {
     const consoleMessages = [];
