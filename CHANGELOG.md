@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.0.0-rc21] - 2026-12-02
+
+### Internal
+
+- **Feature matrix batch 2** (`docs/feature-matrix.md`): the kit's accessibility promises and three
+  testing-tool gaps get tests, each proven to bite by breaking the code on purpose:
+  - chapter nav by keyboard — Enter / Space open it, `aria-expanded` and `aria-controls` follow,
+    Esc closes it and returns focus to the toggle, a click outside closes it;
+  - spotlight for a screen reader — dialog, combobox, listbox and option roles, `aria-activedescendant`
+    on the one `aria-selected` row, the list scrolled to it, the result count announced, the
+    trigger's label naming the shortcut;
+  - spotlight focus — returned after Esc, Ctrl+K and a backdrop click, into a shadow root too; Tab
+    and Shift+Tab stay in the dialog, from the phone sheet's close chip too;
+  - every kit button's focus ring drawn (`outline-style` and width, not just `outline-color`);
+  - the page-error guard catches an error thrown while the page loads; `getRenderedColors` walks
+    slots and shadow hosts; `loadPeerModule` and `getRunningPlaywright` resolve from the component
+    and the runner, not the devkit.
+
 ## [1.0.0-rc20] - 2026-12-01 [PUBLISHED]
 
 ### Added

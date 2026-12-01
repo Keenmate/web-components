@@ -20,18 +20,18 @@ Risk: **high** = breaks every component (or a publish) silently; medium; low.
 
 ## Totals
 
-Audit 2026-12-01 → after batch 1 (CLI, doctor and build gaps, every new test proven to bite):
+Audit 2026-12-01 → after batch 1 (CLI, doctor and build gaps) → after batch 2 (kit accessibility, the guard at load, contrast through shadow roots, peer resolution); every new test proven to bite:
 
 | Area | Rows | ✅ | ⚠ | 👟 | ❌ |
 |---|---|---|---|---|---|
 | [CLI commands](#cli-commands) | 101 | 43 → 64 | 18 → 14 | 6 → 1 | 34 → 22 |
 | [Doctor](#doctor) | 121 | 88 → 93 | 13 → 12 | 4 → 3 | 16 → 13 |
 | [Build and config](#build-and-config) | 116 | 67 → 80 | 19 → 17 | 2 → 0 | 28 → 19 |
-| [Examples kit](#examples-kit) | 132 | 66 | 19 | 2 | 45 |
-| [Testing tooling](#testing-tooling) | 114¹ | 73 → 78 | 14 → 13 | 6 | 17 |
-| **All** | **584** | **337 → 381** | **83 → 75** | **20 → 12** | **140 → 116** |
+| [Examples kit](#examples-kit) | 132 | 66 → 79 | 19 → 17 | 2 → 1 | 45 → 35 |
+| [Testing tooling](#testing-tooling) | 114¹ | 73 → 78 → 82 | 14 → 13 → 11 | 6 → 5 | 17 → 16 |
+| **All** | **584** | **337 → 381 → 398** | **83 → 75 → 71** | **20 → 12 → 10** | **140 → 116 → 105** |
 
-¹ Includes 5 "crash-asserted" ✅ rows (the suite errors out if they break). PW-32 was a missing
+¹ Includes 4 "crash-asserted" ✅ rows (the suite errors out if they break). PW-32 was a missing
 feature — no `console.error` guard; the base test has one since (rulebook testing.md, 2026-12-01).
 
 ## Patterns behind the gaps
@@ -52,7 +52,7 @@ feature — no `console.error` guard; the base test has one since (rulebook test
 
 ## Top gaps across areas (high risk)
 
-✅ = closed in batch 1 (the row below names the test).
+✅ = closed in batch 1 or 2 (the row below names the test).
 
 | # | Row | Gap | Test idea |
 |---|---|---|---|
@@ -65,14 +65,14 @@ feature — no `console.error` guard; the base test has one since (rulebook test
 | 7 ✅ | VITE-38 | `examples.staticPaths` never copied in a test | playground static folder fetched by a page in the `built` project |
 | 8 ✅ | DOC-RB-11 | `kmwc.prefix` reaching the prefixed rulebook suites unchecked | stand-in suite echoes its prefix argument; assert it |
 | 9 ✅ | PW-17 | default projects' browser engine unasserted (firefox/webkit could silently run Chromium) | assert `use.defaultBrowserType` per project |
-| 10 | KIT-A11Y-SPOT | spotlight focus trap, `aria-activedescendant` / `aria-selected`, focus return on desktop and through shadow roots | Tab / Shift+Tab stay in the dialog; read the ARIA attributes; `document.activeElement` after Esc |
-| 11 | KIT-A11Y-NAV | chapter nav Esc → focus to the toggle, `aria-expanded` | toggle, Esc, assert focus and the attribute |
-| 12 | KIT-A11Y-FOCUS | focus-ring test reads `outline-color` only (passes with `outline: none`) | assert `outline-style` ≠ none and width > 0 on every kit button |
+| 10 ✅ | KIT-A11Y-SPOT | spotlight focus trap, `aria-activedescendant` / `aria-selected`, focus return on desktop and through shadow roots | Tab / Shift+Tab stay in the dialog; read the ARIA attributes; `document.activeElement` after Esc |
+| 11 ✅ | KIT-A11Y-NAV | chapter nav Esc → focus to the toggle, `aria-expanded` | toggle, Esc, assert focus and the attribute |
+| 12 ✅ | KIT-A11Y-FOCUS | focus-ring test reads `outline-color` only (passes with `outline: none`) | assert `outline-style` ≠ none and width > 0 on every kit button |
 | 13 ✅ | VITE-17 | preset `plugins` / `overrides` / `getOverridesCallback` untested | unit: `defineComponentConfig` merges each into the returned config |
 | 14 ✅ | CFG-24, VITE-6, VITE-21 | build define *values* and `window.__KMWC__` fields / `<` escaping unchecked | unit: generated defines equal package.json values; a `</script>` title stays inert |
-| 15 | PW-72 | contrast walk never measured through a slot / shadow host | fixture with shadow text on a coloured host |
-| 16 | PW-27 | page-error guard never shown catching an error thrown during load | `test.fail()` fixture that throws at module load |
-| 17 | PEER-5/6 | peers resolving from the component, not the devkit, unproven | resolve from a temp root whose vite differs from the devkit's |
+| 15 ✅ | PW-72 | contrast walk never measured through a slot / shadow host | fixture with shadow text on a coloured host |
+| 16 ✅ | PW-27 | page-error guard never shown catching an error thrown during load | `test.fail()` fixture that throws at module load |
+| 17 ✅ | PEER-5/6 | peers resolving from the component, not the devkit, unproven | resolve from a temp root whose vite differs from the devkit's |
 | 18 ✅ | CLI-NEW-20/22/23 | `--register` insertion, the online npm-name check, the `file:` vs `^version` devkit range | injectable npm + registry path; assert each |
 
 ## Keeping it current
@@ -626,12 +626,12 @@ Legend: ✅ asserted · ⚠ partial / weak · 👟 runs only (would pass if brok
 | KIT-NAV-5 | Pages with fewer than 2 chapters render no nav | ❌ | low | No test |
 | KIT-NAV-6 | Cross-page mode on the index lists pages (from `CHAPTER_NAV_ITEMS`) | ⚠ | medium | DK:367 asserts the count is 7. Labels and hrefs are not checked, and neither is the absence of scroll-spy |
 | KIT-NAV-7 | "Back to Examples" link in the panel | ❌ | low | No test |
-| KIT-NAV-8 | Click outside closes the panel | ❌ | medium | Documented in accessibility.md:13. No test |
+| KIT-NAV-8 | Click outside closes the panel | ✅ | medium | DK:305 clicks the page header with the panel open → hidden, `aria-expanded="false"`. Proven to bite (batch 2). |
 | KIT-NAV-9 | Floating UI positioning, falling back to a fixed placement if the import fails | ⚠ | low | The Floating UI path is asserted (DK:67). The fallback is not |
 | KIT-NAV-10 | The wheel stays inside the panel (no page scroll-through) | ❌ | low | No test |
-| KIT-A11Y-NAV-1 | **Esc** closes the panel and returns focus to the toggle | ❌ | high | Documented keyboard contract (accessibility.md:13). No test |
-| KIT-A11Y-NAV-2 | Toggle `aria-expanded` true/false, `aria-controls` → panel; panel is `<nav aria-label="On this page">` | ❌ | medium | Never asserted. A broken `aria-expanded` would ship silently |
-| KIT-A11Y-NAV-3 | Toggle operable with Enter/Space; Tab walks the links | 👟 | medium | It is a native `<button>`, but every test clicks it. Keyboard opening is never driven |
+| KIT-A11Y-NAV-1 | **Esc** closes the panel and returns focus to the toggle | ✅ | high | DK:305: Enter opens, Esc hides the panel, the toggle is focused and `aria-expanded="false"`. Proven to bite (batch 2). |
+| KIT-A11Y-NAV-2 | Toggle `aria-expanded` true/false, `aria-controls` → panel; panel is `<nav aria-label="On this page">` | ✅ | medium | DK:305: `aria-expanded` false → true → false, `aria-controls` = the panel id, the open panel is the navigation "On this page". Proven to bite (batch 2). |
+| KIT-A11Y-NAV-3 | Toggle operable with Enter/Space; Tab walks the links | ✅ | medium | DK:305 opens with Enter and with Space; Tab moves into the panel (Chromium, Firefox — WebKit's Tab skips links, Safari's default). |
 
 ### Spotlight
 
@@ -670,14 +670,14 @@ Legend: ✅ asserted · ⚠ partial / weak · 👟 runs only (would pass if brok
 | KIT-SCROLL-2 | Shared lock count with core: another holder keeps the body pinned | ✅ | high | DK:157-161 (count 1 after close). Note: it asserts `position: ''` while count is 1, i.e. that the spotlight didn't pin a second time. It checks the count, not that the sheet's pin survives |
 | KIT-SCROLL-3 | Scrollbar-width compensation (`padding-right`), no layout shift | ❌ | low | No test (and Chromium headless often has overlay scrollbars) |
 | KIT-SCROLL-4 | iOS Safari: pinning actually stops background scroll | ❌ | medium | The scroll lock is a WebKit concern, and WebKit runs only under `:all`. Even there, only the inline styles are read |
-| KIT-A11Y-SPOT-1 | Focus returns to the previously focused element on close | ⚠ | high | Only on the phone sheet (DK:298, trigger focused). The desktop Esc / Ctrl+K / backdrop close never checks focus. DK:211's comment says "focus … come back", but no assertion follows |
-| KIT-A11Y-SPOT-2 | Focus returns through open shadow roots (a component's inner input) | ❌ | high | Documented (accessibility.md:41-43). `getDeepActiveElement` is never exercised with a shadow root |
-| KIT-A11Y-SPOT-3 | Tab never leaves the dialog (input Tab prevented; Tab from close button → input) | ❌ | high | Documented focus trap. No test |
-| KIT-A11Y-SPOT-4 | dialog role/`aria-modal`/label; combobox input with `aria-controls`; listbox / option / group roles | ❌ | medium | Never asserted. DK locates everything by class |
-| KIT-A11Y-SPOT-5 | `aria-activedescendant` follows the active row; `aria-selected` true on it | ❌ | high | The core screen-reader mechanism of the spotlight. Only the `--active` class is asserted (DK:196, 223) |
-| KIT-A11Y-SPOT-6 | Polite live region announces "N chapters" after each keystroke | ❌ | medium | Documented (accessibility.md:24-25). No test |
-| KIT-A11Y-SPOT-7 | Trigger label names the shortcut ("Search chapters (Ctrl+K)") | ❌ | low | No test |
-| KIT-A11Y-SPOT-8 | Active row is scrolled into view inside the list (not the page) | ❌ | low | DK:196 moves to the last of 51 rows but never checks visibility |
+| KIT-A11Y-SPOT-1 | Focus returns to the previously focused element on close | ✅ | high | DK:372: Esc, Ctrl+K and a backdrop click each return focus to the theme switch it was opened from. Proven to bite (batch 2). |
+| KIT-A11Y-SPOT-2 | Focus returns through open shadow roots (a component's inner input) | ✅ | high | DK:372: an input inside an open shadow root gets focus back (`activeElement.shadowRoot.activeElement`), not just the host. Proven to bite (batch 2). |
+| KIT-A11Y-SPOT-3 | Tab never leaves the dialog (input Tab prevented; Tab from close button → input) | ✅ | high | DK:372 (Tab / Shift+Tab stay in the input) and DK:411 (phone sheet: Tab and Shift+Tab from the close chip → input). Proven to bite (batch 2). |
+| KIT-A11Y-SPOT-4 | dialog role/`aria-modal`/label; combobox input with `aria-controls`; listbox / option / group roles | ✅ | medium | DK:336 finds the dialog, combobox, listbox and options by role and name; `aria-modal`, `aria-controls` = the listbox id. Proven to bite (batch 2). |
+| KIT-A11Y-SPOT-5 | `aria-activedescendant` follows the active row; `aria-selected` true on it | ✅ | high | DK:336: after open, ArrowDown and End, `aria-activedescendant` names the row with `aria-selected="true"`, the only one; none when nothing matches. Proven to bite (batch 2). |
+| KIT-A11Y-SPOT-6 | Polite live region announces "N chapters" after each keystroke | ✅ | medium | DK:336: the polite region reads "51 chapters", "1 chapters", "0 chapters" as the query changes. Proven to bite (batch 2). |
+| KIT-A11Y-SPOT-7 | Trigger label names the shortcut ("Search chapters (Ctrl+K)") | ✅ | low | DK:336: the trigger's `aria-label` is "Search chapters (Ctrl+K)". Proven to bite (batch 2). |
+| KIT-A11Y-SPOT-8 | Active row is scrolled into view inside the list (not the page) | ✅ | low | DK:336: End → the last of 51 rows is in the viewport (the list scrolled, the page is locked). Proven to bite (batch 2). |
 
 ### Theme switch and dark mode
 
@@ -744,7 +744,7 @@ Legend: ✅ asserted · ⚠ partial / weak · 👟 runs only (would pass if brok
 | KIT-MOTION-1 | Reduced motion: page scroll not smoothed (`scroll-behavior: auto`) | ❌ | low | base.css:244-246. No test |
 | KIT-MOTION-2 | Reduced motion: chapter nav opens without a transition | ❌ | low | chapter-nav.css:174-176. No test |
 | KIT-MOTION-3 | Reduced motion: index card doesn't lift | ✅ | low | DK:346-356 |
-| KIT-A11Y-FOCUS-1 | Every kit button shows `--kmwc-focus-ring` on `:focus-visible` | ⚠ | high | DK:756-775 reads the theme switch's `outline-color` after a programmatic `.focus()`. `outline-color` is defined even when `outline-style: none`, so the test passes if the ring is removed. Copy-link, spotlight trigger, spotlight close and nav toggle rings are never checked |
+| KIT-A11Y-FOCUS-1 | Every kit button shows `--kmwc-focus-ring` on `:focus-visible` | ✅ | high | DK:427: theme switch, spotlight trigger, nav toggle and copy-link each match `:focus-visible` with `outline-style` ≠ none, width ≥ 2px and opacity 1. Ring contrast stays DK:762 (switch only). Proven to bite (batch 2). |
 | KIT-A11Y-FOCUS-2 | Focused field and checkbox show a ≥2px, 3:1 focus mark | ✅ | medium | DK:777-802 |
 | KIT-A11Y-ICON-1 | Every kit icon is `aria-hidden="true" focusable="false"` | ❌ | low | Promised in accessibility.md:5. No test |
 
@@ -754,11 +754,11 @@ Everything above is gated on Chromium only (`chromium` + `built`). The kit's bro
 
 ### Top gaps (ranked by risk)
 
-1. **KIT-A11Y-SPOT-3 Focus trap (high).** Open the spotlight, press Tab and Shift+Tab, and expect the input to stay focused. Then on the phone sheet focus the close chip, press Tab, and expect the input focused.
-2. **KIT-A11Y-SPOT-1/2 Focus return on desktop and through shadow roots (high).** Focus `web-playground`'s inner button (or a fixture input in a shadow root), press Ctrl+K then Esc, and expect `getFocusedElement` (deep) to be the inner element. Repeat for backdrop and Ctrl+K close.
-3. **KIT-A11Y-SPOT-5 `aria-activedescendant` / `aria-selected` (high).** After ArrowDown, expect the input's `aria-activedescendant` to equal `items.nth(1)`'s id and that row to have `aria-selected="true"` (previous one `"false"`).
-4. **KIT-A11Y-NAV-1 Chapter-nav Esc returns focus (high).** Focus the toggle, press Enter (keyboard open, which also covers NAV-3), press Escape, expect the panel hidden, the toggle focused and `aria-expanded="false"` (covers NAV-2).
-5. **KIT-A11Y-FOCUS-1 Focus ring actually drawn (high).** Tab to each kit button (copy-link, trigger, switch, nav toggle) with the real keyboard. Expect `outline-style` not `none` and `outline-width` ≥ 2px, plus 3:1 against the background.
+1. ✅ **KIT-A11Y-SPOT-3 Focus trap (high).** Open the spotlight, press Tab and Shift+Tab, and expect the input to stay focused. Then on the phone sheet focus the close chip, press Tab, and expect the input focused.
+2. ✅ **KIT-A11Y-SPOT-1/2 Focus return on desktop and through shadow roots (high).** Focus `web-playground`'s inner button (or a fixture input in a shadow root), press Ctrl+K then Esc, and expect `getFocusedElement` (deep) to be the inner element. Repeat for backdrop and Ctrl+K close.
+3. ✅ **KIT-A11Y-SPOT-5 `aria-activedescendant` / `aria-selected` (high).** After ArrowDown, expect the input's `aria-activedescendant` to equal `items.nth(1)`'s id and that row to have `aria-selected="true"` (previous one `"false"`).
+4. ✅ **KIT-A11Y-NAV-1 Chapter-nav Esc returns focus (high).** Focus the toggle, press Enter (keyboard open, which also covers NAV-3), press Escape, expect the panel hidden, the toggle focused and `aria-expanded="false"` (covers NAV-2).
+5. ✅ **KIT-A11Y-FOCUS-1 Focus ring actually drawn (high).** Tab to each kit button (copy-link, trigger, switch, nav toggle) with the real keyboard. Expect `outline-style` not `none` and `outline-width` ≥ 2px, plus 3:1 against the background.
 6. **KIT-SPOT-27 `isSpotlightEnabled: false` (medium, guards components that own Ctrl+K).** Unit-test `mountSpotlight()` returning null with `__KMWC__.isSpotlightEnabled=false` via addInitScript, then e2e: no trigger, and Ctrl+K is not `defaultPrevented`.
 7. **KIT-SPOT-9 Page handler `preventDefault()` / IME keeps Ctrl+K (medium).** Add a capturing keydown listener that calls preventDefault, press Ctrl+K, expect the spotlight closed. Dispatch Ctrl+K with `isComposing: true` and expect the same.
 8. **KIT-SPOT-19/20 Ctrl+Enter new tab and mouse row click (medium).** `context.waitForEvent('page')` on Ctrl+Enter. Hover row 3 and expect it active; click it and expect the URL hash.
@@ -769,7 +769,7 @@ Everything above is gated on Chromium only (`chromium` + `built`). The kit's bro
 13. **KIT-THEME-5 `auto` follows the OS (medium).** Set auto, `emulateMedia({ colorScheme: 'dark' })`, expect the body background dark; then light, expect light.
 14. **KIT-COPY-3 canonicalOrigin (medium).** Tighten DK:83 to `toBe('https://examples.web-playground.keenmate.dev/examples-basic.html#bu01-label-active-state')`.
 15. **KIT-COPY-7 execCommand fallback (medium).** `setClipboardFailing(page, ['writeText'])`, click the copy-link, expect the recorder's execCommand text and the "Copied" announcement.
-16. **KIT-A11Y-SPOT-6 results live region (medium).** Type `summary`, expect `.kmwc-spotlight__live` to read "1 chapters".
+16. ✅ **KIT-A11Y-SPOT-6 results live region (medium).** Type `summary`, expect `.kmwc-spotlight__live` to read "1 chapters".
 17. **KIT-SPOT-6/7 Apple detection fallbacks (medium).** On default Chromium (Windows/Linux) expect the keycap `Ctrl+K`. With `components.os='macos'` expect Ctrl+K to do nothing. Unit-test `isApple` with stubbed `navigator` (UA-CH Mac, platform iPhone, `os: 'auto'`).
 18. **KIT-SEC-2/3 Slug uniqueness and id reuse (medium).** Add two identical h2s plus one card with its own id, remount, expect `x`, `x-2` and the original id kept.
 19. **KIT-DOC-1 Stale doc (low, quick).** docs/accessibility.md:29-31 still says copy-link has no live announcement. Fix the doc.
@@ -817,7 +817,7 @@ Unit run used to check this: `node --test test/playwright-preset.test.js test/he
 |---|---|---|---|---|
 | PW-25 | `pageErrors` collects uncaught page errors thrown after load | ✅ | high | playground/e2e/fixture-kit.spec.ts:419-428 polls `pageErrors` to `[stringContaining('provoked')]` |
 | PW-26 | **Guard bites:** a test whose body passed but whose page threw is FAILED | ✅ | high | fixture-kit.spec.ts:430-440 uses `test.fail()` with a passing body. If the guard were deleted, the result would be an "expected to fail but passed" failure. A `test.fail()` test is covered by this too (the docs promise it) |
-| PW-27 | The guard catches an error thrown **during page load** (the listener attaches before the first navigation) | ⚠ | high | The rulebook (testing.md "including at load") and the base-test comment promise this. Every provoked error is thrown from `setTimeout` after `loadFixture`. If the listener attached after navigation, all tests would still pass |
+| PW-27 | The guard catches an error thrown **during page load** (the listener attaches before the first navigation) | ✅ | high | fixture-kit.spec.ts:451: an init script throws on DOMContentLoaded; `expectPageErrors` finds it. Proven to bite (batch 2). |
 | PW-28 | The guard does not bury a more specific failure (it runs only when status is `passed`) | ❌ | low | No test fails first and checks which message is reported |
 | PW-29 | `ignoredPageErrors` lets matching messages through and still collects others | ✅ | medium | fixture-kit.spec.ts:442-457. A "browser noise" error is excluded; "a real error" is collected |
 | PW-30 | Emptying `pageErrors` (`length = 0`) opts a test out | ✅ | low | fixture-kit.spec.ts:427,456. Those tests would fail otherwise because of PW-26 |
@@ -870,7 +870,7 @@ Unit run used to check this: `node --test test/playwright-preset.test.js test/he
 | PW-69 | `getRelativeLuminance` | ✅ | medium | Through kit.test.js:221 (#777 → 4.48) and fixture-kit.spec.ts:409 |
 | PW-70 | `getRgbaColors` resolves oklch / var() / light-dark() inside the element | ✅ | high | fixture-kit.spec.ts:388 (`var(--ring-color)` → `rgba(1, 2, 3, 1)`) and :396-397 (oklch → white) |
 | PW-71 | `getRenderedColors` stacks translucent ancestor backgrounds over the canvas (light/dark/given) | ✅ | high | fixture-kit.spec.ts:395 (≈4.0), 402-411 (white canvas, dark canvas luminance < 0.1, `canvasColor`) |
-| PW-72 | `getRenderedColors` walks the **flat tree** (slot → shadow host) for backgrounds | ❌ | high | All `#contrast-*` fixtures are plain light DOM. If the `assignedSlot`/`host` walk broke, a component's slotted or shadow text would be measured against the page canvas, and contrast specs in every component would pass or fail wrongly. devkit.spec.ts uses it on kit elements (light DOM) |
+| PW-72 | `getRenderedColors` walks the **flat tree** (slot → shadow host) for backgrounds | ✅ | high | fixture-kit.spec.ts:417: slotted text measures on the blue panel around its slot (not the red host, its DOM parent); shadow text on the host. Dropping either step of the walk fails it. Proven to bite (batch 2). |
 | PW-73 | `foregroundProperty` (e.g. `outline-color`) measures a ring/border | ✅ | medium | fixture-kit.spec.ts:378-385 (channels 51/102/229.5 and the ratio) |
 | PW-74 | Probe placed next to a childless element (input/img/select) | ❌ | low | No contrast fixture on an `<input>` |
 
@@ -910,9 +910,9 @@ Unit run used to check this: `node --test test/playwright-preset.test.js test/he
 | PEER-2 | Missing @playwright/test → "not installed … npm i -D" message | ✅ | medium | helpers.test.js:67 |
 | PEER-3 | Only a MODULE_NOT_FOUND **of @playwright/test itself** is rewritten; a broken install keeps its own error | ✅ | medium | helpers.test.js:72 (`code === 'MODULE_NOT_FOUND'` and message names the nested module) |
 | PEER-4 | `getPeerModule(root, id)` generic CJS resolution from root | ✅ | medium | Through PEER-1 (getPlaywright is a thin wrapper) |
-| PEER-5 | `loadPeerModule(root, id)` imports the ESM peer (vite) from the **component**, not the devkit | 👟 | high | Used by vite/index.js:212 and pages-manager.js:36. Exercised by test/vite.test.js:394 and build.test.js, but the devkit root has its own `node_modules/vite`, so resolving from the devkit would pass every test. Nothing proves component-over-devkit for vite |
-| PEER-6 | `getRunningPlaywright` resolves from the runner script (`process.argv[1]` in node_modules) | ✅ (crash) | high | Only the e2e run exercises it (linked devkit, no devkit-local @playwright). The unit test (helpers.test.js:58-62) covers just the `NODE_MODULES_SEGMENT_PATTERN` regex. No test has the runner's install differ from cwd (a monorepo or workspace root), which is the case the function exists for |
-| PEER-7 | `getRunningPlaywright` falls back to cwd when argv[1] isn't in node_modules, or the runner can't resolve it | ⚠ | medium | The fallback for "argv[1] not in node_modules" is crash-asserted: the unit tests import base-test with cwd=playground, test/kit.test.js:24. The "MODULE_NOT_FOUND from the runner → fallback" catch and "other errors rethrow" are untested |
+| PEER-5 | `loadPeerModule(root, id)` imports the ESM peer (vite) from the **component**, not the devkit | ✅ | high | helpers.test.js:85: a stand-in ESM `vite` in a temp root is the one loaded, although the devkit has its own. Proven to bite (batch 2). |
+| PEER-6 | `getRunningPlaywright` resolves from the runner script (`process.argv[1]` in node_modules) | ✅ | high | helpers.test.js:92: a workspace — the runner's stand-in `@playwright/test` wins over the working directory's. Proven to bite (batch 2). |
+| PEER-7 | `getRunningPlaywright` falls back to cwd when argv[1] isn't in node_modules, or the runner can't resolve it | ✅ | medium | helpers.test.js:92: a runner outside node_modules and an unresolvable runner fall back to the working directory; a broken install's TypeError is rethrown. Proven to bite (batch 2). |
 | PEER-8 | `NODE_MODULES_SEGMENT_PATTERN` matches `\` and `/` separators, not look-alikes | ✅ | medium | helpers.test.js:58-62 |
 
 ### Public exports (package.json `exports` ↔ `.d.ts`)
@@ -928,15 +928,15 @@ Unit run used to check this: `node --test test/playwright-preset.test.js test/he
 
 ### Top gaps (ranked by risk)
 
-1. **PW-17: the engine of each default project is never asserted.** If a device name were wrong, firefox/webkit (and touch-webkit) would quietly run Chromium in every component's `test:e2e:all`, and every assertion would stay green. *Test idea:* in playwright-preset.test.js, assert `projects.map(p => p.use.defaultBrowserType)` equals `['chromium','firefox','webkit']`, and the same for touch-chromium/touch-webkit.
-2. **PW-72: `getRenderedColors` has no shadow-DOM or slot fixture.** It is the main reason the helper exists for components, and contrast specs in every component depend on it. *Test idea:* add a fixture with a shadow host whose inner `<span>` is transparent and sits on a dark host background, and a slotted child. Assert that `background` equals the host's colour and not the page canvas.
-3. **PW-27: the page-error guard at load time is unproven.** *Test idea:* add a `?throw-at-load` fixture variant that throws from a page script before `markFixtureReady`. Assert that `pageErrors` contains it, and add a `test.fail()` twin.
-4. **PEER-5 / PEER-6: resolving from the component instead of the devkit is unproven for vite and for the runner.** The devkit root has its own vite, and no test has runner ≠ cwd. *Test idea:* in a temp root, write a fake `vite` package (`export const marker = 'component'`) and assert that `loadPeerModule(root,'vite').marker === 'component'`. For `getRunningPlaywright`, stub `process.argv[1]` to a temp `node_modules/@playwright/test/cli.js` next to a fake package, and assert that the fake is returned even though cwd is elsewhere.
+1. ✅ **PW-17: the engine of each default project is never asserted.** If a device name were wrong, firefox/webkit (and touch-webkit) would quietly run Chromium in every component's `test:e2e:all`, and every assertion would stay green. *Test idea:* in playwright-preset.test.js, assert `projects.map(p => p.use.defaultBrowserType)` equals `['chromium','firefox','webkit']`, and the same for touch-chromium/touch-webkit.
+2. ✅ **PW-72: `getRenderedColors` has no shadow-DOM or slot fixture.** It is the main reason the helper exists for components, and contrast specs in every component depend on it. *Test idea:* add a fixture with a shadow host whose inner `<span>` is transparent and sits on a dark host background, and a slotted child. Assert that `background` equals the host's colour and not the page canvas.
+3. ✅ **PW-27: the page-error guard at load time is unproven.** *Test idea:* add a `?throw-at-load` fixture variant that throws from a page script before `markFixtureReady`. Assert that `pageErrors` contains it, and add a `test.fail()` twin.
+4. ✅ **PEER-5 / PEER-6: resolving from the component instead of the devkit is unproven for vite and for the runner.** The devkit root has its own vite, and no test has runner ≠ cwd. *Test idea:* in a temp root, write a fake `vite` package (`export const marker = 'component'`) and assert that `loadPeerModule(root,'vite').marker === 'component'`. For `getRunningPlaywright`, stub `process.argv[1]` to a temp `node_modules/@playwright/test/cli.js` next to a fake package, and assert that the fake is returned even though cwd is elsewhere.
 5. **EXP-3: `.d.ts` types are not checked.** Only names are compared, and the playground's e2e is never type-checked. *Test idea:* add `e2e` to a playground `tsconfig.e2e.json`, run `tsc --noEmit` in the test gate, and add a small typed file that calls every helper with its documented config.
 6. **FIX-21 / FIX-20: `mapToSerializable` cycles, depth and the Error/AbortSignal/function/Event/Date cases are untested.** A cyclic detail would break the recorders in a component. *Test idea:* add one e2e test that calls `fixture.kit.mapToSerializable` on a cyclic object, a 10-deep object, an Error, an AbortSignal, a function and an Event, then deep-equals the documented outputs.
 7. **FIX-3 / FIX-7: shadow-root definitions and the `shouldAwaitDefinitions:false` / `shouldAwaitSettled:false` options are untested.** *Test idea:* add a fixture variant with an undefined element inside a shadow root, defined after 300 ms, and assert it is defined at ready. Add a `?no-await` variant that keeps `pg-never-defined` and assert that ready arrives instead of the error.
 8. **FIX-11: only the `events` reserved key is tested.** *Test idea:* parametrise the `?reserved` variant over `calls`, `clipboard` and an enumerable `kit`, and assert each error names its key.
 9. **PW-8: webServer object merge is untested** (components override `command`/`port` this way). *Test idea:* `definePlaywrightConfig({ root, webServer: { command: 'x' } })` → assert `command === 'x'`, `url === baseUrl`, `stderr === 'pipe'`.
 10. **PW-46 / PW-49 / FIX-12: weak assertions.** `clearRecordings` never clears a recorded call, the whenSettled await in `setProperty` is not proven, and `composed` is only checked as `any(Boolean)`. *Test ideas:* record a call, clear it, and assert `getRecordedCalls` is `[]`. Use a fixture element whose `whenSettled()` resolves after a 200 ms timer, and assert its label right after `setProperty`. Dispatch `{ composed: true }` and `{ composed: false }` events and assert the exact values.
-11. **PW-32 (clarification): there is no automatic `console.error` guard.** Only uncaught exceptions fail a test. If the team expects "console errors fail specs", that is a missing feature, not a missing test. Decide and document it, or add an opt-in guard with a bite test like PW-26.
+11. ✅ **PW-32 (clarification): there is no automatic `console.error` guard.** Only uncaught exceptions fail a test. If the team expects "console errors fail specs", that is a missing feature, not a missing test. Decide and document it, or add an opt-in guard with a bite test like PW-26.
 12. **EXP-6: nothing verifies that the packed tarball contains every exports target.** *Test idea:* run `npm pack --dry-run --json` in a unit test and assert that every `exports` target path is in the file list.

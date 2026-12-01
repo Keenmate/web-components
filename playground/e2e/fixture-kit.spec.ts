@@ -414,6 +414,23 @@ test.describe('fixture kit', () => {
     expect(foreground).toEqual([255, 255, 255, 1]);
   });
 
+  test('getRenderedColors walks the flat tree: slotted text sits on the slot\'s shadow parent, shadow text on its host', async ({ page }) => {
+    await loadFixture(page, 'fixture-kit');
+    await page.evaluate(() => {
+      // DOM parents and flat-tree parents differ on purpose: a red host, a blue panel around its slot.
+      const host = document.createElement('div');
+      host.id = 'flat-tree-host';
+      host.style.background = 'rgb(255 0 0)';
+      host.innerHTML = '<span id="slotted-text">slotted</span>';
+      host.attachShadow({ mode: 'open' }).innerHTML =
+        '<div style="background: rgb(0 0 255)"><slot></slot></div>' +
+        '<div><span id="shadow-text">in the shadow tree</span></div>';
+      document.body.append(host);
+    });
+    expect((await getRenderedColors(page.locator('#slotted-text'))).background).toEqual([0, 0, 255, 1]);
+    expect((await getRenderedColors(page.locator('#shadow-text'))).background).toEqual([255, 0, 0, 1]);
+  });
+
   test("consoleMessages collects the page's console output", async ({ page, consoleMessages }) => {
     await loadFixture(page, 'fixture-kit');
     await page.evaluate(() => console.warn('fixture-kit warning'));
@@ -428,6 +445,18 @@ test.describe('fixture kit', () => {
       });
     });
     await expectPageErrors(pageErrors, [/provoked/]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('pageErrors catches an error thrown while the page loads', async ({ page, pageErrors }) => {
+    // The listener is attached before the first navigation: a script that throws during load counts.
+    await page.addInitScript(() => {
+      document.addEventListener('DOMContentLoaded', () => {
+        throw new Error('thrown while the page loads');
+      });
+    });
+    await loadFixture(page, 'fixture-kit');
+    await expectPageErrors(pageErrors, [/thrown while the page loads/]);
     expect(pageErrors).toEqual([]);
   });
 

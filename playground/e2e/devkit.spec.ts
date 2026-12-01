@@ -302,6 +302,153 @@ test.describe('examples kit', () => {
     await context.close();
   });
 
+  test('chapter nav by keyboard: aria-expanded follows, Esc closes and returns focus, a click outside closes', async ({ page, browserName }) => {
+    await page.setViewportSize(SHORT_DESKTOP);
+    await page.goto('/examples-basic.html');
+    const toggle = page.locator('.kmwc-chapter-nav__toggle');
+    const panel = page.locator('.kmwc-chapter-nav__panel');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    const panelId = await toggle.getAttribute('aria-controls');
+    await expect(panel).toHaveAttribute('id', panelId!);
+
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    await expect(panel).toBeVisible();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('navigation', { name: 'On this page' })).toHaveAttribute('id', panelId!);
+    // Tab walks into the links — not in WebKit, whose Tab skips links (Safari's default; its Option+Tab isn't emulated).
+    if (browserName !== 'webkit') {
+      await page.keyboard.press('Tab');
+      expect(await panel.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+    }
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toBeFocused();
+
+    await page.keyboard.press('Space');
+    await expect(panel).toBeVisible();
+    await page.locator('.container > header').click({ position: { x: 10, y: 10 } });
+    await expect(panel).toBeHidden();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('spotlight for a screen reader: dialog, combobox and listbox roles, the active row as aria-activedescendant, the count announced', async ({ page }) => {
+    await page.setViewportSize(SHORT_DESKTOP);
+    await page.goto('/examples-basic.html');
+    await expect(page.locator('.kmwc-spotlight__trigger')).toHaveAttribute('aria-label', 'Search chapters (Ctrl+K)');
+    await page.keyboard.press('Control+k');
+    const dialog = page.getByRole('dialog', { name: 'Search chapters' });
+    await expect(dialog).toHaveAttribute('aria-modal', 'true');
+    const input = dialog.getByRole('combobox', { name: 'Search chapters' });
+    const listbox = dialog.getByRole('listbox');
+    await expect(input).toHaveAttribute('aria-controls', (await listbox.getAttribute('id'))!);
+    const options = listbox.getByRole('option');
+    await expect(options).toHaveCount(51);
+
+    // The input names the active row, and only that row is selected — the class alone says nothing to a screen reader.
+    const expectActiveRow = async (index: number) => {
+      const row = options.nth(index);
+      await expect(input).toHaveAttribute('aria-activedescendant', (await row.getAttribute('id'))!);
+      await expect(row).toHaveAttribute('aria-selected', 'true');
+      await expect(listbox.locator('[aria-selected="true"]')).toHaveCount(1);
+    };
+    await expectActiveRow(0);
+    await page.keyboard.press('ArrowDown');
+    await expectActiveRow(1);
+    await page.keyboard.press('End');
+    await expectActiveRow(50);
+    await expect(options.nth(50)).toBeInViewport(); // the list scrolls to the active row
+
+    const liveRegion = dialog.locator('[aria-live="polite"]');
+    await expect(liveRegion).toHaveText('51 chapters');
+    await input.fill('summary');
+    await expect(liveRegion).toHaveText('1 chapters');
+    await input.fill('no such chapter');
+    await expect(liveRegion).toHaveText('0 chapters');
+    await expect(input).not.toHaveAttribute('aria-activedescendant');
+  });
+
+  test('spotlight returns focus where it was on every close, into a shadow root too, and Tab never leaves it', async ({ page }) => {
+    await page.setViewportSize(SHORT_DESKTOP);
+    await page.goto('/examples-basic.html');
+    const container = page.locator('.kmwc-spotlight__container');
+    const input = page.locator('.kmwc-spotlight__input');
+    const themeSwitch = page.locator('.kmwc-theme-switch');
+    const closeWays: Record<string, () => Promise<void>> = {
+      'Escape': () => page.keyboard.press('Escape'),
+      'Ctrl+K': () => page.keyboard.press('Control+k'),
+      'backdrop click': () => page.locator('.kmwc-spotlight__backdrop').click({ position: { x: 10, y: 10 } }),
+    };
+    for (const [way, closeSpotlight] of Object.entries(closeWays)) {
+      await themeSwitch.focus();
+      await page.keyboard.press('Control+k');
+      await expect(input).toBeFocused();
+      for (const key of ['Tab', 'Shift+Tab']) {
+        await page.keyboard.press(key);
+        await expect(input, `${key} stays in the input`).toBeFocused();
+      }
+      await closeSpotlight();
+      await expect(container).toBeHidden();
+      await expect(themeSwitch, way).toBeFocused();
+    }
+
+    // A component's inner input: focus goes back into its shadow root, not to the host.
+    await page.evaluate(() => {
+      const host = document.createElement('div');
+      host.id = 'shadow-host';
+      host.attachShadow({ mode: 'open' }).innerHTML = '<input id="inner" aria-label="inner">';
+      document.querySelector('.container > .card')!.prepend(host);
+      host.shadowRoot!.querySelector('input')!.focus();
+    });
+    await page.keyboard.press('Control+k');
+    await expect(input).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(container).toBeHidden();
+    expect(await page.evaluate(() => document.activeElement?.shadowRoot?.activeElement?.id)).toBe('inner');
+  });
+
+  test('spotlight phone sheet: Tab from the close chip comes back to the input', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: VIEWPORTS.phonePortrait, hasTouch: true });
+    const page = await context.newPage();
+    await page.goto('/examples-basic.html');
+    await page.locator('.kmwc-spotlight__trigger').click();
+    const input = page.locator('.kmwc-spotlight__input');
+    await expect(input).toBeFocused();
+    await page.locator('.kmwc-spotlight__close').focus();
+    await page.keyboard.press('Tab');
+    await expect(input).toBeFocused();
+    await page.locator('.kmwc-spotlight__close').focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(input).toBeFocused();
+    await context.close();
+  });
+
+  test('every kit button draws a visible 2px focus ring on keyboard focus', async ({ page }) => {
+    await page.setViewportSize(SHORT_DESKTOP);
+    await page.goto('/examples-basic.html');
+    const buttons = {
+      'theme switch': page.locator('.kmwc-theme-switch'),
+      'spotlight trigger': page.locator('.kmwc-spotlight__trigger'),
+      'chapter nav toggle': page.locator('.kmwc-chapter-nav__toggle'),
+      'copy-link': page.locator('#bu01-label-active-state h2 .kmwc-copy-link'),
+    };
+    for (const [name, button] of Object.entries(buttons)) {
+      await page.keyboard.press('Shift'); // the last input was a key: programmatic focus is :focus-visible
+      await button.focus();
+      await waitForAnimations(button);
+      // outline-color is set even when the outline is off — read the style and width.
+      const ring = await button.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return { isFocusVisible: element.matches(':focus-visible'), style: style.outlineStyle, width: parseFloat(style.outlineWidth), opacity: style.opacity };
+      });
+      expect(ring.isFocusVisible, name).toBe(true);
+      expect(ring.style, `${name}: outline-style`).not.toBe('none');
+      expect(ring.width, `${name}: outline-width`).toBeGreaterThanOrEqual(2);
+      expect(ring.opacity, `${name}: shown`).toBe('1');
+    }
+  });
+
   test('a short code link resolves on arrival (#th2 → TH02)', async ({ page }) => {
     await page.setViewportSize(SHORT_DESKTOP);
     await page.goto('/examples-devkit.html#summary');
