@@ -26,10 +26,10 @@ Audit 2026-12-01 → after batch 1 (CLI, doctor and build gaps, every new test p
 |---|---|---|---|---|---|
 | [CLI commands](#cli-commands) | 101 | 43 → 64 | 18 → 14 | 6 → 1 | 34 → 22 |
 | [Doctor](#doctor) | 121 | 88 → 93 | 13 → 12 | 4 → 3 | 16 → 13 |
-| [Build and config](#build-and-config) | 116 | 67 → 79 | 19 → 17 | 2 → 0 | 28 → 20 |
+| [Build and config](#build-and-config) | 116 | 67 → 80 | 19 → 17 | 2 → 0 | 28 → 19 |
 | [Examples kit](#examples-kit) | 132 | 66 | 19 | 2 | 45 |
 | [Testing tooling](#testing-tooling) | 114¹ | 73 → 78 | 14 → 13 | 6 | 17 |
-| **All** | **584** | **337 → 380** | **83 → 75** | **20 → 12** | **140 → 117** |
+| **All** | **584** | **337 → 381** | **83 → 75** | **20 → 12** | **140 → 116** |
 
 ¹ Includes 5 "crash-asserted" ✅ rows (the suite errors out if they break). PW-32 was a missing
 feature — no `console.error` guard; the base test has one since (rulebook testing.md, 2026-12-01).
@@ -455,7 +455,7 @@ Legend: ✅ asserted · ⚠ partial · 👟 runs only · ❌ none. Risk = what b
 | VITE-1 | `vite` dev server on 127.0.0.1:`kmwc.ports.dev` (usage.md table) | ✅ | high | indirect: playground/playwright.config.ts webServer waits for `http://127.0.0.1:<ports.dev>`; every dev-project spec would fail otherwise. No unit asserts `server.port/host` |
 | VITE-2 | `strictPort: true` on dev and preview ("never hops ports") | ❌ | medium | no test occupies the port; `reuseExistingServer` locally would even mask a hop |
 | VITE-3 | `vite preview --mode examples` serves the built site on ports.dev+1 | ✅ | high | indirect: `built` project baseURL dev+1 (playwright.config.ts) |
-| VITE-4 | Dev watcher ignores `test-results*/`, `playwright-report*/`, `blob-report*/` (README: survives EBUSY on Windows) | ❌ | medium | not asserted; the e2e runs would only flake on Windows |
+| VITE-4 | Dev watcher ignores `test-results*/`, `playwright-report*/`, `blob-report*/` and the build outputs (`dist-examples`, `dist`) — a held file there crashed it with EBUSY on Windows | ✅ | medium | vite.test.js "plugins are added… overrides…": each glob in `server.watch.ignored`. Bites (2 mutations). The build outputs were added 2026-12-01 after the dev server crashed mid-run on a held social.png |
 | VITE-5 | `server.fs.allow` includes the devkit root, so a linked devkit's kit files are served in dev | ✅ | high | indirect: devkit.spec.ts:47 no-FOUC test on the dev project needs `/@fs/…/style.css` |
 | VITE-6 | `define` wired to `generateBuildDefines(config)` | ✅ | high | vite.test.js "plugins are added… overrides…": the preset's `define.__VERSION__` equals the playground version |
 | VITE-7 | Examples build uses `base: './'` (site works from a sub-path / file preview) | ✅ | medium | vite.test.js "plugins are added…": examples build `base: './'`, dev none. Bites |
