@@ -32,6 +32,14 @@ export const GENERATED_FILES = [
 const CEM_CONFIG_FILE = 'custom-elements-manifest.config.mjs';
 /** Standard scripts whose command must match too (the presets depend on them); the rest only have to exist. */
 const PINNED_SCRIPT_NAMES = ['dev', 'build:examples', 'preview:examples'];
+/**
+ * Standard scripts a repo may extend (a workspace, an extra touch project) whose flags the preset
+ * owns: a command matching `forbiddenPattern` differs, for `reason` (rulebook testing.md "Browsers").
+ */
+const SCRIPT_FLAG_RULES = [
+  { scriptName: 'test:e2e', forbiddenPattern: /--workers\b/, reason: 'the Playwright preset sets the workers' },
+  { scriptName: 'test:e2e:all', forbiddenPattern: /--workers\b|--project\b/, reason: 'every project; the preset sets the workers, Firefox ≤ 2' },
+];
 
 export function getTemplate(templateName) {
   return readFileSync(join(DEVKIT_ROOT, 'templates', templateName), 'utf8');
@@ -150,15 +158,19 @@ export function getSyncPlan(config) {
   return planItems;
 }
 
-/** Missing and differing standard scripts. */
+/** Missing and differing standard scripts; a differing one carries the `reason` when a flag rule caught it. */
 export function getScriptsPlan(config) {
   const currentScripts = config.packageJson.scripts || {};
   const missingScripts = {};
   const differingScripts = {};
   for (const [scriptName, command] of Object.entries(getStandardScripts(config))) {
+    const currentCommand = currentScripts[scriptName];
+    const flagRule = SCRIPT_FLAG_RULES.find((rule) => rule.scriptName === scriptName);
     if (!(scriptName in currentScripts)) missingScripts[scriptName] = command;
-    else if (PINNED_SCRIPT_NAMES.includes(scriptName) && currentScripts[scriptName] !== command) {
-      differingScripts[scriptName] = { currentCommand: currentScripts[scriptName], standardCommand: command };
+    else if (PINNED_SCRIPT_NAMES.includes(scriptName) && currentCommand !== command) {
+      differingScripts[scriptName] = { currentCommand, standardCommand: command };
+    } else if (flagRule?.forbiddenPattern.test(currentCommand)) {
+      differingScripts[scriptName] = { currentCommand, standardCommand: command, reason: flagRule.reason };
     }
   }
   return { missingScripts, differingScripts };

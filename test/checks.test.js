@@ -1,5 +1,6 @@
 // Doctor's providers (src/cli/checks/) one by one; test/doctor.test.js covers the wiring end to end.
 import { test } from 'node:test';
+import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -7,13 +8,15 @@ import { mapKmwcConfig, PACKAGE_FILES_EXCLUSIONS } from '../src/config.js';
 import { DEVKIT_ROOT } from '../src/devkit-root.js';
 import { getRegistryKind, getPortBlockRange } from '../src/registry.js';
 import { parseSuiteFailures, getRulebookSuites, RULEBOOK_SUITES } from '../src/cli/checks/rulebook-suites.js';
-import { getPackageLeaks } from '../src/cli/checks/package-contents.js';
+import { getMissingFilesEntries, getPackageLeaks } from '../src/cli/checks/package-contents.js';
+import { getNewestPublishedVersion } from '../src/cli/checks/repo-setup.js';
+import { compareVersions, parseVersion } from '../src/helpers/npm.js';
 import { generatePackageJson } from '../src/cli/commands/new.js';
 import { parseAcceptedCheckIds } from '../src/cli/checks/validation-notes.js';
 import { getLibraryOutputPaths, getLibraryOutputMismatches, parseLegacyGlobalName } from '../src/cli/checks/library-output.js';
 import { getScriptPortMismatches, parseMentionedPorts, getSiblingPortCollisions, getRegistryPortStrays, getStalePortMentions, OTHER_PORTS_MARKER } from '../src/cli/checks/ports.js';
 import { getPlausibleSiteId, getSharedPlausibleSiteIds } from '../src/cli/checks/analytics.js';
-import { getKitClassNames, getKitDuplicates, isHardcodedColor, getHardcodedColors } from '../src/cli/checks/page-css.js';
+import { getKitClassNames, getKitDuplicates, isHardcodedColor, getHardcodedColors, getScriptCssTexts, getPageStylesheets } from '../src/cli/checks/page-css.js';
 import { getCopiedDemoSnippets, getUnhighlightedCodeBlocks, SNIPPET_ATTRIBUTE } from '../src/cli/checks/page-code.js';
 import { parseCoreLoaderSeparator, parseStyledLoaderClasses, getCoreLoader, getStyledLoaderClasses, getLoaderClassVerdict } from '../src/cli/checks/core-loader.js';
 import { renderLanguageCodeBlocks } from '../src/vite/page-composer.js';
@@ -185,6 +188,84 @@ test('doctor: hard-coded page colours — literals warn, var() fallbacks / light
   assert.deepEqual(getHardcodedColors('.swatch { color: #fff; }', { isStylesheet: true }).map(({ found }) => found), ['.swatch { color: #fff }']);
   const markedStylesheet = '/* plain */ .a { color: #111; } /* kmwc-fixed-colors: fixture */ .b { color: #222; } .c { color: #333; }';
   assert.deepEqual(getHardcodedColors(markedStylesheet, { isStylesheet: true }).map(({ found }) => found), ['.a { color: #111 }', '.c { color: #333 }']);
+});
+
+test('doctor: the CSS page scripts hand components — template literals and custom-styles; ${} values and opt-outs pass', () => {
+  const page = `<script type="module">
+      picker.getCustomStylesCallback = () => \`
+        .holiday { color: #991b1b !important; border-color: \${accent}; }
+        /* kmwc-fixed-colors: brand swatch */ .brand { background: #7c3aed; }
+      \`;
+      picker.label = \`Hello \${name}\`;
+      grid.customStyles = \`.wg__cell { color: var(--wg-text-color, #111); }\`;
+    </script>
+    <script data-kmwc-fixed-colors>tree.customStyles = \`.neon { color: lime; }\`;</script>
+    <web-x custom-styles=".x { background: white; }"></web-x>
+    <pre><code>el.customStyles = \`.shown { color: red; }\`</code></pre>`;
+  assert.deepEqual(getScriptCssTexts(page).length, 4);
+  assert.deepEqual(getHardcodedColors(page).map(({ found }) => found), ['script CSS: .holiday { color: #991b1b !important }', 'script CSS: .x { background: white }']);
+});
+
+test('doctor: a literal monospace stack is the kit token — page CSS, inline styles, stylesheets; var() stacks pass', () => {
+  const kitClassNames = getKitClassNames();
+  const page = `<style>
+      .log { font-family: 'SF Mono', Consolas, monospace; }
+      .pv-badge { font: 11px ui-monospace, monospace; }
+      .code { font-family: var(--kmwc-mono-font-family); }
+      .themed { font-family: var(--base-font-family-mono, monospace); }
+      .demo { --pg-font-family: 'Fira Code', monospace; }
+    </style>
+    <span style="font-family: monospace; color: inherit">x</span>`;
+  assert.deepEqual(getKitDuplicates(page, kitClassNames).map(({ found }) => found), [
+    ".log { font-family: 'SF Mono', Consolas, monospace }",
+    '.pv-badge { font: 11px ui-monospace, monospace }',
+    'style="font-family: monospace"',
+  ]);
+  assert.deepEqual(getKitDuplicates('.out { font-family: monospace; }', kitClassNames, { isStylesheet: true }).map(({ advice }) => advice), [
+    'font-family: var(--kmwc-mono-font-family), or class="mono"',
+  ]);
+});
+
+test('doctor: page stylesheets — examples-local.css and every local stylesheet a page links, never the component CSS or a CDN', async () => {
+  await withTemporaryDirectory('kmwc-page-css-', (root) => {
+    writeFiles(root, {
+      'examples-local.css': '.a {}',
+      'examples-positioning.css': '.b {}',
+      'src/css/main.css': '.c {}',
+      'node_modules/x/y.css': '.d {}',
+    });
+    const pages = [
+      { file: 'examples-a.html', text: '<link rel="stylesheet" href="/src/css/main.css"><link rel="stylesheet" href="./examples-positioning.css?v=2">' },
+      { file: 'examples-b.html', text: '<link href="https://cdn.example/x.css" rel="stylesheet"><link rel="stylesheet" href="node_modules/x/y.css"><link rel="preload" href="examples-gone.css"><link rel="stylesheet" href="examples-gone.css">' },
+    ];
+    assert.deepEqual(getPageStylesheets(root, pages), [
+      { file: 'examples-local.css', text: '.a {}' },
+      { file: 'examples-positioning.css', text: '.b {}' },
+    ]);
+  });
+});
+
+test('doctor: package.json "files" — a named path that is neither there nor gitignored; globs, exclusions and build outputs pass', async () => {
+  await withTemporaryDirectory('kmwc-files-', (root) => {
+    writeFiles(root, { '.gitignore': 'dist/\ncustom-elements.json\n', 'docs/usage.md': '#', 'release-notes/1.0.0.md': '#' });
+    const filesEntries = ['dist', 'custom-elements.json', 'docs', 'release-notes/1.0.0.md', 'release-notes/1.1.0.md', 'README-extra.md', 'src/**/*.css', '!**/CLAUDE.md'];
+    // A fresh scaffold before `git init`: nothing tells a build output from a missing file.
+    assert.deepEqual(getMissingFilesEntries(root, filesEntries), []);
+    execFileSync('git', ['init', '-q'], { cwd: root });
+    assert.deepEqual(getMissingFilesEntries(root, filesEntries), ['release-notes/1.1.0.md', 'README-extra.md']);
+  });
+});
+
+test('doctor: the newest published devkit — release vs prerelease order, a stable repo is never sent to an rc', () => {
+  assert.deepEqual(['1.0.0', '1.0.0-rc18', '0.9.9', '1.0.0-rc9', '1.0.1-rc1'].sort(compareVersions), ['0.9.9', '1.0.0-rc9', '1.0.0-rc18', '1.0.0', '1.0.1-rc1']);
+  assert.ok(compareVersions('^1.0.0-rc18', '1.0.0-rc19') < 0);
+  assert.equal(compareVersions('~2.3.0', '2.3.0'), 0);
+  assert.equal(parseVersion('file:..'), null);
+  const distTags = { latest: '1.0.0-rc14', rc: '1.0.0-rc19', next: '0.9.0' };
+  assert.equal(getNewestPublishedVersion(distTags, { isPrereleaseAllowed: true }), '1.0.0-rc19');
+  assert.equal(getNewestPublishedVersion({ latest: '2.1.0', rc: '3.0.0-rc2' }, { isPrereleaseAllowed: false }), '2.1.0');
+  assert.equal(getNewestPublishedVersion(distTags, { isPrereleaseAllowed: false }), '0.9.0');
+  assert.equal(getNewestPublishedVersion(null, { isPrereleaseAllowed: true }), null);
 });
 
 test('doctor: a hand-written code block that copies a live demo — id, tag, shared lines; reference snippets and opt-outs pass', () => {

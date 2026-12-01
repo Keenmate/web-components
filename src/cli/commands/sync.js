@@ -39,7 +39,7 @@ export async function run(args) {
   }
 
   for (const [scriptName, difference] of Object.entries(differingScripts)) {
-    console.log(`⚠ script "${scriptName}" is "${difference.currentCommand}" — standard is "${difference.standardCommand}" (left as is)`);
+    console.log(`⚠ script "${scriptName}" is "${difference.currentCommand}" — standard is "${difference.standardCommand}"${difference.reason ? `: ${difference.reason}` : ''} (left as is)`);
   }
 
   if (!changedItems.length && !missingScriptNames.length) console.log('✓ everything in sync');

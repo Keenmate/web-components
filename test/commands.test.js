@@ -28,12 +28,13 @@ for (const isMinimal of [false, true]) {
       assert.match(output, /✓ scaffolded web-zz-fixture.* in .*\(prefix zqx, dev port \d+\)/);
 
       const config = getKmwcConfig(root);
-      const results = checkComponent(config, { shouldRunRulebook: false, shouldCheckPackage: true });
+      const results = checkComponent(config, { shouldRunRulebook: false, shouldCheckPackage: true, shouldCheckRegistry: false });
       assert.deepEqual(getFindingLines(results, 'error'), []);
-      // Registering gives the repo its colours; the preview card comes after (kmwc social-image).
+      // Registering gives the repo its colours; the preview card and the Plausible site come after.
       assert.deepEqual(getFindingLines(results, 'warning'), [
         '[config] link previews of the example site have no image (run `kmwc social-image`, commit social.png)',
         '[registry] "web-zz-fixture" is not in the devkit components.json',
+        '[analytics] the example site is published at https://examples.web-zz-fixture.keenmate.dev but counts no traffic',
       ]);
       // The checks that matter for a new repo actually ran.
       for (const checkName of ['vite', 'pages', 'sync', 'vars', 'package']) {

@@ -11,6 +11,7 @@ import { mapToPosixPath } from '../../helpers/url.js';
 import { DEVKIT_PACKAGE_NAME, LEGACY_FILES, PLAYWRIGHT_CONFIG_FILES, REGISTRY_KINDS, VITE_CONFIG_FILES } from '../../constants.js';
 import { getPortsForBlock } from '../../registry.js';
 import { getFirstExistingFile } from '../../helpers/file-system.js';
+import { compareVersions, fetchNpmDistTags, parseVersion } from '../../helpers/npm.js';
 import { isFragment } from '../../vite/page-composer.js';
 import { CLAUDE_BLOCK_START, getScriptsPlan, getSyncPlan } from '../sync-plan.js';
 import { parseLegacyGlobalName } from './library-output.js';
@@ -82,13 +83,16 @@ export function checkPackageConfig({ config }, { addPass, addWarning, addError }
 }
 
 /**
- * Doctor step: the devkit as a dependency, and the test / build tools and Node inside the ranges
+ * Doctor step: the devkit as a dependency (the newest published one, unless offline), and the test / build tools and Node inside the ranges
  * the devkit settles in its own package.json (rulebook C-TE-15).
  */
-export function checkDependencies({ config }, { addPass, addError }) {
+export function checkDependencies({ config, shouldCheckRegistry }, findings) {
+  const { addPass, addError } = findings;
   const dependencies = { ...config.packageJson.dependencies, ...config.packageJson.devDependencies };
-  if (!dependencies[DEVKIT_PACKAGE_NAME]) addError('deps', `${DEVKIT_PACKAGE_NAME} is not a devDependency`, `npm i -D ${DEVKIT_PACKAGE_NAME}`);
-  else addPass('deps', `${DEVKIT_PACKAGE_NAME} ${dependencies[DEVKIT_PACKAGE_NAME]}`);
+  const devkitRange = dependencies[DEVKIT_PACKAGE_NAME];
+  if (!devkitRange) addError('deps', `${DEVKIT_PACKAGE_NAME} is not a devDependency`, `npm i -D ${DEVKIT_PACKAGE_NAME}`);
+  else if (shouldCheckRegistry) checkDevkitIsNewest(devkitRange, findings);
+  else addPass('deps', `${DEVKIT_PACKAGE_NAME} ${devkitRange}`);
 
   const devkitPackageJson = getDevkitPackageJson();
   const settledRanges = devkitPackageJson.peerDependencies || {};
@@ -110,6 +114,36 @@ export function checkDependencies({ config }, { addPass, addError }) {
   if (!settledNodeRange) return;
   if (nodeRange === settledNodeRange) addPass('deps', `engines.node ${nodeRange}`);
   else addError('deps', `engines.node is ${nodeRange ? `"${nodeRange}"` : 'not set'} — the devkit's is "${settledNodeRange}" (rulebook C-TE-15)`, `set "engines": { "node": "${settledNodeRange}" }`);
+}
+
+/**
+ * The newest devkit on npm across its dist-tags — only the stable ones for a repo on a stable
+ * devkit → null when the package isn't there. A repo behind it misses the fixes and the
+ * CLAUDE.md / Makefile its next `kmwc sync` would write.
+ */
+export function getNewestPublishedVersion(distTags, { isPrereleaseAllowed }) {
+  const versions = Object.values(distTags || {}).filter((version) => isPrereleaseAllowed || !parseVersion(version)?.prerelease);
+  return versions.sort(compareVersions).at(-1) ?? null;
+}
+
+/** The declared devkit range starts at the newest published devkit (a `file:` link is a local checkout — always current). */
+function checkDevkitIsNewest(devkitRange, { addPass, addWarning }) {
+  const declaredVersion = parseVersion(devkitRange);
+  if (!declaredVersion) {
+    addPass('deps', `${DEVKIT_PACKAGE_NAME} ${devkitRange} (a local checkout)`);
+    return;
+  }
+  let distTags;
+  try {
+    distTags = fetchNpmDistTags(DEVKIT_PACKAGE_NAME);
+  } catch (error) {
+    addWarning('deps', `${DEVKIT_PACKAGE_NAME} ${devkitRange} — the newest published version not checked: ${error.message}`);
+    return;
+  }
+  const newestVersion = getNewestPublishedVersion(distTags, { isPrereleaseAllowed: Boolean(declaredVersion.prerelease) });
+  if (newestVersion && compareVersions(devkitRange, newestVersion) < 0) {
+    addWarning('deps', `${DEVKIT_PACKAGE_NAME} ${devkitRange} — ${newestVersion} is published`, `npm i -D ${DEVKIT_PACKAGE_NAME}@${newestVersion}, then npx kmwc sync`);
+  } else addPass('deps', `${DEVKIT_PACKAGE_NAME} ${devkitRange} (the newest published)`);
 }
 
 /** Doctor step: vite.config and playwright.config use the presets (ports, global name and pages can't drift). */
@@ -189,7 +223,11 @@ export function checkGeneratedFiles({ config }, { addPass, addWarning, addError 
   const { missingScripts, differingScripts } = getScriptsPlan(config);
   if (Object.keys(missingScripts).length) addWarning('scripts', `missing standard scripts: ${Object.keys(missingScripts).join(', ')}`, 'npx kmwc sync');
   for (const [scriptName, difference] of Object.entries(differingScripts)) {
-    addWarning('scripts', `"${scriptName}" is "${difference.currentCommand}", standard is "${difference.standardCommand}"`);
+    addWarning(
+      'scripts',
+      `"${scriptName}" is "${difference.currentCommand}", standard is "${difference.standardCommand}"${difference.reason ? ` (${difference.reason})` : ''}`,
+      'set it in package.json — kmwc sync never rewrites an existing script'
+    );
   }
 }
 

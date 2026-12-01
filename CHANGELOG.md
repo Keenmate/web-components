@@ -71,6 +71,21 @@
   continues its border in that colour (was a 3px halo of 5 % accent), the checkbox / radio ring
   too (was 15 % accent), and the spotlight's input, rows and close button follow. The outline width
   default is 2px (was 1px).
+- **Doctor checks what the 2026-11-30 audit found it missing** (warnings):
+  - the declared devkit range is behind the newest one on npm (`--offline` skips the lookup) —
+    four repos sat on rc18 with a stale CLAUDE.md block;
+  - a published example site (`canonicalOrigin`) with no Plausible site id (commandpalette, editor
+    counted nothing); `"analytics": false` says so on purpose;
+  - a `files` entry that is neither on disk nor gitignored — npm skips it silently;
+  - `test:e2e` / `test:e2e:all` passing the `--workers` (or, for `:all`, the `--project`) the preset
+    owns; a script that differs now says how to fix it;
+  - page CSS now also covers every local stylesheet a page links (editor's
+    `examples-playground.css`, core's `examples-positioning.css`), a spelled-out monospace stack
+    (→ `var(--kmwc-mono-font-family)` / `.mono`), and colours in the CSS a page's scripts hand a
+    component — `customStyles`, `getCustomStylesCallback`, `custom-styles="…"` (about 120 in seven
+    repos: they never follow dark mode). `<script data-kmwc-fixed-colors>` opts a script out.
+- **`make test` runs `test:unit`** (`npm run test:unit --if-present`) — `npm test` meant unit + e2e
+  in four repos and didn't exist in treeview, where `make test` failed. Re-run `kmwc sync`.
 
 ### Fixed
 
@@ -91,6 +106,9 @@
 - **`hidden` hides a kit-styled element** (a `.pill`, `.controls`, …): the kit's `display` beat the
   browser's `[hidden]` rule, so treeview added `.pill[hidden] { display: none }`. And the last
   `.form-group` in a container leaves no 1.5rem gap below it.
+- **Doctor says why npm failed** when `npm pack --dry-run` does (was "failed" with no reason), and
+  `/playwright` says "@playwright/test is not installed" only when it isn't — a broken install
+  keeps its own error.
 
 ### Internal
 

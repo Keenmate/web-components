@@ -11,7 +11,8 @@ kmwc sync [--check]           regenerate Dockerfile, nginx.conf, Makefile, .dock
                               CLAUDE.md devkit block, .gitignore entries, missing standard scripts
 kmwc doctor [--json]          devkit checks + package contents + the rulebook's *.checks.sh suites
                               (exit 1 on errors). --verbose lists passes, --no-rulebook skips the
-                              suites, --no-pack skips the package-contents check
+                              suites, --no-pack skips the package-contents check, --offline the
+                              npm lookup of the newest devkit
 kmwc check-vars [--strict]    component-variables.manifest.json ⇔ CSS
 kmwc check-pages [--url u]    every example page in Chromium at 1440 / 390 / 320px: page and console
                               errors, failed requests, never-defined elements, a page wider than the
@@ -43,15 +44,15 @@ in with `$(DOCKER_RUNNER) login <registry>` first).
 
 **`kmwc doctor` and the rulebook.** Doctor runs every suite in the rulebook
 (component-structure, naming-conventions, css-structure, theme-container,
-base-variables, color-scheme, readme-structure, custom-elements-manifest,
-responsive-overlay, publish-command, example-pages) with `bash`, passing `kmwc.prefix`, and
+base-variables, color-scheme, readme-structure, release-notes, custom-elements-manifest,
+responsive-overlay, core-adoption, publish-command, example-pages, testing) with `bash`, passing `kmwc.prefix`, and
 reports each `FAIL` as an error pointing at the matching `.checks.md` entry.
 On Windows that is Git for Windows' bash (a bare `bash` may be WSL's, which can't
 read `C:/` paths); `KMWC_BASH` overrides it. A suite that exits with anything but 0,
 or 1 with `FAIL` lines, never ran — a warning, never a pass.
-A `library` runs only naming-conventions, readme-structure, publish-command
-and example-pages; the others check what a custom element ships (its CSS,
-manifest, overlay).
+A `library` runs only naming-conventions, readme-structure, release-notes, publish-command,
+example-pages and testing; the others check what a custom element ships (its CSS,
+manifest, overlay, how it uses core).
 When the rulebook isn't checked out (or there's no bash) the suites are
 skipped with a warning — the rulebook stays the single source of truth; the
 devkit never copies its rules. A failure whose check id heads a section of
@@ -72,15 +73,33 @@ generated files:
   entry at `../<id>`) listens on a port inside it. A doc that names other repos'
   ports on purpose (a dated plan, a cross-repo review) carries
   `<!-- kmwc-other-ports: why -->` and isn't scanned.
-- **Analytics** — no other repo uses the same Plausible site id.
-- **Page CSS** — a page `<style>` or `examples-local.css` rule on a kit-owned
-  selector (`.kbd`, `kbd`, `mark`, `.pill`, `.card` …) and single-declaration
+- **The newest devkit** — the declared devkit range starts at the newest version on
+  npm (any dist-tag for an rc range, stable tags for a stable one): a repo behind it
+  misses the fixes and the files its next `kmwc sync` writes (a warning). A `file:`
+  link passes; `--offline` skips the lookup, and an unreachable registry warns.
+- **Scripts** — `dev`, `build:examples` and `preview:examples` are the standard
+  commands. `test:e2e` may add a project (a touch one) but no `--workers`;
+  `test:e2e:all` has neither `--project` nor `--workers` — the preset sets them.
+- **Analytics** — a published example site (`kmwc.examples.canonicalOrigin`) has a
+  Plausible site id (`kmwc.analytics.plausibleSiteId`), and no other repo uses the same
+  one. `"analytics": false` says the site counts nothing on purpose.
+- **Package `files`** — every path `files` names (not a glob, not a `!` exclusion)
+  exists or is gitignored (a build output): npm skips a missing one without a word —
+  typically a release's notes, listed before they're written.
+- **Page CSS** — page CSS is a page's `<style>`, `examples-local.css` and every other
+  local stylesheet a page links (not the component's own CSS under `src/` / `dist/`). A
+  rule on a kit-owned selector (`.kbd`, `kbd`, `mark`, `.pill`, `.card` …), a spelled-out
+  monospace stack (→ `var(--kmwc-mono-font-family)` or `.mono`) and single-declaration
   inline styles a kit class covers (`width` on a field → `.w-*`,
   `margin-left: auto` → `.push-end`, `margin-top: 1rem` → `.mt-1`) are warnings.
   So is a hard-coded colour (`#hex`, `rgb()`, `white` …) in page CSS or a `style="…"`:
-  it stays put when the theme switch flips the kit to dark. `var()` fallbacks and
-  `light-dark()` pairs follow the theme. Fixed colours on purpose (a theme gallery, a
-  mockup, a test fixture) go in a `<style data-kmwc-fixed-colors>` block, or one rule
+  it stays put when the theme switch flips the kit to dark. The CSS a page's scripts
+  hand a component (template literals for `customStyles` / `getCustomStylesCallback`,
+  `custom-styles="…"`) counts too — it lands in a shadow root, where the component's own
+  `--<prefix>-*` tokens or `light-dark()` follow the theme. `var()` fallbacks, `${…}`
+  values and `light-dark()` pairs pass. Fixed colours on purpose (a theme gallery, a
+  mockup, a test fixture) go in a `<style data-kmwc-fixed-colors>` block (a
+  `<script data-kmwc-fixed-colors>` for script CSS), or one rule
   gets a `/* kmwc-fixed-colors: why */` comment right before it. An element whose
   `style="…"` sets them on purpose carries the same attribute — markup a render
   callback draws inside a shadow root can't be reached by page CSS at all.

@@ -5,9 +5,13 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { LOCAL_STYLESHEET_FILE } from '../../constants.js';
 import { DEVKIT_ROOT } from '../../devkit-root.js';
 import { getRuleSelectors, getStyleElements, mapToCssWithoutComments, parseDeclarations } from '../../helpers/css.js';
+import { getFileTextOrNull } from '../../helpers/file-system.js';
+import { getStartTags } from '../../helpers/html.js';
 import { getUniqueSorted } from '../../helpers/text.js';
+import { isAbsoluteUrl, mapToPathWithoutLeadingSlash } from '../../helpers/url.js';
 import { renderFirstItems } from './findings.js';
 
 const KIT_CSS_DIRECTORY = join(DEVKIT_ROOT, 'src', 'examples', 'css');
@@ -38,6 +42,16 @@ const COLOR_LITERAL_PATTERN =
 const RULE_PATTERN = /([^{};@]+?)\s*\{([^{}]*)\}/g;
 const INLINE_STYLE_PATTERN = /\sstyle="([^"]*)"/g;
 const SINGLE_INLINE_DECLARATION_PATTERN = /<(\w+)\b[^>]*\sstyle="\s*([^";]+?)\s*;?\s*"/g;
+const MONOSPACE_PATTERN = /\bmonospace\b/i;
+const MONO_FONT_ADVICE = 'font-family: var(--kmwc-mono-font-family), or class="mono"';
+// CSS a page script hands a component (customStyles, getCustomStylesCallback) lives in template literals;
+// a `${…}` in one is a value the script picks, so it reads as `var()` — never a literal.
+const SCRIPT_ELEMENT_PATTERN = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+const TEMPLATE_LITERAL_PATTERN = /`((?:\\[\s\S]|[^`\\])*)`/g;
+const TEMPLATE_INTERPOLATION_PATTERN = /\$\{[^{}]*\}/g;
+const CUSTOM_STYLES_ATTRIBUTE_PATTERN = /\scustom-styles="([^"]*)"/g;
+/** Linked stylesheets that aren't page CSS: the component's own (src/, dist/) and packages'. */
+const NON_PAGE_STYLESHEET_PATTERN = /^(?:src|dist|node_modules)\//;
 
 /** The kit's page vocabulary — every unprefixed class its stylesheets define. */
 export function getKitClassNames() {
@@ -51,10 +65,20 @@ function getWidthClass(value, unit) {
   return rem <= 5 ? 'w-xs' : rem <= 7.5 ? 'w-sm' : rem <= 10.5 ? 'w-md' : 'w-lg';
 }
 
+/** `.a,\n  .b` → `.a, .b` — a selector on one line for a finding. */
+function mapToCompactSelector(selector) {
+  return selector.trim().replace(/\s+/g, ' ');
+}
+
+/** A `font-family` / `font` that spells out a monospace stack — the kit's token already holds one. */
+function isLiteralMonoFontStack(property, value) {
+  return /^font(?:-family)?$/i.test(property) && MONOSPACE_PATTERN.test(mapToValueWithoutVarFallbacks(value));
+}
+
 /**
- * What in one page (or examples-local.css) re-implements the kit: rules on a
- * kit-owned selector and single-declaration inline styles a kit class covers.
- * Returns [{ found, advice }] — `kitClassNames` from getKitClassNames().
+ * What in one page (or a page stylesheet) re-implements the kit: rules on a kit-owned
+ * selector, a literal monospace font stack, and single-declaration inline styles a kit
+ * class covers. Returns [{ found, advice }] — `kitClassNames` from getKitClassNames().
  */
 export function getKitDuplicates(pageText, kitClassNames, { isStylesheet = false } = {}) {
   const duplicates = [];
@@ -65,7 +89,17 @@ export function getKitDuplicates(pageText, kitClassNames, { isStylesheet = false
       duplicates.push({ found: `${selector} { … }`, advice: `restyles the kit's ${selector} for this page — scope it (e.g. .my-demo ${selector}) or drop it` });
     }
   }
+  for (const [, selector, body] of mapToCssWithoutComments(styleText).matchAll(RULE_PATTERN)) {
+    for (const { property, value } of parseDeclarations(body)) {
+      if (isLiteralMonoFontStack(property, value)) duplicates.push({ found: `${mapToCompactSelector(selector)} { ${property}: ${value} }`, advice: MONO_FONT_ADVICE });
+    }
+  }
   if (isStylesheet) return duplicates;
+  for (const [, declarationsText] of pageText.matchAll(INLINE_STYLE_PATTERN)) {
+    for (const { property, value } of parseDeclarations(declarationsText)) {
+      if (isLiteralMonoFontStack(property, value)) duplicates.push({ found: `style="${property}: ${value}"`, advice: MONO_FONT_ADVICE });
+    }
+  }
   for (const [, tagName, declaration] of pageText.matchAll(SINGLE_INLINE_DECLARATION_PATTERN)) {
     const width = declaration.match(/^width\s*:\s*(\d+(?:\.\d+)?)(rem|px)$/i);
     if (width && /^(input|select)$/i.test(tagName)) duplicates.push({ found: `<${tagName} style="${declaration}">`, advice: `class="${getWidthClass(Number(width[1]), width[2])}"` });
@@ -93,27 +127,47 @@ export function isHardcodedColor(property, value) {
   return !/light-dark\(/i.test(plainValue) && COLOR_LITERAL_PATTERN.test(plainValue);
 }
 
+/** Hard-coded colours in the rules of one stylesheet text, a marked rule skipped → [{ found }]; `source` prefixes each. */
+function getRuleHardcodedColors(cssText, source = '') {
+  const checkedText = mapToCssWithoutComments(cssText.replace(MARKED_RULE_PATTERN, ''));
+  return [...checkedText.matchAll(RULE_PATTERN)].flatMap(([, selector, body]) =>
+    parseDeclarations(body)
+      .filter(({ property, value }) => isHardcodedColor(property, value))
+      .map(({ property, value }) => ({ found: `${source}${mapToCompactSelector(selector)} { ${property}: ${value} }` }))
+  );
+}
+
 /**
- * Hard-coded colours in one page's `<style>` blocks and `style="…"` attributes (or in
- * examples-local.css): they stay the same in dark mode while the kit around them flips.
- * `var()` fallbacks and `light-dark()` pairs follow the theme; a `<style data-kmwc-fixed-colors>`
- * block, an element carrying the attribute and a rule marked `/* kmwc-fixed-colors *\/` are skipped. Returns [{ found }].
+ * The CSS a page's scripts hand its components — the stylesheet text in template literals
+ * (customStyles, getCustomStylesCallback, a render callback's `<style>`) and `custom-styles="…"`
+ * attributes. It lands in a shadow root, where only the component's tokens follow the theme.
+ * A `<script data-kmwc-fixed-colors>` is skipped.
+ */
+export function getScriptCssTexts(pageText) {
+  const templateTexts = [...pageText.matchAll(SCRIPT_ELEMENT_PATTERN)]
+    .filter(([, attributeText]) => !attributeText.includes(FIXED_COLORS_ATTRIBUTE))
+    .flatMap(([, , scriptText]) => [...scriptText.matchAll(TEMPLATE_LITERAL_PATTERN)].map(([, templateText]) => templateText.replace(TEMPLATE_INTERPOLATION_PATTERN, 'var()')));
+  const attributeTexts = [...pageText.matchAll(CUSTOM_STYLES_ATTRIBUTE_PATTERN)].map(([, cssText]) => cssText);
+  return [...templateTexts, ...attributeTexts];
+}
+
+/**
+ * Hard-coded colours in one page's `<style>` blocks, `style="…"` attributes and the CSS its
+ * scripts hand components (or in a page stylesheet): they stay the same in dark mode while the
+ * kit around them flips. `var()` fallbacks and `light-dark()` pairs follow the theme; a
+ * `<style>` / `<script>` / element carrying `data-kmwc-fixed-colors` and a rule marked
+ * `/* kmwc-fixed-colors *\/` are skipped. Returns [{ found }].
  */
 export function getHardcodedColors(pageText, { isStylesheet = false } = {}) {
-  const styleText = isStylesheet
-    ? pageText
-    : getStyleElements(pageText)
-        .filter(({ attributeText }) => !attributeText.includes(FIXED_COLORS_ATTRIBUTE))
-        .map(({ cssText }) => cssText)
-        .join('\n');
-  const hardcodedColors = [];
-  const checkedText = mapToCssWithoutComments(styleText.replace(MARKED_RULE_PATTERN, ''));
-  for (const [, selector, body] of checkedText.matchAll(RULE_PATTERN)) {
-    for (const { property, value } of parseDeclarations(body)) {
-      if (isHardcodedColor(property, value)) hardcodedColors.push({ found: `${selector.trim().replace(/\s+/g, ' ')} { ${property}: ${value} }` });
-    }
-  }
-  if (isStylesheet) return hardcodedColors;
+  if (isStylesheet) return getRuleHardcodedColors(pageText);
+  const styleText = getStyleElements(pageText)
+    .filter(({ attributeText }) => !attributeText.includes(FIXED_COLORS_ATTRIBUTE))
+    .map(({ cssText }) => cssText)
+    .join('\n');
+  const hardcodedColors = [
+    ...getRuleHardcodedColors(styleText),
+    ...getScriptCssTexts(pageText).flatMap((cssText) => getRuleHardcodedColors(cssText, 'script CSS: ')),
+  ];
   for (const match of pageText.matchAll(INLINE_STYLE_PATTERN)) {
     // The element's own attribute opts its style="…" out: markup a render callback draws
     // inside a shadow root can't be reached by page CSS, so inline is the only way there.
@@ -126,10 +180,34 @@ export function getHardcodedColors(pageText, { isStylesheet = false } = {}) {
   return hardcodedColors;
 }
 
-/** Doctor step: page CSS that re-implements the kit (a local .kbd after the kit styled <kbd>, inline widths …), and colours that ignore dark mode. */
-export function checkPageCss({ pages, localStylesheet }, { addPass, addWarning }) {
+/**
+ * The page stylesheets → [{ file, text }]: examples-local.css (the plugin links it into every
+ * page) and every other local stylesheet a page links — not the component's own CSS (src/,
+ * dist/) or a package's.
+ */
+export function getPageStylesheets(root, pages) {
+  const linkedPaths = pages
+    .flatMap(({ text }) => getStartTags(text))
+    .filter(({ tagName, attributes }) => tagName === 'link' && (attributes.get('rel') || '').split(/\s+/).includes('stylesheet'))
+    .map(({ attributes }) => attributes.get('href') || '')
+    .filter((href) => href && !isAbsoluteUrl(href) && !href.startsWith('//'))
+    .map((href) => mapToPathWithoutLeadingSlash(href.replace(/[?#].*$/, '')).replace(/^\.\//, ''));
+  return getUniqueSorted([LOCAL_STYLESHEET_FILE, ...linkedPaths])
+    .filter((path) => !NON_PAGE_STYLESHEET_PATTERN.test(path))
+    .flatMap((path) => {
+      const text = getFileTextOrNull(join(root, path));
+      return text == null ? [] : [{ file: path, text }];
+    });
+}
+
+/**
+ * Doctor step: page CSS that re-implements the kit (a local .kbd after the kit styled <kbd>, a
+ * monospace stack, inline widths …), and colours that ignore dark mode — in the pages, the
+ * stylesheets they link and the CSS their scripts hand components.
+ */
+export function checkPageCss({ pages, pageStylesheets }, { addPass, addWarning }) {
   const kitClassNames = getKitClassNames();
-  const sources = [...pages.map((page) => ({ ...page, isStylesheet: false })), ...(localStylesheet ? [{ ...localStylesheet, isStylesheet: true }] : [])];
+  const sources = [...pages.map((page) => ({ ...page, isStylesheet: false })), ...pageStylesheets.map((stylesheet) => ({ ...stylesheet, isStylesheet: true }))];
 
   const kitDuplicateSources = sources
     .map(({ file, text, isStylesheet }) => ({ file, duplicates: getKitDuplicates(text, kitClassNames, { isStylesheet }) }))
@@ -147,7 +225,7 @@ export function checkPageCss({ pages, localStylesheet }, { addPass, addWarning }
     addWarning(
       'pages',
       `${file}: ${hardcodedColors.length} hard-coded colour(s) that don't follow dark mode — ${renderFirstItems(hardcodedColors, ({ found }) => found)}`,
-      `use the kit's --kmwc-* tokens or light-dark(); fixed colours on purpose: <style ${FIXED_COLORS_ATTRIBUTE}>, or /* ${FIXED_COLORS_MARKER} */ before one rule`
+      `use the kit's --kmwc-* tokens or light-dark() (in script CSS: the component's own --<prefix>-* tokens); fixed colours on purpose: <style ${FIXED_COLORS_ATTRIBUTE}> / <script ${FIXED_COLORS_ATTRIBUTE}>, or /* ${FIXED_COLORS_MARKER} */ before one rule`
     );
   }
   if (pages.length && !hardcodedColorSources.length) addPass('pages', 'page CSS colours follow the theme');

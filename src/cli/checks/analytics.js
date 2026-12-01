@@ -1,6 +1,6 @@
 /**
- * Analytics: each example site counts its own traffic — no two repos share a
- * Plausible site id.
+ * Analytics: each published example site counts its own traffic — no two repos
+ * share a Plausible site id.
  */
 import { join } from 'node:path';
 import { getSiblingCheckoutRoot } from '../../registry.js';
@@ -29,9 +29,23 @@ export function getSharedPlausibleSiteIds(config, registry, siteId) {
     .map((entry) => entry.id);
 }
 
-/** Doctor step: this repo's site id is its own. */
-export function checkAnalytics({ config, registry }, { addPass, addError }) {
+/**
+ * Doctor step: a published example site (kmwc.examples.canonicalOrigin) counts its traffic, with a
+ * site id of its own. `"analytics": false` says the site counts nothing on purpose.
+ */
+export function checkAnalytics({ config, registry }, { addPass, addWarning, addError }) {
+  if (config.packageJson.kmwc?.analytics === false) {
+    addPass('analytics', 'analytics off on purpose (kmwc.analytics: false)');
+    return;
+  }
   const plausibleSiteId = getPlausibleSiteId(config.root);
+  if (!plausibleSiteId && config.examples.canonicalOrigin) {
+    addWarning(
+      'analytics',
+      `the example site is published at ${config.examples.canonicalOrigin} but counts no traffic`,
+      'set kmwc.analytics.plausibleSiteId to a Plausible site of its own, or "analytics": false'
+    );
+  }
   const sharingRepoIds = getSharedPlausibleSiteIds(config, registry, plausibleSiteId);
   if (sharingRepoIds.length) {
     addError(

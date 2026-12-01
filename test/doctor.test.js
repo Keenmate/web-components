@@ -51,6 +51,7 @@ const HEALTHY_PACKAGE_JSON = {
     prefix: 'dfx',
     ports: { dev: 12100, image: 12110 },
     examples: { canonicalOrigin: 'https://examples.web-doctor-fixture.keenmate.dev' },
+    analytics: { plausibleSiteId: 'pa-doctor-fixture' },
   },
 };
 
@@ -93,10 +94,10 @@ function createRepo(workspaceRoot, { packageJson = {}, files = {}, kmwc = {}, is
 }
 
 /** checkComponent on a fixture → { errors, warnings, passes } as "[check] message" lines. */
-function checkRepo(repo, { shouldCheckPackage = false, shouldRunRulebook = false, rulebookPath = repo.rulebookPath } = {}) {
+function checkRepo(repo, { shouldCheckPackage = false, shouldRunRulebook = false, shouldCheckRegistry = false, rulebookPath = repo.rulebookPath } = {}) {
   const config = getKmwcConfig(repo.root);
   config.rulebook.path = rulebookPath;
-  const results = checkComponent(config, { shouldCheckPackage, shouldRunRulebook, registry: FIXTURE_REGISTRY });
+  const results = checkComponent(config, { shouldCheckPackage, shouldRunRulebook, shouldCheckRegistry, registry: FIXTURE_REGISTRY });
   return { errors: getFindingLines(results, 'error'), warnings: getFindingLines(results, 'warning'), passes: getFindingLines(results, 'pass'), results };
 }
 
@@ -152,6 +153,28 @@ test('doctor e2e: config and dependencies', () => {
     assert.ok(findLine(warnings, /^\[config\] kmwc\.title not set/));
     assert.ok(findLine(warnings, /^\[config\] kmwc\.prefix not set/));
     assert.ok(findLine(warnings, /^\[config\] kmwc\.ports\.dev not set/));
+  });
+  // A published site counts its traffic; `"analytics": false` says it doesn't on purpose.
+  withRepo({ kmwc: { analytics: {} } }, (repo) => {
+    assert.ok(findLine(checkRepo(repo).warnings, /^\[analytics\] the example site is published at https:\/\/examples\.web-doctor-fixture\.keenmate\.dev but counts no traffic/));
+  });
+  withRepo({ kmwc: { analytics: false } }, (repo) => {
+    const { warnings, passes } = checkRepo(repo);
+    assert.ok(!findLine(warnings, /^\[analytics\]/));
+    assert.ok(findLine(passes, /^\[analytics\] analytics off on purpose/));
+  });
+});
+
+test('doctor e2e: the devkit range against the newest published devkit — a link passes, an unreachable registry warns', () => {
+  withRepo({}, (repo) => {
+    withEnvironment({ npm_config_registry: 'http://127.0.0.1:9/', npm_config_fetch_retries: '0' }, () => {
+      const { warnings } = checkRepo(repo, { shouldCheckRegistry: true });
+      assert.ok(findLine(warnings, /^\[deps\] @keenmate\/web-components-devkit \^1\.0\.0-rc10 — the newest published version not checked: `npm view/));
+    });
+  });
+  const linkedDevDependencies = { ...HEALTHY_PACKAGE_JSON.devDependencies, '@keenmate/web-components-devkit': 'file:../web-components' };
+  withRepo({ packageJson: { devDependencies: linkedDevDependencies } }, (repo) => {
+    assert.ok(findLine(checkRepo(repo, { shouldCheckRegistry: true }).passes, /^\[deps\] @keenmate\/web-components-devkit file:\.\.\/web-components \(a local checkout\)/));
   });
 });
 
@@ -229,6 +252,16 @@ test('doctor e2e: generated files and standard scripts', () => {
   });
   withRepo({ isSynced: false }, (repo) => {
     assert.ok(findLine(checkRepo(repo).warnings, /^\[scripts\] missing standard scripts: /));
+  });
+  // The e2e scripts may add a project (touch), but the workers and test:e2e:all's projects are the preset's.
+  const playwrightConfig = "import { definePlaywrightConfig } from '@keenmate/web-components-devkit/playwright';\nexport default definePlaywrightConfig();\n";
+  const e2eScripts = { 'test:e2e': 'playwright test --project=chromium --project=touch-chromium', 'test:e2e:all': 'playwright test --workers=4' };
+  withRepo({ files: { 'playwright.config.ts': playwrightConfig }, packageJson: { scripts: e2eScripts } }, (repo) => {
+    const scriptFindings = checkRepo(repo).results.filter((result) => result.checkName === 'scripts' && !result.message.startsWith('missing'));
+    assert.deepEqual(scriptFindings.map(({ message }) => message), [
+      '"test:e2e:all" is "playwright test --workers=4", standard is "playwright test" (every project; the preset sets the workers, Firefox ≤ 2)',
+    ]);
+    assert.match(scriptFindings[0].fixHint, /kmwc sync never rewrites an existing script/);
   });
 });
 
@@ -354,24 +387,24 @@ test('doctor e2e: run() prints the findings and exits 1 on an error, 0 when clea
   await withEnvironment({ KMWC_RULEBOOK_PATH: undefined }, async () => {
     await withRepo({ files: { 'examples-shared.css': 'body {}' } }, async (repo) => {
       process.env.KMWC_RULEBOOK_PATH = repo.rulebookPath;
-      const { exitCode, output } = await runQuietly(() => run({ root: repo.root, 'no-pack': true }, { registry: FIXTURE_REGISTRY }));
+      const { exitCode, output } = await runQuietly(() => run({ root: repo.root, 'no-pack': true, offline: true }, { registry: FIXTURE_REGISTRY }));
       assert.equal(exitCode, 1);
       assert.match(output, /✗ \[legacy\] examples-shared\.css is a local copy of a devkit-owned file\n {4}→ delete it/);
       assert.match(output, /✗ 1 error\(s\), 0 warning\(s\) \(--verbose lists passing checks\)/);
       assert.doesNotMatch(output, /✓ \[/, 'passes are hidden without --verbose');
 
-      const jsonRun = await runQuietly(() => run({ root: repo.root, 'no-pack': true, json: true }, { registry: FIXTURE_REGISTRY }));
+      const jsonRun = await runQuietly(() => run({ root: repo.root, 'no-pack': true, offline: true, json: true }, { registry: FIXTURE_REGISTRY }));
       const report = JSON.parse(jsonRun.output);
       assert.equal(jsonRun.exitCode, 1);
       assert.deepEqual([report.id, report.errorCount, report.warningCount], [FIXTURE_ID, 1, 0]);
     });
     await withRepo({ files: { 'rulebook-output.txt': 'FAIL C-RS-3 — no badges\n', 'rulebook-exit.txt': '1', 'VALIDATION-NOTES.md': '## C-RS-3 — on the docs site\n' } }, async (repo) => {
       process.env.KMWC_RULEBOOK_PATH = repo.rulebookPath;
-      const { exitCode, output } = await runQuietly(() => run({ root: repo.root, 'no-pack': true }, { registry: FIXTURE_REGISTRY }));
+      const { exitCode, output } = await runQuietly(() => run({ root: repo.root, 'no-pack': true, offline: true }, { registry: FIXTURE_REGISTRY }));
       assert.equal(exitCode, 0);
       // Both stand-in suites print the same output: one accepted failure each.
       assert.match(output, /ℹ 2 rulebook failure\(s\) accepted in VALIDATION-NOTES\.md \(--verbose lists them\)/);
-      const verboseRun = await runQuietly(() => run({ root: repo.root, 'no-pack': true, verbose: true }, { registry: FIXTURE_REGISTRY }));
+      const verboseRun = await runQuietly(() => run({ root: repo.root, 'no-pack': true, offline: true, verbose: true }, { registry: FIXTURE_REGISTRY }));
       assert.match(verboseRun.output, /✓ \[rulebook:readme-structure\] C-RS-3 accepted deviation/);
       assert.match(verboseRun.output, /✓ 0 error\(s\), 0 warning\(s\)$/);
     });

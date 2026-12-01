@@ -27,12 +27,13 @@ export async function loadPeerModule(root, moduleId) {
   return import(pathToFileURL(getRequireFromRoot(root).resolve(moduleId)).href);
 }
 
-/** The component's own @playwright/test; a missing install says how to add it. */
+/** The component's own @playwright/test; a missing install says how to add it, any other failure keeps its own message. */
 export function getPlaywright(root) {
   try {
     return getPeerModule(root, PLAYWRIGHT_MODULE_ID);
-  } catch {
-    throw new Error(`${PLAYWRIGHT_MODULE_ID} is not installed in this repo — npm i -D ${PLAYWRIGHT_MODULE_ID} && npx playwright install chromium`);
+  } catch (error) {
+    if (error.code !== 'MODULE_NOT_FOUND' || !error.message.includes(`'${PLAYWRIGHT_MODULE_ID}'`)) throw error;
+    throw new Error(`${PLAYWRIGHT_MODULE_ID} is not installed in this repo — npm i -D ${PLAYWRIGHT_MODULE_ID} && npx playwright install chromium`, { cause: error });
   }
 }
 

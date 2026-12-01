@@ -50,7 +50,8 @@ export interface KmwcPackageConfig {
     /** The Ctrl/Cmd+K chapter spotlight (search every page's chapters); default true. */
     isSpotlightEnabled?: boolean;
   };
-  analytics?: { plausibleSiteId?: string; plausibleHostUrl?: string };
+  /** `false`: the example site counts no traffic on purpose (doctor stops asking for a site id). */
+  analytics?: false | { plausibleSiteId?: string; plausibleHostUrl?: string };
   image?: {
     name?: string;
     container?: string;

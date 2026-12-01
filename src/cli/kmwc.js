@@ -30,10 +30,10 @@ const COMMANDS = {
   },
   doctor: {
     load: () => import('./commands/doctor.js'),
-    flags: { booleans: ['json', 'verbose', 'no-rulebook', 'no-pack'] },
+    flags: { booleans: ['json', 'verbose', 'no-rulebook', 'no-pack', 'offline'] },
     usage: `doctor [--json]           Check this repo against the devkit standard and the
                             BlissFramework rulebook (*.checks.sh), and that npm pack ships no
-                            dev-only files. --verbose, --no-rulebook, --no-pack.`,
+                            dev-only files. --verbose, --no-rulebook, --no-pack, --offline.`,
   },
   'check-vars': {
     load: () => import('./commands/check-vars.js'),

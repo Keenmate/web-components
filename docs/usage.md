@@ -130,9 +130,11 @@ Chromium, Firefox (at most 2 workers) and WebKit at 1440×1024; `hasTouchProject
 Pixel 7 and an iPhone 14 that run only `*.touch.spec.ts` (the desktop projects skip them).
 `projects` replaces the list — `getDefaultProjects(devices)` gives you the defaults to extend.
 Scripts: `test:e2e` = `--project=chromium` (development, the `/publish` gate), `test:e2e:all` =
-every project. On Windows, run WebKit on its own (`--project=webkit`). With a `vitest.config.*`,
+every project. Neither passes `--workers`, and `test:e2e:all` no `--project` — the preset owns
+both (doctor warns). On Windows, run WebKit on its own (`--project=webkit`). With a `vitest.config.*`,
 `kmwc sync` adds `test:unit` (`vitest run`) and `test:unit:watch`; the scaffold's config takes the
 build constants from `generateBuildDefines(getKmwcConfig())`, so `src/index.ts` imports under vitest.
+`make test` runs `test:unit` (nothing in a repo without unit tests).
 
 ### The base test
 

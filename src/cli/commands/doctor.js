@@ -13,15 +13,15 @@
  * the steps in cli/checks/ in order and prints what they found. Errors fail
  * (exit 1); warnings don't.
  */
-import { basename, join } from 'node:path';
+import { basename } from 'node:path';
 import { getKmwcConfig } from '../../config.js';
-import { LOCAL_STYLESHEET_FILE, REGISTRY_KINDS } from '../../constants.js';
+import { REGISTRY_KINDS } from '../../constants.js';
 import { getRegistry, getRegistryEntry } from '../../registry.js';
 import { getFileTextOrNull } from '../../helpers/file-system.js';
 import { getExamplePages } from '../../vite/index.js';
 import { createFindings, FINDING_LEVELS } from '../checks/findings.js';
 import { checkPackageConfig, checkDependencies, checkPresetConfigs, checkLegacyFiles, checkGeneratedFiles, checkRegistryEntry } from '../checks/repo-setup.js';
-import { checkPageCss } from '../checks/page-css.js';
+import { checkPageCss, getPageStylesheets } from '../checks/page-css.js';
 import { checkPageCode } from '../checks/page-code.js';
 import { checkPorts } from '../checks/ports.js';
 import { checkLibraryOutput } from '../checks/library-output.js';
@@ -57,18 +57,18 @@ const LEVEL_ICONS = { [FINDING_LEVELS.pass]: 'âœ“', [FINDING_LEVELS.warning]: 'â
 
 /**
  * What every step reads, read once: the config, the registry and this repo's entry, the
- * example pages (the ones the examples build builds) and examples-local.css.
+ * example pages (the ones the examples build builds) and the page stylesheets (examples-local.css and the ones they link).
  */
-function createCheckContext(config, { registry, shouldCheckPackage, shouldRunRulebook }) {
+function createCheckContext(config, { registry, shouldCheckPackage, shouldCheckRegistry, shouldRunRulebook }) {
   const pages = Object.values(getExamplePages(config)).map((pagePath) => ({ file: basename(pagePath), text: getFileTextOrNull(pagePath) ?? '' }));
-  const localStylesheetText = getFileTextOrNull(join(config.root, LOCAL_STYLESHEET_FILE));
   return {
     config,
     registry,
     registryEntry: getRegistryEntry(config.id, registry),
     pages,
-    localStylesheet: localStylesheetText == null ? null : { file: LOCAL_STYLESHEET_FILE, text: localStylesheetText },
+    pageStylesheets: getPageStylesheets(config.root, pages),
     shouldCheckPackage,
+    shouldCheckRegistry,
     shouldRunRulebook,
   };
 }
@@ -81,6 +81,7 @@ export function checkComponent(config, doctorConfig = {}) {
   const context = createCheckContext(config, {
     registry: doctorConfig.registry || getRegistry(),
     shouldCheckPackage: doctorConfig.shouldCheckPackage !== false,
+    shouldCheckRegistry: doctorConfig.shouldCheckRegistry !== false,
     shouldRunRulebook: doctorConfig.shouldRunRulebook !== false,
   });
   const findings = createFindings();
@@ -95,7 +96,7 @@ function renderFinding(result) {
 /** `registry` is for tests (fixture repos); the CLI always uses components.json. */
 export async function run(args, { registry } = {}) {
   const config = getKmwcConfig(args.root);
-  const results = checkComponent(config, { shouldRunRulebook: !args['no-rulebook'], shouldCheckPackage: !args['no-pack'], registry });
+  const results = checkComponent(config, { shouldRunRulebook: !args['no-rulebook'], shouldCheckPackage: !args['no-pack'], shouldCheckRegistry: !args.offline, registry });
   const getCount = (level) => results.filter((result) => result.level === level).length;
   const errorCount = getCount(FINDING_LEVELS.error);
   const warningCount = getCount(FINDING_LEVELS.warning);
