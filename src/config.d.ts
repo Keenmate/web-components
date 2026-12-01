@@ -99,7 +99,7 @@ export interface KmwcConfig {
   packageJson: Record<string, any>;
   id: string;
   packageName: string;
-  kind: string;
+  kind: 'component' | 'library' | 'showcase' | 'docs' | 'test';
   version: string;
   title: string;
   tagline: string;

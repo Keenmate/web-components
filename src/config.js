@@ -14,7 +14,7 @@
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { DEVKIT_ROOT } from './devkit-root.js';
-import { REGISTRY_KINDS, SOCIAL_IMAGE_FILE } from './constants.js';
+import { DEFAULT_DEV_PORT, DEFAULT_LICENSE, KEENMATE_AUTHOR, REGISTRY_KINDS, SOCIAL_IMAGE_FILE } from './constants.js';
 import { getRegistry, getRegistryEntry, PREVIEW_PORT_OFFSET, IMAGE_PORT_OFFSET } from './registry.js';
 import { DEFAULT_RULEBOOK_PATH, getRulebookPath } from './rulebook.js';
 import { getJsonFile } from './helpers/file-system.js';
@@ -51,7 +51,6 @@ export { mapToTitleCase, mapToPascalCase } from './helpers/text.js';
 
 /** Kinds a package inside a repo (`kmwc.packages`) can have. */
 const PACKAGE_KINDS = [REGISTRY_KINDS.component, REGISTRY_KINDS.library];
-const DEFAULT_DEV_PORT = 5173;
 
 export function getDevkitPackageJson() {
   return getJsonFile(join(DEVKIT_ROOT, 'package.json'));
@@ -136,8 +135,8 @@ export function mapKmwcConfig(packageJson, root = process.cwd(), { registry = ge
     prefix: packageConfig.prefix || '',
     repository: getRepositoryUrl(packageJson),
     homepage: packageJson.homepage || '',
-    author: typeof packageJson.author === 'string' ? packageJson.author : packageJson.author?.name || 'Keenmate s.r.o.',
-    license: packageJson.license || 'MIT',
+    author: typeof packageJson.author === 'string' ? packageJson.author : packageJson.author?.name || KEENMATE_AUTHOR,
+    license: packageJson.license || DEFAULT_LICENSE,
     library: {
       shouldBuild: library.shouldBuild ?? true,
       entry: library.entry || 'src/index.ts',

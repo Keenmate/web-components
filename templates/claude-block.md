@@ -77,7 +77,7 @@ locally — every local fork is how they drifted apart.
   `listen`, `nextTick`, `stubMatchMedia` …) — never a hand-written copy (C-TE-16); a gap is fixed in
   core. Tool versions (vite, vitest, happy-dom, jsdom,
   `@playwright/test`) and `engines.node` stay inside the devkit's `peerDependencies` — bump there
-  first (doctor `deps`, rulebook C-TE-15).
+  first (doctor `dependencies`, rulebook C-TE-15).
 - **Found a bug in a shared helper?** Fix it in `../web-components` (so every
   component gets it), not here. Say so in your summary if you can't.
 - **Never ship AI-assistant files:** `package.json` `files` must keep

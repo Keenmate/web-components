@@ -6,6 +6,7 @@
 import { getStartTags, mapToDecodedHtml } from '../../helpers/html.js';
 import { getLineNumber, mapToBlankedText } from '../../helpers/text.js';
 import { getLanguageCodeBlocks } from '../../vite/page-composer.js';
+import { CHECK_NAMES } from './findings.js';
 
 /**
  * A hand-written code block that deliberately doesn't mirror a demo (an API reference,
@@ -124,21 +125,21 @@ export function checkPageCode({ pages }, { addPass, addWarning }) {
   const copiedSnippetSources = pages.map(({ file, text }) => ({ file, copiedSnippets: getCopiedDemoSnippets(text) })).filter((source) => source.copiedSnippets.length);
   for (const { file, copiedSnippets } of copiedSnippetSources) {
     addWarning(
-      'pages',
+      CHECK_NAMES.pages,
       `${file} line(s) ${copiedSnippets.map(({ line }) => line).join(', ')}: ${copiedSnippets.length} hand-copied snippet(s) of a live demo (first: ${copiedSnippets[0].reason})`,
       `wrap the demo in <kmwc-demo> (devkit docs/examples.md › Fragment pages); a reference snippet that mirrors no demo on purpose: ${SNIPPET_ATTRIBUTE} on the block`
     );
   }
-  if (!copiedSnippetSources.length) addPass('pages', 'no hand-copied snippets of a live demo');
+  if (!copiedSnippetSources.length) addPass(CHECK_NAMES.pages, 'no hand-copied snippets of a live demo');
 
   // data-language promises highlighting; markup in the code (old highlight spans, an unescaped <) silently loses it.
   const unhighlightedSources = pages.map(({ file, text }) => ({ file, unhighlightedBlocks: getUnhighlightedCodeBlocks(text) })).filter((source) => source.unhighlightedBlocks.length);
   for (const { file, unhighlightedBlocks } of unhighlightedSources) {
     addWarning(
-      'pages',
+      CHECK_NAMES.pages,
       `${file} line(s) ${unhighlightedBlocks.map(({ line }) => line).join(', ')}: ${unhighlightedBlocks.length} data-language code block(s) left unhighlighted — the code holds markup`,
       'the code must be plain escaped text: drop hand-made highlight spans and buttons, write < as &lt;'
     );
   }
-  if (!unhighlightedSources.length) addPass('pages', 'every data-language code block can be highlighted');
+  if (!unhighlightedSources.length) addPass(CHECK_NAMES.pages, 'every data-language code block can be highlighted');
 }

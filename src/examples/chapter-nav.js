@@ -15,7 +15,7 @@
  */
 import { ensureSectionAnchors } from './sections.js';
 import { createButton } from './dom.js';
-import { ACTIVE_CHAPTER_OFFSET_PX, CHAPTER_NAV_CLASSES, CHAPTER_NAV_ITEMS_GLOBAL, CHAPTER_NAV_PANEL_ID, DEFAULT_INDEX_HREF } from './constants.js';
+import { ACTIVE_CHAPTER_OFFSET_PX, CHAPTER_NAV_CLASSES, CHAPTER_NAV_LABELS, CHAPTER_NAV_ITEMS_GLOBAL, CHAPTER_NAV_PANEL_ID, DEFAULT_INDEX_HREF } from './constants.js';
 
 let floatingUiPromise = null;
 function loadFloatingUi() {
@@ -68,19 +68,20 @@ export function mountChapterNav(navConfig = {}) {
   const panelElement = document.createElement('nav');
   panelElement.className = CHAPTER_NAV_CLASSES.panel;
   panelElement.id = CHAPTER_NAV_PANEL_ID;
-  panelElement.setAttribute('aria-label', isCrossPage ? 'Examples' : 'On this page');
+  const titleText = isCrossPage ? CHAPTER_NAV_LABELS.crossPageTitle : CHAPTER_NAV_LABELS.pageTitle;
+  panelElement.setAttribute('aria-label', titleText);
 
   if (!isCrossPage && indexHref) {
     const backLink = document.createElement('a');
     backLink.className = CHAPTER_NAV_CLASSES.back;
     backLink.href = indexHref;
-    backLink.textContent = '← Back to Examples';
+    backLink.textContent = CHAPTER_NAV_LABELS.backLink;
     panelElement.appendChild(backLink);
   }
 
   const titleElement = document.createElement('div');
   titleElement.className = CHAPTER_NAV_CLASSES.title;
-  titleElement.textContent = isCrossPage ? 'Examples' : 'On this page';
+  titleElement.textContent = titleText;
   panelElement.appendChild(titleElement);
 
   const listElement = document.createElement('ul');

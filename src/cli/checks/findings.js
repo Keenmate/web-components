@@ -6,6 +6,27 @@
 
 export const FINDING_LEVELS = { pass: 'pass', warning: 'warning', error: 'error' };
 
+/** The `[name]` each finding is printed under (and `checkName` in `--json`); a rulebook suite's is `rulebook:<suite>`. */
+export const CHECK_NAMES = {
+  config: 'config',
+  dependencies: 'dependencies',
+  vite: 'vite',
+  playwright: 'playwright',
+  legacy: 'legacy',
+  pages: 'pages',
+  sync: 'sync',
+  scripts: 'scripts',
+  registry: 'registry',
+  ports: 'ports',
+  library: 'library',
+  workspace: 'workspace',
+  coreLoader: 'core-loader',
+  variables: 'variables',
+  analytics: 'analytics',
+  packageContents: 'package-contents',
+  rulebook: 'rulebook',
+};
+
 /** A findings list with one `add*` per level. `isAcceptedDeviation`: a rulebook failure VALIDATION-NOTES.md accepts. */
 export function createFindings() {
   const results = [];

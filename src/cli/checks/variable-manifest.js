@@ -23,6 +23,7 @@ import { MANIFEST_SCHEMA_URL } from '../../constants.js';
 import { mapToCssWithoutComments } from '../../helpers/css.js';
 import { getFilesRecursive, getJsonFile } from '../../helpers/file-system.js';
 import { mapToRegExpSource } from '../../helpers/text.js';
+import { CHECK_NAMES } from './findings.js';
 
 const STYLESHEET_EXTENSIONS = new Set(['.css', '.scss', '.sass', '.less', '.pcss']);
 export const CHECK_MODES = { declared: 'declared', consumed: 'consumed', off: 'off' };
@@ -78,7 +79,7 @@ export function checkManifestVariables({ cssText, manifest, prefix, internalVari
 }
 
 /** Is the verdict free of differences? */
-export function isManifestInSync(verdict) {
+function isManifestInSync(verdict) {
   return !VERDICT_DIFFERENCE_KEYS.some((key) => verdict[key].length);
 }
 
@@ -112,25 +113,25 @@ export function checkVariableManifest({ config }, { addPass, addWarning, addErro
   try {
     manifestVerdict = getManifestVerdict(config);
   } catch (error) {
-    addError('vars', `kmwc check-vars can't run: ${error.message}`, 'fix kmwc.cssVariables (sources / manifest / prefix)');
+    addError(CHECK_NAMES.variables, `kmwc check-vars can't run: ${error.message}`, 'fix kmwc.cssVariables (sources / manifest / prefix)');
     return;
   }
   const { verdict, prefix, schemaUrl, skippedReason } = manifestVerdict;
   if (skippedReason) return;
   if (schemaUrl !== MANIFEST_SCHEMA_URL) {
     addWarning(
-      'vars',
+      CHECK_NAMES.variables,
       schemaUrl ? `the manifest's $schema is ${schemaUrl}, not the published schema` : "the manifest has no $schema — editors can't validate or autocomplete it",
       `set "$schema": "${MANIFEST_SCHEMA_URL}"`
     );
   }
   const fixHint = 'edit the manifest to match the CSS (npm run check:vars lists every name)';
   const renderNames = (names) => names.map((name) => `--${name}`).join(', ');
-  if (verdict.missingBaseVariables.length) addError('vars', `--base-* read in CSS but missing from the manifest: ${renderNames(verdict.missingBaseVariables)}`, fixHint);
-  if (verdict.unusedBaseVariables.length) addError('vars', `--base-* in the manifest but not read in CSS: ${renderNames(verdict.unusedBaseVariables)}`, fixHint);
-  if (verdict.unusedComponentVariables.length) addError('vars', `--${prefix}-* in the manifest but not in CSS: ${renderNames(verdict.unusedComponentVariables)}`, fixHint);
+  if (verdict.missingBaseVariables.length) addError(CHECK_NAMES.variables, `--base-* read in CSS but missing from the manifest: ${renderNames(verdict.missingBaseVariables)}`, fixHint);
+  if (verdict.unusedBaseVariables.length) addError(CHECK_NAMES.variables, `--base-* in the manifest but not read in CSS: ${renderNames(verdict.unusedBaseVariables)}`, fixHint);
+  if (verdict.unusedComponentVariables.length) addError(CHECK_NAMES.variables, `--${prefix}-* in the manifest but not in CSS: ${renderNames(verdict.unusedComponentVariables)}`, fixHint);
   if (verdict.undocumentedComponentVariables.length) {
-    addWarning('vars', `--${prefix}-* in CSS but missing from the manifest: ${renderNames(verdict.undocumentedComponentVariables)}`, `${fixHint}; runtime internals go in kmwc.cssVariables.internalVariables`);
+    addWarning(CHECK_NAMES.variables, `--${prefix}-* in CSS but missing from the manifest: ${renderNames(verdict.undocumentedComponentVariables)}`, `${fixHint}; runtime internals go in kmwc.cssVariables.internalVariables`);
   }
-  if (isManifestInSync(verdict)) addPass('vars', `variable manifest in sync — ${verdict.counts.base} base, ${verdict.counts.component} component vars`);
+  if (isManifestInSync(verdict)) addPass(CHECK_NAMES.variables, `variable manifest in sync — ${verdict.counts.base} base, ${verdict.counts.component} component vars`);
 }

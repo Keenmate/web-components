@@ -1,15 +1,24 @@
 /**
  * The platform's modifier key in specs. Core's `Mod` is ⌘ on Apple platforms and Ctrl elsewhere,
- * decided from the page's user agent — and Playwright's Desktop Safari reports a Mac user agent on
- * every host OS, while its `ControlOrMeta` follows the host. So a spec asks the page, like core.
+ * decided in the page: the page setting `window.components.os`, else Client Hints, then
+ * `navigator.platform`, then the user agent (core environment.ts `getOS` / `detectOS`, 2aa5627).
+ * Playwright's WebKit keeps a Mac user agent on every host but reports the host in
+ * `navigator.platform`, and Playwright's `ControlOrMeta` follows the host — so a spec asks the page,
+ * in core's order.
  */
 
-/** Does the page report an Apple platform (macOS, iOS, iPadOS) — core's ⌘ instead of Ctrl? */
+/** Does the page see an Apple platform (macOS, iOS, iPadOS) — core's ⌘ instead of Ctrl? */
 export function checkApplePlatform(page) {
   return page.evaluate(() => {
-    const platform = navigator.userAgentData?.platform;
-    if (platform) return /^(macOS|iOS)$/i.test(platform);
-    return /Macintosh|Mac OS X|iPhone|iPad/i.test(navigator.userAgent);
+    // window.components.os: an OS family the page set, or 'auto' (detect) — set before core loads too.
+    const pageOs = window.components?.os;
+    if (pageOs && pageOs !== 'auto') return pageOs === 'ios' || pageOs === 'macos';
+    const clientHintsPlatform = navigator.userAgentData?.platform?.toLowerCase();
+    if (clientHintsPlatform) return /mac|ios/.test(clientHintsPlatform) && !clientHintsPlatform.includes('android');
+    const platform = (navigator.platform ?? '').toLowerCase();
+    if (/iphone|ipad|ipod/.test(platform) || platform.startsWith('mac')) return true;
+    if (platform.startsWith('win') || /linux|android/.test(platform)) return false;
+    return /iphone|ipod|ipad|macintosh|mac os x/i.test(navigator.userAgent);
   });
 }
 

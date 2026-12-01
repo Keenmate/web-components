@@ -26,6 +26,7 @@
  */
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { getLineNumber, mapToRegExpSource } from '../src/helpers/text.js';
 
 const FIXTURES_IMPORT = '@keenmate/web-components-devkit/fixtures';
 const RESERVED_KEYS = ['events', 'calls', 'clipboard', 'kit'];
@@ -53,10 +54,6 @@ const followUps = [];
 
 function addFollowUp(file, line, text) {
   followUps.push(`${file}${line ? `:${line}` : ''}  ${text}`);
-}
-
-function getLineNumber(text, index) {
-  return text.slice(0, index).split('\n').length;
 }
 
 /** Compared without line endings (a working copy can mix them); written with the file's first one. */
@@ -240,16 +237,12 @@ function migrateSpec(name) {
   return writeIfChanged(file, original, text, newline);
 }
 
-function escapeRegExp(text) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
 /** `<receiver>.tree` → `<receiver>.fixture.tree` for every page global (not already under fixture). */
 function renamePageGlobals(text, receiver) {
   if (pageGlobals.size === 0) return text;
   const names = [...pageGlobals].join('|');
   // Not a property of something else (`x.window.tree`), but a spread (`...window.tree`) is fine.
-  const pattern = new RegExp(`(?<=^|[^\\w.$]|\\.\\.\\.)${escapeRegExp(receiver)}\\.(${names})\\b`, 'gm');
+  const pattern = new RegExp(`(?<=^|[^\\w.$]|\\.\\.\\.)${mapToRegExpSource(receiver)}\\.(${names})\\b`, 'gm');
   return text.replace(pattern, `${receiver}.fixture.$1`);
 }
 
@@ -268,7 +261,7 @@ function ensureHooksCall(html, label) {
   const moduleEnd = html.indexOf('</script>', moduleStart);
   let body = html.slice(moduleStart, moduleEnd);
   if (!body.includes('window.fixture.') || body.includes('ensureFixtureHooks()')) return html;
-  const importMatch = body.match(new RegExp(`import \\{ ([^}]*) \\} from '${escapeRegExp(FIXTURES_IMPORT)}'(;?)`));
+  const importMatch = body.match(new RegExp(`import \\{ ([^}]*) \\} from '${mapToRegExpSource(FIXTURES_IMPORT)}'(;?)`));
   if (!importMatch) {
     addFollowUp(label, getLineNumber(html, moduleStart), 'uses window.fixture without the fixtures import — add ensureFixtureHooks()');
     return html;

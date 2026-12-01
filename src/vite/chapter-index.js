@@ -18,7 +18,7 @@ import { generateSlug, generateUniqueId, getChapterCode, getChapterTitle } from 
 import { mapToPlainText } from '../helpers/html.js';
 
 /** Pages that are not part of the chapter index (the landing page has cards, not chapters). */
-export const UNINDEXED_PAGE_NAMES = ['index'];
+const UNINDEXED_PAGE_NAMES = ['index'];
 
 const COMMENT_SCRIPT_OR_STYLE_PATTERN = /<!--[\s\S]*?-->|<script\b[^>]*>[\s\S]*?<\/script>|<style\b[^>]*>[\s\S]*?<\/style>/gi;
 const HEADING_PATTERN = /<h2\b[^>]*>([\s\S]*?)<\/h2>/gi;

@@ -76,7 +76,7 @@ const DOCUMENT_START_PATTERN = /^\ufeff?(?:\s|<!--[\s\S]*?-->)*<(?:!doctype\b|ht
  * Apply `mapper` to the text OUTSIDE HTML comments only, so a usage example in
  * a comment (`<!-- <kmwc-include src="…"> -->`) is never expanded.
  */
-export function mapOutsideComments(html, mapper, skippedPattern = HTML_COMMENT_PATTERN) {
+function mapOutsideComments(html, mapper, skippedPattern = HTML_COMMENT_PATTERN) {
   let mappedHtml = '';
   let lastIndex = 0;
   for (const skipped of html.matchAll(skippedPattern)) {
@@ -117,7 +117,7 @@ export function insertBeforeBodyEnd(html, bodyHtml) {
 }
 
 /** `preview-class="x" code` → { previewClass: 'x', code: '' } */
-export function getAttributes(attributeText) {
+function getAttributes(attributeText) {
   return Object.fromEntries([...getTagAttributes(attributeText)].map(([name, value]) => [mapToCamelCase(name), value]));
 }
 
@@ -205,7 +205,7 @@ function renderDemo(demoTag, attributeText, innerHtml, highlightCode) {
  * in it (hand-made highlight spans, a button, an unescaped `<`) leaves it as written.
  * Doctor reports the blocks that aren't, from this same rule.
  */
-export function parseLanguageCodeBlock(attributeText, contentHtml) {
+function parseLanguageCodeBlock(attributeText, contentHtml) {
   const { class: className = '', dataLanguage } = getAttributes(attributeText);
   if (!dataLanguage || className.split(/\s+/).includes(DEMO_CLASSES.code)) return null;
   const [, openingTags, codeHtml, closingTags] = contentHtml.match(CODE_BLOCK_CONTENT_PATTERN);
@@ -248,7 +248,7 @@ export function renderLanguageCodeBlocks(html, { pagePath = 'page', highlightCod
 }
 
 /** Read and remove the page's <meta name="kmwc:…"> tags (`kmwc:body-class` → `bodyClass`). */
-export function parsePageMeta(html) {
+function parsePageMeta(html) {
   const pageMeta = {};
   const htmlWithoutMeta = mapOutsideComments(html, (text) =>
     text.replace(PAGE_META_PATTERN, (metaTag, name, content) => {
@@ -262,7 +262,7 @@ export function parsePageMeta(html) {
 export const isFragment = (html) => !DOCUMENT_START_PATTERN.test(html);
 
 /** Wrap a fragment page in the devkit layout. */
-export function renderLayout(fragmentHtml, { config, pagePath }) {
+function renderLayout(fragmentHtml, { config, pagePath }) {
   const { pageMeta, htmlWithoutMeta } = parsePageMeta(fragmentHtml);
   const layout = pageMeta.layout || DEFAULT_LAYOUT;
   if (!LAYOUTS.includes(layout)) throw new Error(`kmwc: ${pagePath}: unknown kmwc:layout "${layout}" (${LAYOUTS.join(' | ')})`);
@@ -340,7 +340,7 @@ export function renderPage(html, { config, pagePath, readFile, highlightCode }) 
 
 
 /** The page's public URL, or '' without kmwc.examples.canonicalOrigin (a preview URL must be absolute). */
-export function getCanonicalPageUrl(canonicalOrigin, pagePath) {
+function getCanonicalPageUrl(canonicalOrigin, pagePath) {
   if (!canonicalOrigin) return '';
   return mapToUrlWithoutTrailingSlash(canonicalOrigin) + (pagePath === INDEX_PAGE_PATH ? '/' : pagePath);
 }
@@ -357,7 +357,7 @@ export function getSocialImageUrl(socialImage, canonicalOrigin) {
  * what Slack, Teams, X, LinkedIn or a chat app read when a link is pasted. Values
  * are plain text (escaped here); a tag with no value is left out.
  */
-export function renderSocialMeta({ title, description, siteName, url, imageUrl, shouldSkipDescription = false }) {
+function renderSocialMeta({ title, description, siteName, url, imageUrl, shouldSkipDescription = false }) {
   const tags = [
     !shouldSkipDescription && ['name', 'description', description],
     ['property', 'og:type', 'website'],

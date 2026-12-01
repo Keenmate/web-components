@@ -3,7 +3,7 @@
  * Synchronous on purpose: the CLI reads a handful of small files per run.
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 const DEFAULT_JSON_INDENTATION = '  ';
 
@@ -29,6 +29,18 @@ export function getJsonFileOrNull(filePath) {
 export function writeJsonFile(filePath, value) {
   const indentation = getFileTextOrNull(filePath)?.match(/^[ \t]+(?=")/m)?.[0] || DEFAULT_JSON_INDENTATION;
   writeFileSync(filePath, JSON.stringify(value, null, indentation) + '\n');
+}
+
+/**
+ * `<ancestor>/<relativePath>` for the nearest ancestor of `startPath` (itself included) that has it,
+ * or null: a hoisted node_modules package, a checkout next to a parent folder.
+ */
+export function getNearestAncestorPath(startPath, relativePath) {
+  for (let directory = resolve(startPath); ; directory = dirname(directory)) {
+    const candidatePath = join(directory, relativePath);
+    if (existsSync(candidatePath)) return candidatePath;
+    if (dirname(directory) === directory) return null;
+  }
 }
 
 /** The first of `fileNames` that exists under `root`, or null. */

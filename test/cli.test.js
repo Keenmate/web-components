@@ -9,7 +9,7 @@ import { mapKmwcConfig } from '../src/config.js';
 import { DEVKIT_ROOT } from '../src/devkit-root.js';
 import { checkManifestVariables } from '../src/cli/checks/variable-manifest.js';
 import { checkVersionForTag } from '../src/cli/commands/check-release.js';
-import { checkPrefix, generatePrefix, getReservedPrefixes } from '../src/cli/commands/new.js';
+import { checkPrefix, generatePrefix, getReservedPrefixes, getRulebookPrefix } from '../src/cli/commands/new.js';
 import { parseArgs } from '../src/cli/args.js';
 import { parseWidths, getPageProblems, getSelectorSubject, getPageRules, DEFAULT_WIDTHS } from '../src/cli/commands/check-pages.js';
 import { createPackageJson, withTemporaryDirectory } from './fixtures.js';
@@ -55,6 +55,17 @@ test('new: prefix intake — derivation, format, reservations', () => {
   assert.match(checkPrefix('x', reservedPrefixes), /2–4 lowercase/);
   assert.match(checkPrefix('Ab', reservedPrefixes), /2–4 lowercase/);
   assert.equal(checkPrefix('cpk', reservedPrefixes), null);
+
+  // A prefix the rulebook reserved for a planned package is that package's own.
+  withTemporaryDirectory('kmwc-prefixes-', (temporaryPath) => {
+    writeFileSync(join(temporaryPath, 'base-variables.md'), '| Component | Prefix | Example |\n|---|---|---|\n| `@keenmate/web-player` | `wp` | `--wp-control-bg` |\n| `@keenmate/web-grid` | `wg` | `--wg-x` |\n');
+    const registry = { components: [] };
+    assert.equal(getRulebookPrefix('@keenmate/web-player', temporaryPath), 'wp');
+    assert.equal(getRulebookPrefix('@keenmate/web-colorpicker', temporaryPath), null);
+    assert.ok(getReservedPrefixes(registry, temporaryPath).has('wp'), 'taken for every other package');
+    const ownPrefixes = getReservedPrefixes(registry, temporaryPath, { packageName: '@keenmate/web-player' });
+    assert.ok(!ownPrefixes.has('wp') && ownPrefixes.has('wg'));
+  });
 });
 
 test('new --minimal: the overlay only replaces scaffold files, never adds new ones', () => {

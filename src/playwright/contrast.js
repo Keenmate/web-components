@@ -91,7 +91,16 @@ export function getContrastRatio(foreground, background) {
  * @param {import('@playwright/test').Page | import('@playwright/test').Locator} pageOrLocator
  * @param {string[]} colors
  */
-export function getRgbaColors(pageOrLocator, colors) {
+export async function getRgbaColors(pageOrLocator, colors) {
+  const toByte = (channel) => Math.round(channel);
+  return (await getProbedColors(pageOrLocator, colors)).map(([red, green, blue, alpha]) => `rgba(${toByte(red)}, ${toByte(green)}, ${toByte(blue)}, ${alpha})`);
+}
+
+/**
+ * The one in-page conversion: CSS colours → `[r, g, b, a]` at full precision (channels clamped to
+ * 0–255), each read from a probe inside the locator's element (the document root for a Page).
+ */
+function getProbedColors(pageOrLocator, colors) {
   return pageOrLocator.evaluate((...evaluateArgs) => {
     // page.evaluate passes (arg), locator.evaluate passes (element, arg).
     const [contextElement, colorList] = evaluateArgs.length > 1 ? evaluateArgs : [document.documentElement, evaluateArgs[0]];
@@ -108,9 +117,8 @@ export function getRgbaColors(pageOrLocator, colors) {
       probe.remove();
       const numbers = (resolved.match(/-?[\d.]+(?:e-?\d+)?/g) ?? []).map(Number);
       const [red, green, blue] = resolved.startsWith('color(') ? numbers.slice(0, 3).map((channel) => channel * 255) : numbers.slice(0, 3);
-      const alpha = numbers.length > 3 ? numbers[3] : 1;
-      const toByte = (channel) => Math.round(Math.min(255, Math.max(0, channel)));
-      return `rgba(${toByte(red)}, ${toByte(green)}, ${toByte(blue)}, ${alpha})`;
+      const clamp = (channel) => Math.min(255, Math.max(0, channel));
+      return [clamp(red), clamp(green), clamp(blue), numbers.length > 3 ? numbers[3] : 1];
     });
   }, colors);
 }
@@ -129,40 +137,26 @@ export function getRgbaColors(pageOrLocator, colors) {
  * @param {{ canvasColor?: string, foregroundProperty?: string }} [config]
  */
 export async function getRenderedColors(locator, { canvasColor, foregroundProperty = 'color' } = {}) {
-  const { color, backgrounds, canvas } = await locator.evaluate((element, [requestedCanvasColor, colorProperty]) => {
+  // The computed colours, in the page: the element's, its flat-tree ancestors' backgrounds (slots and
+  // shadow hosts included) and the canvas — the `Canvas` system colour (or `canvasColor`), resolved
+  // against the root's color-scheme on a probe there.
+  const { colorText, backgroundTexts, canvasText } = await locator.evaluate((element, [requestedCanvasColor, colorProperty]) => {
     const getParent = (node) => node.assignedSlot ?? node.parentElement ?? (node.parentNode instanceof ShadowRoot ? node.parentNode.host : null);
-    // sRGB through a probe in the element's own tree (not a canvas: Firefox's misreads color(srgb …)).
-    const root = element.getRootNode();
-    const probeParent = root instanceof ShadowRoot ? root : document.documentElement;
-    const getRgba = (colorText) => {
-      const probe = document.createElement('i');
-      probe.style.color = `color(from ${colorText} srgb r g b / alpha)`;
-      if (!probe.style.color) probe.style.color = colorText;
-      probeParent.append(probe);
-      const resolved = getComputedStyle(probe).color;
-      probe.remove();
-      const numbers = (resolved.match(/-?[\d.]+(?:e-?\d+)?/g) ?? []).map(Number);
-      const [red, green, blue] = resolved.startsWith('color(') ? numbers.slice(0, 3).map((channel) => channel * 255) : numbers.slice(0, 3);
-      const toByte = (channel) => Math.min(255, Math.max(0, channel));
-      return [toByte(red), toByte(green), toByte(blue), numbers.length > 3 ? numbers[3] : 1];
-    };
-    const getCanvasColor = () => {
-      // The Canvas system colour resolves against the root's color-scheme — read it from a probe there.
-      const probe = document.createElement('div');
-      probe.style.cssText = 'position:absolute;width:0;height:0;background-color:Canvas';
-      document.documentElement.append(probe);
-      const canvasText = getComputedStyle(probe).backgroundColor;
-      probe.remove();
-      return canvasText;
-    };
-    const backgroundList = [];
-    for (let node = element; node; node = getParent(node)) {
-      const background = getRgba(getComputedStyle(node).backgroundColor);
-      if (background[3] > 0) backgroundList.push(background);
-      if (background[3] === 1) break;
-    }
-    return { color: getRgba(getComputedStyle(element).getPropertyValue(colorProperty)), backgrounds: backgroundList, canvas: getRgba(requestedCanvasColor ?? getCanvasColor()) };
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:absolute;width:0;height:0';
+    probe.style.backgroundColor = requestedCanvasColor ?? 'Canvas';
+    document.documentElement.append(probe);
+    const resolvedCanvasText = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    const ancestorBackgroundTexts = [];
+    for (let node = element; node; node = getParent(node)) ancestorBackgroundTexts.push(getComputedStyle(node).backgroundColor);
+    return { colorText: getComputedStyle(element).getPropertyValue(colorProperty), backgroundTexts: ancestorBackgroundTexts, canvasText: resolvedCanvasText };
   }, [canvasColor, foregroundProperty]);
+  // Computed colours are absolute (no var(), no light-dark()), so the probe's place doesn't matter.
+  const [color, canvas, ...ancestorBackgrounds] = await getProbedColors(locator, [colorText, canvasText, ...backgroundTexts]);
+  // Stacked from the element out, until the first opaque one; fully transparent ones paint nothing.
+  const opaqueIndex = ancestorBackgrounds.findIndex((layer) => layer[3] === 1);
+  const backgrounds = ancestorBackgrounds.slice(0, opaqueIndex === -1 ? undefined : opaqueIndex + 1).filter((layer) => layer[3] > 0);
   const background = backgrounds.reduceRight((painted, layer) => getCompositeColor(layer, painted), getCompositeColor(canvas, WHITE));
   return { foreground: getCompositeColor(color, background), background };
 }

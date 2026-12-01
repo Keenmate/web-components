@@ -10,7 +10,7 @@
  * Each table is watched: rows a page script adds or replaces later (a live
  * readout, `innerHTML` / `replaceChildren`) are labelled as they arrive.
  */
-import { STACKED_TABLE_ROLES, STACKED_TABLE_SELECTOR } from './constants.js';
+import { STACKED_TABLE_LABEL_ATTRIBUTE, STACKED_TABLE_ROLES, STACKED_TABLE_SELECTOR } from './constants.js';
 
 const observedTables = new WeakSet();
 
@@ -28,8 +28,8 @@ function reconcileStackedTableLabels(table) {
   const labels = getColumnLabels(table);
   for (const row of table.rows) {
     for (const [columnIndex, cell] of getCellsByColumn(row)) {
-      if (cell.tagName === 'TD' && !cell.hasAttribute('data-label') && labels[columnIndex]) {
-        cell.setAttribute('data-label', labels[columnIndex]);
+      if (cell.tagName === 'TD' && !cell.hasAttribute(STACKED_TABLE_LABEL_ATTRIBUTE) && labels[columnIndex]) {
+        cell.setAttribute(STACKED_TABLE_LABEL_ATTRIBUTE, labels[columnIndex]);
       }
     }
   }

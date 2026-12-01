@@ -1,4 +1,8 @@
 import type { Locator, Page, PlaywrightTestConfig, Project, Response, TestType, PlaywrightTestArgs, PlaywrightTestOptions, PlaywrightWorkerArgs, PlaywrightWorkerOptions, Expect } from '@playwright/test';
+import type { ClipboardApiName, RecordedCall, RecordedEvent } from '../fixtures/index.js';
+
+/** What the recorders write — declared once, by the page side (/fixtures). */
+export type { ClipboardApiName, RecordedCall, RecordedEvent };
 
 export type {
   Browser,
@@ -41,7 +45,7 @@ export const DEV_SERVER_HOST: string;
 
 // ── The base test ────────────────────────────────────────────────────────────
 
-export interface ConsoleMessageRecord {
+export interface RecordedConsoleMessage {
   type: string;
   text: string;
 }
@@ -50,7 +54,7 @@ export interface BaseTestFixtures {
   /** Uncaught page errors; the test fails when it isn't empty at the end. Empty it to accept an expected error. */
   pageErrors: string[];
   /** Console messages of the page, in order. */
-  consoleMessages: ConsoleMessageRecord[];
+  consoleMessages: RecordedConsoleMessage[];
 }
 
 export interface BaseTestOptions {
@@ -65,29 +69,6 @@ export const expect: Expect<{}>;
 
 // ── Fixture pages ────────────────────────────────────────────────────────────
 
-/** One event recorded by a recorder (`attachEventRecorder()`, page or spec side). */
-export interface RecordedEvent<TDetail = unknown> {
-  name: string;
-  /** `<tag#id>` of what dispatched the event. */
-  target: string;
-  /** `<tag#id>` (or `[#document]`, `[window]`) of where the recorder listens. */
-  currentTarget: string;
-  /** The event's detail, made serializable — or what the recorder's `mapDetail` returned. */
-  detail: TDetail;
-  bubbles: boolean;
-  composed: boolean;
-  /** Place in the page's one timeline of events and calls. */
-  order: number;
-}
-
-/** One call recorded by a `createCallRecorder()` callback. */
-export interface RecordedCall<TArgs extends unknown[] = unknown[]> {
-  name: string;
-  args: TArgs;
-  /** Place in the page's one timeline of events and calls. */
-  order: number;
-}
-
 export type RecordedTimelineEntry = ({ kind: 'event' } & RecordedEvent) | ({ kind: 'call' } & RecordedCall);
 
 /** `'selection'` → `/test/selection.html` (a query or hash kept; a path starting with `/` taken as-is). */
@@ -96,15 +77,15 @@ export function getFixtureUrl(area: string): string;
 export function waitForFixtureReady(page: Page): Promise<void>;
 /** Open a fixture page and wait for its ready signal (waitForFixtureReady). */
 export function loadFixture(page: Page, area: string): Promise<Response | null>;
-export interface RecordedEventFilter {
+export interface RecordedEventSpec {
   name?: string;
   /** Where the recorder listens: `'<tag#id>'` as recorded, `'#id'`, or `'[#document]'`. */
   currentTarget?: string;
   /** What dispatched the event, same forms. */
   target?: string;
 }
-/** The recorded events — all, those named `filter`, or those matching a RecordedEventFilter. */
-export function getRecordedEvents<TDetail = unknown>(page: Page, filter?: string | RecordedEventFilter): Promise<RecordedEvent<TDetail>[]>;
+/** The recorded events — all, those named `filter`, or those matching a RecordedEventSpec. */
+export function getRecordedEvents<TDetail = unknown>(page: Page, filter?: string | RecordedEventSpec): Promise<RecordedEvent<TDetail>[]>;
 export function getRecordedCalls<TArgs extends unknown[] = unknown[]>(page: Page, name?: string): Promise<RecordedCall<TArgs>[]>;
 /** Events and calls in the order they happened. */
 export function getRecordedTimeline(page: Page): Promise<RecordedTimelineEntry[]>;
@@ -141,7 +122,6 @@ export function attachClipboardRecorder(page: Page, config?: { shouldFail?: bool
 /** Make the clipboard recorder fail (or succeed again) from now on; a list fails only those APIs. */
 export function setClipboardFailing(page: Page, isFailing: boolean | ClipboardApiName[]): Promise<void>;
 /** A clipboard API the recorder can fail on its own: `['writeText']` keeps the execCommand('copy') fallback working. */
-export type ClipboardApiName = 'writeText' | 'readText' | 'execCommand';
 /** The last text written through the clipboard recorder, or null. */
 export function getClipboardText(page: Page): Promise<string | null>;
 
@@ -160,7 +140,7 @@ export function expectSettled<TValue>(read: () => TValue | Promise<TValue>, expe
 
 // ── The platform's modifier key ──────────────────────────────────────────────
 
-/** Does the page report an Apple platform (core's ⌘ instead of Ctrl)? Desktop Safari does on every host OS. */
+/** Does the page see an Apple platform (core's ⌘ instead of Ctrl)? Decided in core's order: the page setting `window.components.os`, Client Hints, `navigator.platform`, then the user agent. */
 export function checkApplePlatform(page: Page): Promise<boolean>;
 /** Press `Mod+<key>` as the page sees the platform: Meta on Apple, Control elsewhere. */
 export function pressModChord(page: Page, key: string): Promise<void>;

@@ -21,8 +21,11 @@ const GENERATED_HEADER =
 export const CLAUDE_BLOCK_START = '<!-- kmwc:devkit:start — managed by `kmwc sync`, do not edit inside -->';
 export const CLAUDE_BLOCK_END = '<!-- kmwc:devkit:end -->';
 
+/** What a sync plan item is: a file rendered wholesale, the CLAUDE.md block, or .gitignore entries. */
+export const SYNC_ITEM_KINDS = { generated: 'generated', claude: 'claude', gitignore: 'gitignore' };
+
 /** Files rendered wholesale from templates. */
-export const GENERATED_FILES = [
+const GENERATED_FILES = [
   { path: 'Dockerfile', template: 'Dockerfile.tmpl' },
   { path: 'nginx.conf', template: 'nginx.conf.tmpl' },
   { path: 'Makefile', template: 'Makefile.tmpl' },
@@ -41,7 +44,7 @@ const SCRIPT_FLAG_RULES = [
   { scriptName: 'test:e2e:all', forbiddenPattern: /--workers\b|--project\b/, reason: 'every project; the preset sets the workers, Firefox ≤ 2' },
 ];
 
-export function getTemplate(templateName) {
+function getTemplate(templateName) {
   return readFileSync(join(DEVKIT_ROOT, 'templates', templateName), 'utf8');
 }
 
@@ -135,13 +138,13 @@ export function getSyncPlan(config) {
     if (skippedFiles.has(generatedFile.path)) continue;
     const expectedText = renderTemplate(getTemplate(generatedFile.template), variables);
     const currentText = getCurrentText(config, generatedFile.path);
-    planItems.push({ path: generatedFile.path, kind: 'generated', expectedText, currentText, isChanged: currentText !== expectedText });
+    planItems.push({ path: generatedFile.path, kind: SYNC_ITEM_KINDS.generated, expectedText, currentText, isChanged: currentText !== expectedText });
   }
 
   if (!skippedFiles.has('CLAUDE.md')) {
     const currentText = getCurrentText(config, 'CLAUDE.md');
     const expectedText = updateClaudeBlock(currentText);
-    planItems.push({ path: 'CLAUDE.md', kind: 'claude', expectedText, currentText, isChanged: currentText !== expectedText });
+    planItems.push({ path: 'CLAUDE.md', kind: SYNC_ITEM_KINDS.claude, expectedText, currentText, isChanged: currentText !== expectedText });
   }
 
   if (!skippedFiles.has('.gitignore')) {
@@ -152,7 +155,7 @@ export function getSyncPlan(config) {
     const expectedText = missingLines.length
       ? (currentText ? currentText.replace(/\n?$/, '\n') : '') + `# kmwc\n${missingLines.join('\n')}\n`
       : currentText;
-    planItems.push({ path: '.gitignore', kind: 'gitignore', expectedText, currentText, isChanged: missingLines.length > 0 });
+    planItems.push({ path: '.gitignore', kind: SYNC_ITEM_KINDS.gitignore, expectedText, currentText, isChanged: missingLines.length > 0 });
   }
 
   return planItems;

@@ -11,6 +11,7 @@ import { REGISTRY_KINDS } from '../../constants.js';
 import { mapToPosixPath } from '../../helpers/url.js';
 import { getAcceptedCheckIds, VALIDATION_NOTES_FILE } from './validation-notes.js';
 import { hasWorkspacePackages } from './workspace.js';
+import { CHECK_NAMES } from './findings.js';
 
 /**
  * Rulebook suites in the rulebook's canonical reading order; the prefix is
@@ -85,27 +86,26 @@ function runRulebookSuite(config, suite, checkedRoot) {
 
 /**
  * The suite runs: a package's suites run in the package (for its kind), the repo-wide ones once
- * at the root. A single-package repo runs all at the root → [{ suite, checkedRoot, checkName, acceptedCheckIds }].
+ * at the root. A single-package repo runs all at the root → { suiteRuns: [{ suite, checkedRoot, checkName,
+ * acceptedCheckIds }], skippedKinds: [{ checkName, kind }] } — a package whose kind skips the component-only suites.
  */
-function getSuiteRuns(config, { addPass }) {
+function getSuiteRuns(config) {
   const isMonorepo = hasWorkspacePackages(config);
   const isRunInPackage = (suite) => !isMonorepo || !suite.isRepoWide;
   const suiteRuns = [];
+  const skippedKinds = [];
   for (const checkedPackage of config.packages) {
     const suites = getRulebookSuites(checkedPackage.kind).filter(isRunInPackage);
     const packageSuffix = isMonorepo ? `@${checkedPackage.path}` : '';
-    if (suites.length < RULEBOOK_SUITES.filter(isRunInPackage).length) {
-      const componentOnlySuiteNames = RULEBOOK_SUITES.filter((suite) => suite.isComponentOnly).map((suite) => suite.name);
-      addPass(`rulebook${packageSuffix}`, `${checkedPackage.kind}: component-only suites not run (${componentOnlySuiteNames.join(', ')})`);
-    }
+    if (suites.length < RULEBOOK_SUITES.filter(isRunInPackage).length) skippedKinds.push({ checkName: `${CHECK_NAMES.rulebook}${packageSuffix}`, kind: checkedPackage.kind });
     const acceptedCheckIds = new Set([...getAcceptedCheckIds(config.root), ...getAcceptedCheckIds(checkedPackage.root)]);
-    for (const suite of suites) suiteRuns.push({ suite, checkedRoot: checkedPackage.root, checkName: `rulebook:${suite.name}${packageSuffix}`, acceptedCheckIds });
+    for (const suite of suites) suiteRuns.push({ suite, checkedRoot: checkedPackage.root, checkName: `${CHECK_NAMES.rulebook}:${suite.name}${packageSuffix}`, acceptedCheckIds });
   }
   if (isMonorepo) {
     const acceptedCheckIds = getAcceptedCheckIds(config.root);
-    for (const suite of RULEBOOK_SUITES.filter((repoSuite) => repoSuite.isRepoWide)) suiteRuns.push({ suite, checkedRoot: config.root, checkName: `rulebook:${suite.name}`, acceptedCheckIds });
+    for (const suite of RULEBOOK_SUITES.filter((repoSuite) => repoSuite.isRepoWide)) suiteRuns.push({ suite, checkedRoot: config.root, checkName: `${CHECK_NAMES.rulebook}:${suite.name}`, acceptedCheckIds });
   }
-  return suiteRuns;
+  return { suiteRuns, skippedKinds };
 }
 
 /** Doctor step: every applicable suite runs; its FAILs are errors unless VALIDATION-NOTES.md accepts them. */
@@ -113,16 +113,19 @@ export function checkRulebook({ config, shouldRunRulebook }, findings) {
   if (!shouldRunRulebook) return;
   const { addPass, addWarning, addError } = findings;
   if (!existsSync(config.rulebook.path)) {
-    addWarning('rulebook', `rulebook not found at ${config.rulebook.path} — rulebook checks skipped`, 'check out BlissFramework or set KMWC_RULEBOOK_PATH / kmwc.rulebook.path');
+    addWarning(CHECK_NAMES.rulebook, `rulebook not found at ${config.rulebook.path} — rulebook checks skipped`, 'check out BlissFramework or set KMWC_RULEBOOK_PATH / kmwc.rulebook.path');
     return;
   }
   const skippedSuiteNames = new Set(config.rulebook.skippedChecks);
-  for (const { suite, checkedRoot, checkName, acceptedCheckIds } of getSuiteRuns(config, findings)) {
+  const { suiteRuns, skippedKinds } = getSuiteRuns(config);
+  const componentOnlySuiteNames = RULEBOOK_SUITES.filter((suite) => suite.isComponentOnly).map((suite) => suite.name);
+  for (const { checkName, kind } of skippedKinds) addPass(checkName, `${kind}: component-only suites not run (${componentOnlySuiteNames.join(', ')})`);
+  for (const { suite, checkedRoot, checkName, acceptedCheckIds } of suiteRuns) {
     if (skippedSuiteNames.has(suite.name)) continue;
     if (!existsSync(join(config.rulebook.path, `${suite.name}${SUITE_SCRIPT_SUFFIX}`))) continue;
     const suiteResult = runRulebookSuite(config, suite, checkedRoot);
     if (suiteResult.error) {
-      addWarning('rulebook', `cannot run bash (${suiteResult.error.code}) — rulebook checks skipped`, 'install Git Bash / run from a POSIX shell');
+      addWarning(CHECK_NAMES.rulebook, `cannot run bash (${suiteResult.error.code}) — rulebook checks skipped`, 'install Git Bash / run from a POSIX shell');
       return;
     }
     const failures = parseSuiteFailures(suiteResult.stdout);

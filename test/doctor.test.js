@@ -113,7 +113,7 @@ test('doctor e2e: a healthy repo has no errors and no warnings — package and r
     const { errors, warnings, passes } = checkRepo(repo, { shouldCheckPackage: true, shouldRunRulebook: true });
     assert.deepEqual(errors, []);
     assert.deepEqual(warnings, []);
-    for (const checkName of ['config', 'deps', 'vite', 'legacy', 'pages', 'sync', 'registry', 'ports', 'loader', 'vars', 'package', 'rulebook:readme-structure']) {
+    for (const checkName of ['config', 'dependencies', 'vite', 'legacy', 'pages', 'sync', 'registry', 'ports', 'core-loader', 'variables', 'package-contents', 'rulebook:readme-structure']) {
       assert.ok(passes.some((line) => line.startsWith(`[${checkName}]`)), `a pass for ${checkName}`);
     }
   });
@@ -133,10 +133,10 @@ test('doctor e2e: test and build tools and Node inside the devkit ranges (C-TE-1
   const files = { 'packages/web-x/package.json': JSON.stringify({ name: '@keenmate/web-x', devDependencies: { 'happy-dom': '^15.11.7', vitest: SETTLED.peerDependencies.vitest } }) };
   withRepo({ packageJson: { engines: undefined, workspaces: ['packages/*'], devDependencies: { ...HEALTHY_PACKAGE_JSON.devDependencies, vitest: '^2.1.9' } }, files }, (repo) => {
     const { errors, passes } = checkRepo(repo);
-    assert.ok(findLine(errors, /^\[deps\] vitest \^2\.1\.9 — the devkit settles \^5\./));
-    assert.ok(findLine(errors, /^\[deps\] packages\/web-x: happy-dom \^15\.11\.7 — the devkit settles \^21\./));
-    assert.ok(findLine(passes, /^\[deps\] packages\/web-x: vitest \^5\./));
-    assert.ok(findLine(errors, /^\[deps\] engines\.node is not set — the devkit's is "/));
+    assert.ok(findLine(errors, /^\[dependencies\] vitest \^2\.1\.9 — the devkit settles \^5\./));
+    assert.ok(findLine(errors, /^\[dependencies\] packages\/web-x: happy-dom \^15\.11\.7 — the devkit settles \^21\./));
+    assert.ok(findLine(passes, /^\[dependencies\] packages\/web-x: vitest \^5\./));
+    assert.ok(findLine(errors, /^\[dependencies\] engines\.node is not set — the devkit's is "/));
   });
 });
 
@@ -144,8 +144,8 @@ test('doctor e2e: config and dependencies', () => {
   withRepo({ packageJson: { kmwc: null, devDependencies: { vite: '^5.4.0' } }, isSynced: false }, (repo) => {
     const { errors } = checkRepo(repo);
     assert.ok(findLine(errors, /^\[config\] package\.json has no "kmwc" section/));
-    assert.ok(findLine(errors, /^\[deps\] @keenmate\/web-components-devkit is not a devDependency/));
-    assert.ok(findLine(errors, /^\[deps\] vite \^5\.4\.0 — the devkit settles \^7\.\d+\.\d+ \(rulebook C-TE-15\)/));
+    assert.ok(findLine(errors, /^\[dependencies\] @keenmate\/web-components-devkit is not a devDependency/));
+    assert.ok(findLine(errors, /^\[dependencies\] vite \^5\.4\.0 — the devkit settles \^7\.\d+\.\d+ \(rulebook C-TE-15\)/));
   });
   withRepo({ kmwc: { title: '', tagline: '', prefix: '', ports: {}, examples: {} } }, (repo) => {
     const { warnings } = checkRepo(repo);
@@ -169,12 +169,12 @@ test('doctor e2e: the devkit range against the newest published devkit — a lin
   withRepo({}, (repo) => {
     withEnvironment({ npm_config_registry: 'http://127.0.0.1:9/', npm_config_fetch_retries: '0' }, () => {
       const { warnings } = checkRepo(repo, { shouldCheckRegistry: true });
-      assert.ok(findLine(warnings, /^\[deps\] @keenmate\/web-components-devkit \^1\.0\.0-rc10 — the newest published version not checked: `npm view/));
+      assert.ok(findLine(warnings, /^\[dependencies\] @keenmate\/web-components-devkit \^1\.0\.0-rc10 — the newest published version not checked: `npm view/));
     });
   });
   const linkedDevDependencies = { ...HEALTHY_PACKAGE_JSON.devDependencies, '@keenmate/web-components-devkit': 'file:../web-components' };
   withRepo({ packageJson: { devDependencies: linkedDevDependencies } }, (repo) => {
-    assert.ok(findLine(checkRepo(repo, { shouldCheckRegistry: true }).passes, /^\[deps\] @keenmate\/web-components-devkit file:\.\.\/web-components \(a local checkout\)/));
+    assert.ok(findLine(checkRepo(repo, { shouldCheckRegistry: true }).passes, /^\[dependencies\] @keenmate\/web-components-devkit file:\.\.\/web-components \(a local checkout\)/));
   });
 });
 
@@ -308,17 +308,17 @@ test('doctor e2e: package.json targets the library build does not emit', () => {
 test('doctor e2e: loader — a rename on the wrong side of the core bump errors, an own __loader warns', () => {
   const newCore = { 'node_modules/@keenmate/web-components-core/dist/dom/render-loader.js': 'span.className = `${prefix}__loader`;\n' };
   withRepo({ files: newCore }, (repo) => {
-    assert.ok(findLine(checkRepo(repo).errors, /^\[loader\] src\/css\/fixture.css styles \.dfx-loader, but core 1\.0\.0-rc17 draws the default loader as <span class="dfx__loader">/));
+    assert.ok(findLine(checkRepo(repo).errors, /^\[core-loader\] src\/css\/fixture.css styles \.dfx-loader, but core 1\.0\.0-rc17 draws the default loader as <span class="dfx__loader">/));
   });
   withRepo({ files: { 'src/css/loading.css': '.dfx__loader { display: flex; min-height: 4rem; }' } }, (repo) => {
     const { errors, warnings, passes } = checkRepo(repo);
-    assert.equal(findLine(errors, /^\[loader\]/), undefined);
-    assert.ok(findLine(warnings, /^\[loader\] src\/css\/loading\.css styles \.dfx__loader next to core's \.dfx-loader/));
-    assert.ok(findLine(passes, /^\[loader\] CSS styles \.dfx-loader, the class core 1\.0\.0-rc17 draws/));
+    assert.equal(findLine(errors, /^\[core-loader\]/), undefined);
+    assert.ok(findLine(warnings, /^\[core-loader\] src\/css\/loading\.css styles \.dfx__loader next to core's \.dfx-loader/));
+    assert.ok(findLine(passes, /^\[core-loader\] CSS styles \.dfx-loader, the class core 1\.0\.0-rc17 draws/));
   });
   // A library draws no loader of its own: not checked.
   withRepo({ files: newCore, kmwc: { kind: 'library' } }, (repo) => {
-    assert.equal(checkRepo(repo).results.find((result) => result.checkName === 'loader'), undefined);
+    assert.equal(checkRepo(repo).results.find((result) => result.checkName === 'core-loader'), undefined);
   });
 });
 
@@ -326,27 +326,27 @@ test('doctor e2e: the variable manifest — dead entries error, undocumented one
   const manifest = { prefix: 'dfx', baseVariables: [{ name: 'base-text-color' }, { name: 'base-gone' }], componentVariables: [{ name: 'dfx-gap' }, { name: 'dfx-dead' }] };
   withRepo({ files: { 'component-variables.manifest.json': JSON.stringify(manifest), 'src/css/extra.css': '.dfx { padding: var(--dfx-pad); border-color: var(--base-accent-color); }' } }, (repo) => {
     const { errors, warnings } = checkRepo(repo);
-    assert.ok(findLine(errors, /^\[vars\] --base-\* read in CSS but missing from the manifest: --base-accent-color$/));
-    assert.ok(findLine(errors, /^\[vars\] --base-\* in the manifest but not read in CSS: --base-gone$/));
-    assert.ok(findLine(errors, /^\[vars\] --dfx-\* in the manifest but not in CSS: --dfx-dead$/));
-    assert.ok(findLine(warnings, /^\[vars\] --dfx-\* in CSS but missing from the manifest: --dfx-pad$/));
-    assert.ok(findLine(warnings, /^\[vars\] the manifest has no \$schema/));
+    assert.ok(findLine(errors, /^\[variables\] --base-\* read in CSS but missing from the manifest: --base-accent-color$/));
+    assert.ok(findLine(errors, /^\[variables\] --base-\* in the manifest but not read in CSS: --base-gone$/));
+    assert.ok(findLine(errors, /^\[variables\] --dfx-\* in the manifest but not in CSS: --dfx-dead$/));
+    assert.ok(findLine(warnings, /^\[variables\] --dfx-\* in CSS but missing from the manifest: --dfx-pad$/));
+    assert.ok(findLine(warnings, /^\[variables\] the manifest has no \$schema/));
   });
   const oldSchemaManifest = { $schema: 'https://raw.githubusercontent.com/keenmate/schemas/main/component-variables.schema.json', prefix: 'dfx', baseVariables: [{ name: 'base-text-color' }], componentVariables: [{ name: 'dfx-gap' }] };
   withRepo({ files: { 'component-variables.manifest.json': JSON.stringify(oldSchemaManifest) } }, (repo) => {
-    assert.ok(findLine(checkRepo(repo).warnings, /^\[vars\] the manifest's \$schema is https:\/\/raw\.githubusercontent\.com\/.*, not the published schema$/));
+    assert.ok(findLine(checkRepo(repo).warnings, /^\[variables\] the manifest's \$schema is https:\/\/raw\.githubusercontent\.com\/.*, not the published schema$/));
   });
   withRepo({ kmwc: { cssVariables: { sources: ['src/missing'] } } }, (repo) => {
-    assert.ok(findLine(checkRepo(repo).errors, /^\[vars\] kmwc check-vars can't run: cssVariables source not found/));
+    assert.ok(findLine(checkRepo(repo).errors, /^\[variables\] kmwc check-vars can't run: cssVariables source not found/));
   });
   withRepo({ kmwc: { cssVariables: false } }, (repo) => {
-    assert.equal(checkRepo(repo).results.find((result) => result.checkName === 'vars'), undefined);
+    assert.equal(checkRepo(repo).results.find((result) => result.checkName === 'variables'), undefined);
   });
 });
 
 test('doctor e2e: package contents — dev-only files that would be published', () => {
   withRepo({ packageJson: { files: ['src'] }, files: { 'src/CLAUDE.md': '# notes', 'src/index.ts': 'export {};\n' } }, (repo) => {
-    assert.ok(findLine(checkRepo(repo, { shouldCheckPackage: true }).errors, /^\[package\] src\/CLAUDE\.md would be published/));
+    assert.ok(findLine(checkRepo(repo, { shouldCheckPackage: true }).errors, /^\[package-contents\] src\/CLAUDE\.md would be published/));
   });
 });
 
@@ -446,10 +446,10 @@ test('doctor e2e: monorepo — each package is packed and checked for its kind, 
     const { errors, warnings, passes } = checkRepo(repo, { shouldCheckPackage: true, shouldRunRulebook: true });
 
     // The root isn't a listed package, so it isn't packed (its missing "files" would "leak" everything).
-    assert.equal(findLine([...errors, ...passes], /^\[package\] (?!packages\/)/), undefined, 'the root is not packed');
-    assert.ok(findLine(errors, /^\[package\] packages\/web-doctor-fixture\/src\/CLAUDE\.md would be published/));
-    assert.ok(findLine(passes, /^\[package\] packages\/web-doctor-fixture-core: \d+ packed file\(s\), no dev-only files$/));
-    assert.equal(errors.filter((line) => line.startsWith('[package]')).length, 1, 'only the real leak');
+    assert.equal(findLine([...errors, ...passes], /^\[package-contents\] (?!packages\/)/), undefined, 'the root is not packed');
+    assert.ok(findLine(errors, /^\[package-contents\] packages\/web-doctor-fixture\/src\/CLAUDE\.md would be published/));
+    assert.ok(findLine(passes, /^\[package-contents\] packages\/web-doctor-fixture-core: \d+ packed file\(s\), no dev-only files$/));
+    assert.equal(errors.filter((line) => line.startsWith('[package-contents]')).length, 1, 'only the real leak');
 
     // Package suites run inside each package, named after it; the repo-wide ones once at the root.
     assert.ok(findLine(errors, /^\[rulebook:naming-conventions@packages\/web-doctor-fixture\] C-NC-8 3 class\(es\)/));
@@ -459,8 +459,8 @@ test('doctor e2e: monorepo — each package is packed and checked for its kind, 
     assert.equal(findLine([...errors, ...passes], /^\[rulebook:publish-command@/), undefined, 'publish-command is not run per package');
 
     // The loader check reads the component package's CSS (core is found up the tree), not the core library's.
-    assert.ok(findLine(passes, /^\[loader\] CSS styles \.dfx-loader, the class core 1\.0\.0-rc17 draws/));
-    assert.ok(findLine(passes, /^\[packages\] kmwc\.packages lists every workspace package/));
+    assert.ok(findLine(passes, /^\[core-loader\] CSS styles \.dfx-loader, the class core 1\.0\.0-rc17 draws/));
+    assert.ok(findLine(passes, /^\[workspace\] kmwc\.packages lists every workspace package/));
     assert.deepEqual(warnings, []);
   });
 });
@@ -469,14 +469,14 @@ test('doctor e2e: monorepo — an unlisted workspace package warns, a listed pat
   withRepo({ packageJson: MONOREPO_CONFIG.packageJson, kmwc: { cssVariables: false }, files: COMPONENT_PACKAGE_FILES }, (repo) => {
     const { warnings, errors, passes } = checkRepo(repo, { shouldCheckPackage: true });
     // Without kmwc.packages the root is the package — a private workspace root isn't packed.
-    assert.ok(findLine(passes, /^\[package\] private workspace root — never published, contents not checked$/));
-    assert.equal(findLine(errors, /^\[package\]/), undefined);
-    assert.ok(findLine(warnings, /^\[packages\] npm workspaces \(packages\/web-doctor-fixture, packages\/web-doctor-fixture-core\) but no kmwc\.packages — doctor checks the root as the package$/));
+    assert.ok(findLine(passes, /^\[package-contents\] private workspace root — never published, contents not checked$/));
+    assert.equal(findLine(errors, /^\[package-contents\]/), undefined);
+    assert.ok(findLine(warnings, /^\[workspace\] npm workspaces \(packages\/web-doctor-fixture, packages\/web-doctor-fixture-core\) but no kmwc\.packages — doctor checks the root as the package$/));
   });
   withRepo({ ...MONOREPO_CONFIG, kmwc: { ...MONOREPO_CONFIG.kmwc, packages: [MONOREPO_PACKAGES[0], { path: 'packages/web-gone', kind: 'library' }] }, files: COMPONENT_PACKAGE_FILES }, (repo) => {
     const { errors, warnings } = checkRepo(repo);
-    assert.ok(findLine(errors, /^\[packages\] kmwc\.packages lists packages\/web-gone, which has no package\.json$/));
-    assert.ok(findLine(warnings, /^\[packages\] workspace package packages\/web-doctor-fixture-core is not in kmwc\.packages/));
+    assert.ok(findLine(errors, /^\[workspace\] kmwc\.packages lists packages\/web-gone, which has no package\.json$/));
+    assert.ok(findLine(warnings, /^\[workspace\] workspace package packages\/web-doctor-fixture-core is not in kmwc\.packages/));
   });
   assert.throws(() => mapKmwcConfig({ name: 'x', kmwc: { packages: [{ path: 'packages/a', kind: 'widget' }] } }), /kmwc\.packages: .* needs a "path" and a "kind" \(component \| library\)/);
   assert.throws(() => mapKmwcConfig({ name: 'x', kmwc: { packages: [] } }), /expected a non-empty array/);

@@ -1,11 +1,12 @@
 // package.json#kmwc → config, the registry (ids, prefixes, port blocks, colours), the README catalogue.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { mapKmwcConfig } from '../src/config.js';
-import { getRegistryAccent, getRegistry, getNextPortBlock, getPortRange, getPortsForBlock, PORT_BLOCK_SIZE } from '../src/registry.js';
+import { getRegistryAccent, getRegistry, renderRegistryJson, getNextPortBlock, getPortRange, getPortsForBlock, PORT_BLOCK_SIZE } from '../src/registry.js';
+import { DEVKIT_ROOT } from '../src/devkit-root.js';
 import { getRulebookPath } from '../src/rulebook.js';
 import { getStandardScripts } from '../src/cli/sync-plan.js';
 import { renderCatalogue } from '../src/cli/commands/readme.js';
@@ -68,6 +69,13 @@ test('registry: ids and prefixes unique; each kind numbers its port blocks by 10
   for (const entry of components) {
     if (entry.for) assert.ok(ids.includes(entry.for), `${entry.id}.for → unknown "${entry.for}"`);
   }
+});
+
+test('registry: --register writes components.json the way it is kept — an accent pair stays on one line', () => {
+  const registryText = readFileSync(join(DEVKIT_ROOT, 'components.json'), 'utf8').replace(/\r\n/g, '\n');
+  assert.equal(renderRegistryJson(getRegistry()), registryText, 'rewriting the registry changes nothing else');
+  const rendered = renderRegistryJson({ components: [{ id: 'web-x', accent: ['#111111', '#222222'], port: 13100, note: 'a [bracket]' }] });
+  assert.match(rendered, /"accent": \["#111111", "#222222"\],\n/);
 });
 
 test('registry: every component has its own colour pair, readable under white text', () => {

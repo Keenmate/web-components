@@ -8,6 +8,8 @@ import { expect } from './base-test.js';
 /** How long "nothing happens" is watched: past a frame, a microtask chain and a short timer. */
 export const UNCHANGED_DURATION = 300;
 const UNCHANGED_INTERVAL = 25;
+/** waitForFrames' default: two frames — the one that schedules the work and the one that runs it. */
+const DEFAULT_FRAME_COUNT = 2;
 
 /**
  * Read a value now, keep reading it for `duration` ms, and fail as soon as it differs (deep
@@ -53,7 +55,7 @@ export async function expectSettled(read, expected, { duration = UNCHANGED_DURAT
  * @param {import('@playwright/test').Page} page
  * @param {number} [count]
  */
-export async function waitForFrames(page, count = 2) {
+export async function waitForFrames(page, count = DEFAULT_FRAME_COUNT) {
   await page.evaluate(
     (frameCount) =>
       new Promise((resolve) => {

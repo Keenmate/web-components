@@ -5,15 +5,11 @@
  * innerHTML templates — each a slightly different copy, with hard-coded colours.
  */
 import { LOG_LINE_CLASSES, LOG_LINE_VARIANT_CLASSES } from './constants.js';
+import { renderValueText } from './value-readout.js';
 
-/** The detail as shown: text as-is, anything else pretty-printed JSON. */
+/** The detail as shown: text as-is, anything else as a value readout shows it (pretty-printed JSON). */
 function getDetailText(detail) {
-  if (typeof detail === 'string') return detail;
-  try {
-    return JSON.stringify(detail, null, 2) ?? String(detail);
-  } catch {
-    return String(detail);
-  }
+  return typeof detail === 'string' ? detail : renderValueText(detail);
 }
 
 /** A cell; the detail has no class — in the timeline markup it's whatever follows the cells. */

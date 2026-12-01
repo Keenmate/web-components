@@ -5,6 +5,9 @@
  * vocabulary lives in examples/constants.js, the devkit's path in devkit-root.js.
  */
 export const DEVKIT_PACKAGE_NAME = '@keenmate/web-components-devkit';
+/** The runtime foundation every component builds on, and its id in components.json. */
+export const CORE_PACKAGE_NAME = '@keenmate/web-components-core';
+export const CORE_REGISTRY_ID = 'web-components-core';
 
 /** components.json `kind`s. A repo's kind picks its port range and which rulebook suites apply. */
 export const REGISTRY_KINDS = {
@@ -28,11 +31,17 @@ export const LOCAL_STYLESHEET_FILE = 'examples-local.css';
 /** The link-preview card `kmwc social-image` writes to the repo root (picked up as examples.socialImage). */
 export const SOCIAL_IMAGE_FILE = 'social.png';
 
+/** The dev server port when kmwc.ports.dev is missing (Vite's own default). */
+export const DEFAULT_DEV_PORT = 5173;
+
 /** Root-level HTML files that are fragments, not pages (never built as entries). */
 export const NON_PAGE_HTML_FILES = ['plausible-snippet.html'];
 
 /** Keenmate's GitHub organisation — every component repo lives under it. */
 export const KEENMATE_GITHUB_URL = 'https://github.com/keenmate';
+/** A component's package.json `author` and `license` when it names none (and what `kmwc new` writes). */
+export const KEENMATE_AUTHOR = 'Keenmate s.r.o.';
+export const DEFAULT_LICENSE = 'MIT';
 
 /** Files the devkit now owns — finding one of these in a component is a doctor error. */
 export const LEGACY_FILES = [

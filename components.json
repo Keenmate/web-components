@@ -111,6 +111,16 @@
       "note": "ProseMirror exploration; superseded by web-editor."
     },
     {
+      "id": "web-player",
+      "kind": "component",
+      "prefix": "wp",
+      "path": "../web-player",
+      "npm": "@keenmate/web-player",
+      "repo": "https://github.com/keenmate/web-player",
+      "port": 13100,
+      "accent": ["#7c3aed", "#4c1d95"]
+    },
+    {
       "id": "web-components-core",
       "kind": "library",
       "port": 15000,

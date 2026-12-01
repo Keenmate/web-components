@@ -71,6 +71,17 @@
         text-decoration: none;
     }
 
+    /* Reduced motion: the hovered card only deepens its shadow, it doesn't lift. */
+    @media (prefers-reduced-motion: reduce) {
+        .kmwc-index__card {
+            transition: box-shadow 0.2s ease;
+        }
+
+        .kmwc-index__card:hover {
+            transform: none;
+        }
+    }
+
     .kmwc-index__icon {
         font-size: 2.5rem;
         margin-bottom: 1rem;

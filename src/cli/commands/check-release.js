@@ -16,19 +16,19 @@ import { fetchNpmViewField } from '../../helpers/npm.js';
 
 const RC_VERSION_PATTERN = /-rc\d+$/;
 const PRE_RELEASE_PATTERN = /-/;
-const DIST_TAGS = ['latest', 'rc'];
+const DIST_TAGS = { latest: 'latest', rc: 'rc' };
 const CHANGELOG_FILE = 'CHANGELOG.md';
 const CHANGELOG_VERSION_PATTERN = /^## \[?([^\]\s]+)\]?/m;
 
 /** Pure version-vs-tag verdict — exported for tests. Returns an error message or null. */
 export function checkVersionForTag(version, distTag) {
-  if (distTag === 'latest' && PRE_RELEASE_PATTERN.test(version)) {
+  if (distTag === DIST_TAGS.latest && PRE_RELEASE_PATTERN.test(version)) {
     return `${version} is a pre-release — publish it with \`make publish-rc\` (dist-tag rc)`;
   }
-  if (distTag === 'rc' && !RC_VERSION_PATTERN.test(version)) {
+  if (distTag === DIST_TAGS.rc && !RC_VERSION_PATTERN.test(version)) {
     return `${version} is not an -rcN version — bump to x.y.z-rcN, or publish a release with \`make publish\``;
   }
-  if (!DIST_TAGS.includes(distTag)) return `unknown dist-tag "${distTag}" (expected ${DIST_TAGS.join(' or ')})`;
+  if (!Object.values(DIST_TAGS).includes(distTag)) return `unknown dist-tag "${distTag}" (expected ${Object.values(DIST_TAGS).join(' or ')})`;
   return null;
 }
 
@@ -40,7 +40,7 @@ function getTopChangelogVersion(root) {
 
 export async function run(args) {
   const config = getKmwcConfig(args.root);
-  const distTag = args.tag || 'latest';
+  const distTag = args.tag || DIST_TAGS.latest;
   const failures = [];
 
   const versionError = checkVersionForTag(config.version, distTag);

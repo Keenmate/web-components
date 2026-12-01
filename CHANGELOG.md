@@ -9,9 +9,10 @@
   - `expectSettled(read, expected, { duration, message })` — poll to the value, then hold it for
     the `expectUnchanged` window (grid had four copies);
   - `pressModChord(page, key)`, `getModKeycap(page, key)`, `checkApplePlatform(page)` — core's `Mod`
-    as the page sees it: ⌘ when it reports an Apple platform (Desktop Safari does on every host,
-    while Playwright's `ControlOrMeta` follows the host). editor and commandpalette decided it three
-    ways with two different regexes;
+    as the page sees it, decided in core's order (core 2aa5627): the page setting `window.components.os`, Client
+    Hints, `navigator.platform`, then the user agent — WebKit keeps a Mac user agent on every host
+    but reports the host in `platform`, while Playwright's `ControlOrMeta` follows the host. editor
+    and commandpalette decided it three ways with two different regexes;
   - `getRecordedSteps(page, { mapEntry })` — the timeline as labels (`['onBeforeOpen', 'open
     event']`; five copies in core) and `getFocusedElement(page)` — focus followed into open shadow
     roots (three copies in core);
@@ -86,6 +87,17 @@
     repos: they never follow dark mode). `<script data-kmwc-fixed-colors>` opts a script out.
 - **`make test` runs `test:unit`** (`npm run test:unit --if-present`) — `npm test` meant unit + e2e
   in four repos and didn't exist in treeview, where `make test` failed. Re-run `kmwc sync`.
+- **Doctor's check names are whole words:** `[dependencies]`, `[variables]`, `[core-loader]`,
+  `[workspace]` and `[package-contents]` (were `deps`, `vars`, `loader`, `packages`, `package`) —
+  also the `checkName` in `--json`.
+- **`kmwc new --directory`** (was `--dir`).
+- **Types:** `ConsoleMessageRecord` is `RecordedConsoleMessage` and `RecordedEventFilter` is
+  `RecordedEventSpec`, next to `RecordedEvent`; `RecordedEvent`, `RecordedCall` and
+  `ClipboardApiName` are declared once, in `/fixtures`, and `/playwright` re-exports them.
+  commandpalette and editor import `ConsoleMessageRecord` — rename on the bump.
+- **Controls persistence saves `checkbox:` / `value:` ids** (were `chk:` / `val:`); state saved
+  under the old ids is still restored.
+- **`kmwc check-pages` reads the stylesheets a page links** too, like doctor.
 
 ### Fixed
 
@@ -109,6 +121,22 @@
 - **Doctor says why npm failed** when `npm pack --dry-run` does (was "failed" with no reason), and
   `/playwright` says "@playwright/test is not installed" only when it isn't — a broken install
   keeps its own error.
+- **`kmwc new` on a component the rulebook already planned** (found scaffolding web-player): the
+  prefix base-variables.md reserves for that package is its own — it was refused as "already
+  reserved" — and becomes the default; a different `--prefix` is an error, and the "reserve the
+  prefix" step is left out. A devkit version that isn't on npm yet (an rc in development) is
+  written as a `file:` link to the checkout instead of a `^version` npm can't install, and the next
+  steps include `npm approve-scripts esbuild`.
+- **`--register` keeps components.json as it is written** — it used to spread every `accent` pair
+  over four lines.
+- **A copy button's result is announced to screen readers** through one polite live region
+  (`role="status"`): a button's own text change ("Copied!") isn't reliably read out.
+- **An index card doesn't lift on hover with reduced motion** — only its shadow deepens.
+- Docs: `mountPageFooter()` returns its element, not a handle; a broken sentence on persisted
+  CSS-variable controls; `mountExamplesKit()` lists every part it mounts; the kit stylesheet's
+  header named `kmwc.theme` for the accent (the registry's `accent` is).
+- Types: `window.fixture.isClipboardFailing` takes a list of APIs too, `renderLogLine`'s detail is
+  `unknown`, and `KmwcConfig.kind` names the five kinds.
 
 ### Internal
 
@@ -127,9 +155,10 @@
 - Named by the get / fetch / load convention (BlissFramework JS naming, 2026-12-01): the raw
   `npm view` call is `fetchNpmViewField` (was `getNpmViewField`); the async Apple-platform verdict
   is `checkApplePlatform`, since a predicate is never async.
-- The spotlight is aligned with web-commandpalette 2a9d9ef and core f9d367d again (the focus
-  marks above; the other upstream changes — option renames, `KeyChord` flags, text-input, docs —
-  touch nothing the kit mirrors). The devkit builds on `@keenmate/base-css-variables ^2.3.0`, so
+- The spotlight is aligned with web-commandpalette 2a9d9ef and core 2aa5627 again (the focus
+  marks above, and `isApple` reads `window.components.os`, then Client Hints before `navigator.platform`, like core; the other
+  upstream changes — option renames, `KeyChord` flags, text-input, docs — touch nothing the kit
+  mirrors). The devkit builds on `@keenmate/base-css-variables ^2.3.0`, so
   `check:contract` knows `--base-focused-outline-color`.
 - The playground follows the scaffold (the same element, e2e and unit-test files, vitest +
   happy-dom) and records its one accepted deviation: `devkit.spec.ts` opens example pages because
@@ -137,6 +166,16 @@
   accents in both themes, a dark section on a light page, the button opt-out and sizes, `hidden`.
 - `vite-plugin-dts` stays a bare import (a comment says why): it's the devkit's own dependency,
   not a peer.
+- Code standards (audit group 5): check names in one `CHECK_NAMES` table; `getSuiteRuns` returns
+  data instead of adding findings; `applyControl` → `reconcileControlVariable`; one ancestor walker
+  (`getNearestAncestorPath`: the rulebook, a hoisted core) and one JSON reader; core's checkout found
+  through its registry entry, not a hard-coded sibling path; `getRgbaColors` and `getRenderedColors`
+  share one in-page colour probe (they had two copies that already rounded differently); log lines
+  format their detail with `renderValueText`; `migrate-e2e.mjs` uses the shared text helpers; named
+  constants for the core package, author / license defaults, the default dev port, dist-tags,
+  sync item kinds, Playwright timeouts and devices, the frame count, the page modes, the chapter
+  nav's texts and the stacked-table label attribute; 23 exports only their own module used are
+  internal now.
 
 ## [1.0.0-rc19] - 2026-11-30 [PUBLISHED]
 

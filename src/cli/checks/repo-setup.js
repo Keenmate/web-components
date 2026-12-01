@@ -8,14 +8,15 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { getDevkitPackageJson } from '../../config.js';
 import { mapToPosixPath } from '../../helpers/url.js';
-import { DEVKIT_PACKAGE_NAME, LEGACY_FILES, PLAYWRIGHT_CONFIG_FILES, REGISTRY_KINDS, VITE_CONFIG_FILES } from '../../constants.js';
+import { DEFAULT_DEV_PORT, DEVKIT_PACKAGE_NAME, LEGACY_FILES, PLAYWRIGHT_CONFIG_FILES, REGISTRY_KINDS, VITE_CONFIG_FILES } from '../../constants.js';
 import { getPortsForBlock } from '../../registry.js';
-import { getFirstExistingFile } from '../../helpers/file-system.js';
+import { getFirstExistingFile, getJsonFile } from '../../helpers/file-system.js';
 import { compareVersions, fetchNpmDistTags, parseVersion } from '../../helpers/npm.js';
 import { isFragment } from '../../vite/page-composer.js';
-import { CLAUDE_BLOCK_START, getScriptsPlan, getSyncPlan } from '../sync-plan.js';
+import { CLAUDE_BLOCK_START, getScriptsPlan, getSyncPlan, SYNC_ITEM_KINDS } from '../sync-plan.js';
 import { parseLegacyGlobalName } from './library-output.js';
 import { getWorkspaceRoots } from './workspace.js';
+import { CHECK_NAMES } from './findings.js';
 
 /**
  * Test and build tools whose versions the devkit settles (rulebook C-TE-15): a repo that declares
@@ -30,7 +31,7 @@ const PLAYWRIGHT_PRESET_PATTERN = /definePlaywrightConfig/;
 const BOILERPLATE_HEADER_PATTERN = /class="back-link"/;
 
 /** The lowest version a range allows: `^7.3.0` → [7, 3, 0]; null without a version. */
-export function parseMinimumVersion(versionRange) {
+function parseMinimumVersion(versionRange) {
   const match = String(versionRange || '').match(/(\d+)(?:\.(\d+))?(?:\.(\d+))?/);
   return match ? [Number(match[1]), Number(match[2] || 0), Number(match[3] || 0)] : null;
 }
@@ -54,7 +55,7 @@ export function isInsideSettledRange(versionRange, settledRange) {
 function getVersionedPackages(config) {
   const workspacePackages = getWorkspaceRoots(config).map((workspaceRoot) => ({
     label: `${mapToPosixPath(relative(config.root, workspaceRoot))}: `,
-    packageJson: JSON.parse(readFileSync(join(workspaceRoot, 'package.json'), 'utf8')),
+    packageJson: getJsonFile(join(workspaceRoot, 'package.json')),
   }));
   return [{ label: '', packageJson: config.packageJson }, ...workspacePackages];
 }
@@ -62,14 +63,14 @@ function getVersionedPackages(config) {
 /** Doctor step: the kmwc section, and what link previews of the example site need. */
 export function checkPackageConfig({ config }, { addPass, addWarning, addError }) {
   if (!config.hasPackageConfig) {
-    addError('config', 'package.json has no "kmwc" section', 'add { "kmwc": { "title", "prefix", "ports", … } } — see the devkit docs/usage.md');
+    addError(CHECK_NAMES.config, 'package.json has no "kmwc" section', 'add { "kmwc": { "title", "prefix", "ports", … } } — see the devkit docs/usage.md');
     return;
   }
-  addPass('config', 'package.json#kmwc present');
+  addPass(CHECK_NAMES.config, 'package.json#kmwc present');
   const packageConfig = config.packageJson.kmwc;
-  if (!packageConfig.title) addWarning('config', 'kmwc.title not set (falls back to a title-cased id)', 'set kmwc.title');
-  if (!config.prefix && config.kind !== REGISTRY_KINDS.library) addWarning('config', 'kmwc.prefix not set — rulebook suites run without a CSS prefix', 'set kmwc.prefix to the prefix reserved in base-variables.md');
-  if (!packageConfig.ports?.dev) addWarning('config', 'kmwc.ports.dev not set (falls back to 5173)', 'take the port from the devkit components.json');
+  if (!packageConfig.title) addWarning(CHECK_NAMES.config, 'kmwc.title not set (falls back to a title-cased id)', 'set kmwc.title');
+  if (!config.prefix && config.kind !== REGISTRY_KINDS.library) addWarning(CHECK_NAMES.config, 'kmwc.prefix not set — rulebook suites run without a CSS prefix', 'set kmwc.prefix to the prefix reserved in base-variables.md');
+  if (!packageConfig.ports?.dev) addWarning(CHECK_NAMES.config, `kmwc.ports.dev not set (falls back to ${DEFAULT_DEV_PORT})`, 'take the port from the devkit components.json');
 
   // Link previews (the layout's Open Graph / Twitter tags): a pasted link shows a card only with
   // an absolute URL and a description.
@@ -78,8 +79,8 @@ export function checkPackageConfig({ config }, { addPass, addWarning, addError }
     !config.tagline && 'description (kmwc.tagline or package.json description)',
     !config.examples.socialImage && 'image (run `kmwc social-image`, commit social.png)',
   ].filter(Boolean);
-  if (missingPreviewParts.length) addWarning('config', `link previews of the example site have no ${missingPreviewParts.join(' and no ')}`, 'devkit docs/examples.md "Link previews"');
-  else addPass('config', 'link previews: title, description, URL, image');
+  if (missingPreviewParts.length) addWarning(CHECK_NAMES.config, `link previews of the example site have no ${missingPreviewParts.join(' and no ')}`, 'devkit docs/examples.md "Link previews"');
+  else addPass(CHECK_NAMES.config, 'link previews: title, description, URL, image');
 }
 
 /**
@@ -90,30 +91,31 @@ export function checkDependencies({ config, shouldCheckRegistry }, findings) {
   const { addPass, addError } = findings;
   const dependencies = { ...config.packageJson.dependencies, ...config.packageJson.devDependencies };
   const devkitRange = dependencies[DEVKIT_PACKAGE_NAME];
-  if (!devkitRange) addError('deps', `${DEVKIT_PACKAGE_NAME} is not a devDependency`, `npm i -D ${DEVKIT_PACKAGE_NAME}`);
+  if (!devkitRange) addError(CHECK_NAMES.dependencies, `${DEVKIT_PACKAGE_NAME} is not a devDependency`, `npm i -D ${DEVKIT_PACKAGE_NAME}`);
   else if (shouldCheckRegistry) checkDevkitIsNewest(devkitRange, findings);
-  else addPass('deps', `${DEVKIT_PACKAGE_NAME} ${devkitRange}`);
+  else addPass(CHECK_NAMES.dependencies, `${DEVKIT_PACKAGE_NAME} ${devkitRange}`);
 
   const devkitPackageJson = getDevkitPackageJson();
   const settledRanges = devkitPackageJson.peerDependencies || {};
-  const hasVite = getVersionedPackages(config).some(({ packageJson }) => ({ ...packageJson.dependencies, ...packageJson.devDependencies }).vite);
-  if (!hasVite) addError('deps', 'vite is not a dependency', `npm i -D vite@${settledRanges.vite}`);
+  const versionedPackages = getVersionedPackages(config);
+  const hasVite = versionedPackages.some(({ packageJson }) => ({ ...packageJson.dependencies, ...packageJson.devDependencies }).vite);
+  if (!hasVite) addError(CHECK_NAMES.dependencies, 'vite is not a dependency', `npm i -D vite@${settledRanges.vite}`);
 
-  for (const { label, packageJson } of getVersionedPackages(config)) {
+  for (const { label, packageJson } of versionedPackages) {
     const declaredRanges = { ...packageJson.dependencies, ...packageJson.devDependencies };
     for (const toolName of SETTLED_TOOL_PACKAGES) {
       const declaredRange = declaredRanges[toolName];
       if (!declaredRange || !settledRanges[toolName]) continue;
-      if (isInsideSettledRange(declaredRange, settledRanges[toolName])) addPass('deps', `${label}${toolName} ${declaredRange}`);
-      else addError('deps', `${label}${toolName} ${declaredRange} — the devkit settles ${settledRanges[toolName]} (rulebook C-TE-15)`, `npm i -D ${toolName}@${settledRanges[toolName]}`);
+      if (isInsideSettledRange(declaredRange, settledRanges[toolName])) addPass(CHECK_NAMES.dependencies, `${label}${toolName} ${declaredRange}`);
+      else addError(CHECK_NAMES.dependencies, `${label}${toolName} ${declaredRange} — the devkit settles ${settledRanges[toolName]} (rulebook C-TE-15)`, `npm i -D ${toolName}@${settledRanges[toolName]}`);
     }
   }
 
   const settledNodeRange = devkitPackageJson.engines?.node;
   const nodeRange = config.packageJson.engines?.node;
   if (!settledNodeRange) return;
-  if (nodeRange === settledNodeRange) addPass('deps', `engines.node ${nodeRange}`);
-  else addError('deps', `engines.node is ${nodeRange ? `"${nodeRange}"` : 'not set'} — the devkit's is "${settledNodeRange}" (rulebook C-TE-15)`, `set "engines": { "node": "${settledNodeRange}" }`);
+  if (nodeRange === settledNodeRange) addPass(CHECK_NAMES.dependencies, `engines.node ${nodeRange}`);
+  else addError(CHECK_NAMES.dependencies, `engines.node is ${nodeRange ? `"${nodeRange}"` : 'not set'} — the devkit's is "${settledNodeRange}" (rulebook C-TE-15)`, `set "engines": { "node": "${settledNodeRange}" }`);
 }
 
 /**
@@ -130,37 +132,37 @@ export function getNewestPublishedVersion(distTags, { isPrereleaseAllowed }) {
 function checkDevkitIsNewest(devkitRange, { addPass, addWarning }) {
   const declaredVersion = parseVersion(devkitRange);
   if (!declaredVersion) {
-    addPass('deps', `${DEVKIT_PACKAGE_NAME} ${devkitRange} (a local checkout)`);
+    addPass(CHECK_NAMES.dependencies, `${DEVKIT_PACKAGE_NAME} ${devkitRange} (a local checkout)`);
     return;
   }
   let distTags;
   try {
     distTags = fetchNpmDistTags(DEVKIT_PACKAGE_NAME);
   } catch (error) {
-    addWarning('deps', `${DEVKIT_PACKAGE_NAME} ${devkitRange} — the newest published version not checked: ${error.message}`);
+    addWarning(CHECK_NAMES.dependencies, `${DEVKIT_PACKAGE_NAME} ${devkitRange} — the newest published version not checked: ${error.message}`);
     return;
   }
   const newestVersion = getNewestPublishedVersion(distTags, { isPrereleaseAllowed: Boolean(declaredVersion.prerelease) });
   if (newestVersion && compareVersions(devkitRange, newestVersion) < 0) {
-    addWarning('deps', `${DEVKIT_PACKAGE_NAME} ${devkitRange} — ${newestVersion} is published`, `npm i -D ${DEVKIT_PACKAGE_NAME}@${newestVersion}, then npx kmwc sync`);
-  } else addPass('deps', `${DEVKIT_PACKAGE_NAME} ${devkitRange} (the newest published)`);
+    addWarning(CHECK_NAMES.dependencies, `${DEVKIT_PACKAGE_NAME} ${devkitRange} — ${newestVersion} is published`, `npm i -D ${DEVKIT_PACKAGE_NAME}@${newestVersion}, then npx kmwc sync`);
+  } else addPass(CHECK_NAMES.dependencies, `${DEVKIT_PACKAGE_NAME} ${devkitRange} (the newest published)`);
 }
 
 /** Doctor step: vite.config and playwright.config use the presets (ports, global name and pages can't drift). */
 export function checkPresetConfigs({ config }, { addPass, addWarning, addError }) {
   const viteConfigFile = getFirstExistingFile(config.root, VITE_CONFIG_FILES);
   if (!viteConfigFile) {
-    addError('vite', 'no vite.config.*', 'create one: export default defineComponentConfig()');
+    addError(CHECK_NAMES.vite, 'no vite.config.*', 'create one: export default defineComponentConfig()');
   } else {
     const viteConfigText = readFileSync(join(config.root, viteConfigFile), 'utf8');
     if (VITE_PRESET_PATTERN.test(viteConfigText)) {
-      addPass('vite', `${viteConfigFile} uses the devkit preset`);
+      addPass(CHECK_NAMES.vite, `${viteConfigFile} uses the devkit preset`);
     } else {
-      addError('vite', `${viteConfigFile} doesn't use the devkit preset`, "import { defineComponentConfig } from '@keenmate/web-components-devkit/vite'");
+      addError(CHECK_NAMES.vite, `${viteConfigFile} doesn't use the devkit preset`, "import { defineComponentConfig } from '@keenmate/web-components-devkit/vite'");
       // Before the switch: the preset derives the UMD global from kmwc — a silent rename breaks script-tag users.
       const legacyGlobalName = parseLegacyGlobalName(viteConfigText);
       if (legacyGlobalName && config.library.shouldBuild && legacyGlobalName !== config.library.globalName) {
-        addError('vite', `the UMD global is "${legacyGlobalName}" today; the preset would make it "${config.library.globalName}"`, `set kmwc.library.globalName to "${legacyGlobalName}"`);
+        addError(CHECK_NAMES.vite, `the UMD global is "${legacyGlobalName}" today; the preset would make it "${config.library.globalName}"`, `set kmwc.library.globalName to "${legacyGlobalName}"`);
       }
     }
   }
@@ -168,7 +170,7 @@ export function checkPresetConfigs({ config }, { addPass, addWarning, addError }
   const playwrightConfigFile = getFirstExistingFile(config.root, PLAYWRIGHT_CONFIG_FILES);
   if (playwrightConfigFile && !PLAYWRIGHT_PRESET_PATTERN.test(readFileSync(join(config.root, playwrightConfigFile), 'utf8'))) {
     addWarning(
-      'playwright',
+      CHECK_NAMES.playwright,
       `${playwrightConfigFile} doesn't use the devkit preset (port may drift from kmwc.ports.dev)`,
       "import { definePlaywrightConfig } from '@keenmate/web-components-devkit/playwright'"
     );
@@ -178,8 +180,8 @@ export function checkPresetConfigs({ config }, { addPass, addWarning, addError }
 /** Doctor step: no local copies of devkit-owned files, no page still loading them, no page repeating the layout. */
 export function checkLegacyFiles({ config, pages }, { addPass, addWarning, addError }) {
   const legacyFiles = LEGACY_FILES.filter((fileName) => existsSync(join(config.root, fileName)));
-  for (const legacyFile of legacyFiles) addError('legacy', `${legacyFile} is a local copy of a devkit-owned file`, 'delete it — the devkit provides it');
-  if (!legacyFiles.length) addPass('legacy', 'no local copies of devkit-owned files');
+  for (const legacyFile of legacyFiles) addError(CHECK_NAMES.legacy, `${legacyFile} is a local copy of a devkit-owned file`, 'delete it — the devkit provides it');
+  if (!legacyFiles.length) addPass(CHECK_NAMES.legacy, 'no local copies of devkit-owned files');
 
   let legacyPageCount = 0;
   for (const { file, text } of pages) {
@@ -187,18 +189,18 @@ export function checkLegacyFiles({ config, pages }, { addPass, addWarning, addEr
     if (!legacyReferences.length) continue;
     legacyPageCount++;
     addError(
-      'pages',
+      CHECK_NAMES.pages,
       `${file} still references ${legacyReferences.join(', ')}`,
       'remove the <link>/<script> tags (the plugin injects the kit); controls → attachControlsPersistence from the devkit'
     );
   }
-  if (pages.length && !legacyPageCount) addPass('pages', `${pages.length} page(s), none reference legacy helpers`);
+  if (pages.length && !legacyPageCount) addPass(CHECK_NAMES.pages, `${pages.length} page(s), none reference legacy helpers`);
 
   // Pages still carrying their own <head> + header chrome — the copy-paste that fragment pages (shared layout) remove.
   const boilerplatePageFiles = pages.filter(({ text }) => !isFragment(text) && BOILERPLATE_HEADER_PATTERN.test(text)).map(({ file }) => file);
   if (boilerplatePageFiles.length) {
     addWarning(
-      'pages',
+      CHECK_NAMES.pages,
       `${boilerplatePageFiles.length} page(s) repeat the head/header boilerplate: ${boilerplatePageFiles.join(', ')}`,
       'make them fragment pages — <meta name="kmwc:title">, no <html>/<head>/<header> (devkit docs/examples.md "Fragment pages")'
     );
@@ -210,21 +212,21 @@ export function checkGeneratedFiles({ config }, { addPass, addWarning, addError 
   if (!config.hasPackageConfig) return;
   for (const planItem of getSyncPlan(config)) {
     if (!planItem.isChanged) {
-      addPass('sync', `${planItem.path} in sync`);
+      addPass(CHECK_NAMES.sync, `${planItem.path} in sync`);
       continue;
     }
     const state = planItem.currentText == null ? 'missing' : 'out of sync (edited locally or template changed)';
-    if (planItem.kind === 'generated') addError('sync', `${planItem.path} ${state}`, 'npx kmwc sync (repo-specific make targets → Makefile.local)');
-    else if (planItem.kind === 'claude') {
+    if (planItem.kind === SYNC_ITEM_KINDS.generated) addError(CHECK_NAMES.sync, `${planItem.path} ${state}`, 'npx kmwc sync (repo-specific make targets → Makefile.local)');
+    else if (planItem.kind === SYNC_ITEM_KINDS.claude) {
       // A CLAUDE.md that has the block only drifted; one without it misses the devkit's rules.
-      (planItem.currentText?.includes(CLAUDE_BLOCK_START) ? addWarning : addError)('sync', `CLAUDE.md devkit block ${state}`, 'npx kmwc sync');
-    } else addWarning('sync', `${planItem.path} ${state}`, 'npx kmwc sync');
+      (planItem.currentText?.includes(CLAUDE_BLOCK_START) ? addWarning : addError)(CHECK_NAMES.sync, `CLAUDE.md devkit block ${state}`, 'npx kmwc sync');
+    } else addWarning(CHECK_NAMES.sync, `${planItem.path} ${state}`, 'npx kmwc sync');
   }
   const { missingScripts, differingScripts } = getScriptsPlan(config);
-  if (Object.keys(missingScripts).length) addWarning('scripts', `missing standard scripts: ${Object.keys(missingScripts).join(', ')}`, 'npx kmwc sync');
+  if (Object.keys(missingScripts).length) addWarning(CHECK_NAMES.scripts, `missing standard scripts: ${Object.keys(missingScripts).join(', ')}`, 'npx kmwc sync');
   for (const [scriptName, difference] of Object.entries(differingScripts)) {
     addWarning(
-      'scripts',
+      CHECK_NAMES.scripts,
       `"${scriptName}" is "${difference.currentCommand}", standard is "${difference.standardCommand}"${difference.reason ? ` (${difference.reason})` : ''}`,
       'set it in package.json — kmwc sync never rewrites an existing script'
     );
@@ -234,7 +236,7 @@ export function checkGeneratedFiles({ config }, { addPass, addWarning, addError 
 /** Doctor step: the registry entry exists and agrees with kmwc — port block, colours, prefix. */
 export function checkRegistryEntry({ config, registryEntry }, { addPass, addWarning, addError }) {
   if (!registryEntry) {
-    addWarning('registry', `"${config.id}" is not in the devkit components.json`, 'add an entry (README catalogue + port allocation)');
+    addWarning(CHECK_NAMES.registry, `"${config.id}" is not in the devkit components.json`, 'add an entry (README catalogue + port allocation)');
     return;
   }
   if (registryEntry.port) {
@@ -242,20 +244,20 @@ export function checkRegistryEntry({ config, registryEntry }, { addPass, addWarn
     const mismatchedPortNames = ['dev', 'image'].filter((portName) => registryPorts[portName] !== config.ports[portName]);
     if (mismatchedPortNames.length) {
       addError(
-        'registry',
+        CHECK_NAMES.registry,
         mismatchedPortNames.map((portName) => `ports.${portName} ${config.ports[portName]} ≠ registry ${registryPorts[portName]}`).join('; '),
         `set package.json#kmwc.ports to { "dev": ${registryPorts.dev}, "image": ${registryPorts.image} } (components.json port block ${registryEntry.port})`
       );
-    } else addPass('registry', `ports match the registry (dev ${config.ports.dev}, image ${config.ports.image})`);
+    } else addPass(CHECK_NAMES.registry, `ports match the registry (dev ${config.ports.dev}, image ${config.ports.image})`);
   }
   // The registry owns each repo's colours (example-site accent + preview card).
   const themeOverride = config.packageJson.kmwc?.theme;
   if (registryEntry.accent && themeOverride && (themeOverride.accentColor || themeOverride.accentEndColor)) {
-    addWarning('registry', `kmwc.theme overrides the registry colours ${registryEntry.accent.join(' → ')}`, 'remove kmwc.theme from package.json (components.json `accent` owns them), then run `kmwc social-image`');
+    addWarning(CHECK_NAMES.registry, `kmwc.theme overrides the registry colours ${registryEntry.accent.join(' → ')}`, 'remove kmwc.theme from package.json (components.json `accent` owns them), then run `kmwc social-image`');
   } else if (!registryEntry.accent && registryEntry.kind === REGISTRY_KINDS.component) {
-    addWarning('registry', `"${config.id}" has no colours in the devkit components.json`, 'add an `accent` pair to its entry (one per repo, never shared)');
+    addWarning(CHECK_NAMES.registry, `"${config.id}" has no colours in the devkit components.json`, 'add an `accent` pair to its entry (one per repo, never shared)');
   }
   if (registryEntry.prefix && config.prefix && registryEntry.prefix !== config.prefix) {
-    addError('registry', `kmwc.prefix "${config.prefix}" ≠ registry prefix "${registryEntry.prefix}"`, 'use the reserved prefix');
+    addError(CHECK_NAMES.registry, `kmwc.prefix "${config.prefix}" ≠ registry prefix "${registryEntry.prefix}"`, 'use the reserved prefix');
   }
 }

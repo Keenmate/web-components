@@ -176,7 +176,7 @@ devkit never loads a second copy.
 | `getProperty` / `callMethod(locator, …)` | a property / a method's awaited result, made serializable in the page (a `Set` arrives as an array, a `File` as `{ name, size, type }` — `page.evaluate` alone gives `{}`) |
 | `setProperty` / `setAttribute(locator, …)` | then await the element's `whenSettled()` when it has one; `setAttribute(…, null)` removes |
 | `attachClipboardRecorder(page, { shouldFail? })`, `setClipboardFailing(page, bool \| apis)`, `getClipboardText(page)` | `writeText`, `readText` and the `execCommand('copy')` fallback in every engine (no permissions, no OS clipboard); `shouldFail` for the "copy failed" path — `['writeText']` fails only the async API, so a component's fallback runs |
-| `pressModChord(page, 'k')`, `getModKeycap(page, 'k')`, `checkApplePlatform(page)` | core's `Mod`: ⌘ when the page reports an Apple platform, Ctrl elsewhere — Desktop Safari reports a Mac on every host, and Playwright's `ControlOrMeta` follows the host, not the page; the keycap is `⌘K` / `Ctrl+K` |
+| `pressModChord(page, 'k')`, `getModKeycap(page, 'k')`, `checkApplePlatform(page)` | core's `Mod`: ⌘ when the page sees an Apple platform, Ctrl elsewhere — decided in core's order (`window.components.os`, Client Hints, `navigator.platform`, the user agent: WebKit keeps a Mac user agent on every host), while Playwright's `ControlOrMeta` follows the host, not the page; the keycap is `⌘K` / `Ctrl+K` |
 | `VIEWPORTS.phonePortrait` / `.phoneLandscape` / `.tabletPortrait` / `.desktop` | shared sizes |
 | `waitForAnimations(locator)` | waits for every finite CSS transition / animation on the element, its subtree and its shadow trees — after a hover, a theme switch, an opening panel |
 | `waitForFrames(page, count = 2)` | waits for animation frames in the page — for work a component defers to `requestAnimationFrame` that leaves no state to wait for (wait for the state when there is one) |
@@ -254,7 +254,7 @@ drive a part by hand. Types: `src/examples/index.d.ts`.
 | `appendLogLine(panel, { name, detail?, variant?, time? })` | one `.log-line` in a `.log-panel`; `variant` = `info` \| `success` \| `warning` \| `danger` |
 | `mapToEscapedHtml(value)` | escape `& < > " '` — whenever a page builds markup from data |
 | `mountExamplesKit()` | remount the page-level parts after sections were rendered late (after a fetch) |
-| `mountChapterNav(navConfig?)`, `mountSpotlight()`, `mountThemeSwitch()`, `mountPageFooter()` | one part on its own; each returns a handle with `unmount()` (null when it renders nothing) |
+| `mountChapterNav(navConfig?)`, `mountSpotlight()`, `mountThemeSwitch()`, `mountPageFooter()` | one part on its own; the nav, spotlight and theme switch return a handle with `unmount()` (null when they render nothing), the footer its element (null on the index page, which draws its own) |
 | `attachChapterLinks()`, `scrollToChapterHash(hash?)` | short chapter links (`#th07`, `#th7`, a heading slug) |
 | `attachCopyLinks()`, `copyText(text)`, `getSectionUrl(sectionId, canonicalOrigin?)` | the copy-link buttons and the clipboard they use |
 | `attachDemoCopyButtons(root?)`, `attachStackedTables(root?)`, `renderVersionBadges(root?)` | Copy buttons, phone-stacked tables, version badges |

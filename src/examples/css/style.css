@@ -9,8 +9,8 @@
    layered too, so it can never clobber a component (css-structure.md "The
    unlayered-reset footgun").
 
-     • colours  → tokens (tokens.css) read through --base-*; per-site accent via
-                  package.json#kmwc.theme
+     • colours  → tokens (tokens.css) read through --base-*; per-site accent from
+                  the devkit components.json entry (`accent`)
      • a rule   → write the selector unlayered in examples-local.css
      • missing  → if two components need it, add it HERE, not locally
 

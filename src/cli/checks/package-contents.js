@@ -11,6 +11,7 @@ import { getJsonFile } from '../../helpers/file-system.js';
 import { getNpmFailureReason, runNpm } from '../../helpers/npm.js';
 import { mapToPosixPath } from '../../helpers/url.js';
 import { getPackageFilePath, getPackageLabel } from './workspace.js';
+import { CHECK_NAMES } from './findings.js';
 
 /** Packed paths that break PACKAGE_LEAK_RULES → [{ path, label }]. */
 export function getPackageLeaks(packedPaths) {
@@ -63,30 +64,30 @@ function checkPackedFiles(checkedPackage, { addPass, addWarning, addError }) {
   const packageLabel = getPackageLabel(checkedPackage);
   const packageJson = getJsonFile(join(checkedPackage.root, 'package.json'));
   if (packageJson.private && packageJson.workspaces) {
-    addPass('package', `${packageLabel}private workspace root — never published, contents not checked`);
+    addPass(CHECK_NAMES.packageContents, `${packageLabel}private workspace root — never published, contents not checked`);
     return;
   }
   for (const missingEntry of getMissingFilesEntries(checkedPackage.root, packageJson.files)) {
     addWarning(
-      'package',
+      CHECK_NAMES.packageContents,
       `${packageLabel}package.json "files" lists ${missingEntry}, which doesn't exist — npm skips it without a word`,
       "create it (a release's notes are written before publishing) or drop the entry"
     );
   }
   const { packedPaths, failureReason } = getPackedPaths(checkedPackage.root);
   if (!packedPaths) {
-    addWarning('package', `${packageLabel}npm pack --dry-run failed (${failureReason}) — package contents not checked`);
+    addWarning(CHECK_NAMES.packageContents, `${packageLabel}npm pack --dry-run failed (${failureReason}) — package contents not checked`);
     return;
   }
   const packageLeaks = getPackageLeaks(packedPaths);
   for (const packageLeak of packageLeaks) {
     addError(
-      'package',
+      CHECK_NAMES.packageContents,
       `${getPackageFilePath(checkedPackage, packageLeak.path)} would be published (${packageLeak.label})`,
       `exclude it in ${packageLabel ? `${checkedPackage.path}/` : ''}package.json "files" (e.g. ${PACKAGE_FILES_EXCLUSIONS.map((exclusion) => `"${exclusion}"`).join(', ')}) or narrow the glob`
     );
   }
-  if (!packageLeaks.length) addPass('package', `${packageLabel}${packedPaths.length} packed file(s), no dev-only files`);
+  if (!packageLeaks.length) addPass(CHECK_NAMES.packageContents, `${packageLabel}${packedPaths.length} packed file(s), no dev-only files`);
 }
 
 /** Doctor step: every package's `npm pack` list ships no dev-only files. */

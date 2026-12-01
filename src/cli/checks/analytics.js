@@ -5,6 +5,7 @@
 import { join } from 'node:path';
 import { getSiblingCheckoutRoot } from '../../registry.js';
 import { getFileTextOrNull, getJsonFileOrNull } from '../../helpers/file-system.js';
+import { CHECK_NAMES } from './findings.js';
 
 /** The snippet repos carried before kmwc.analytics existed. */
 const PLAUSIBLE_SNIPPET_FILE = 'plausible-snippet.html';
@@ -35,13 +36,13 @@ export function getSharedPlausibleSiteIds(config, registry, siteId) {
  */
 export function checkAnalytics({ config, registry }, { addPass, addWarning, addError }) {
   if (config.packageJson.kmwc?.analytics === false) {
-    addPass('analytics', 'analytics off on purpose (kmwc.analytics: false)');
+    addPass(CHECK_NAMES.analytics, 'analytics off on purpose (kmwc.analytics: false)');
     return;
   }
   const plausibleSiteId = getPlausibleSiteId(config.root);
   if (!plausibleSiteId && config.examples.canonicalOrigin) {
     addWarning(
-      'analytics',
+      CHECK_NAMES.analytics,
       `the example site is published at ${config.examples.canonicalOrigin} but counts no traffic`,
       'set kmwc.analytics.plausibleSiteId to a Plausible site of its own, or "analytics": false'
     );
@@ -49,9 +50,9 @@ export function checkAnalytics({ config, registry }, { addPass, addWarning, addE
   const sharingRepoIds = getSharedPlausibleSiteIds(config, registry, plausibleSiteId);
   if (sharingRepoIds.length) {
     addError(
-      'analytics',
+      CHECK_NAMES.analytics,
       `Plausible site id ${plausibleSiteId} is also used by ${sharingRepoIds.join(', ')} — one site's traffic is counted as the other's`,
       "set kmwc.analytics.plausibleSiteId to this site's own id"
     );
-  } else if (plausibleSiteId) addPass('analytics', `Plausible site id ${plausibleSiteId} is this repo's own`);
+  } else if (plausibleSiteId) addPass(CHECK_NAMES.analytics, `Plausible site id ${plausibleSiteId} is this repo's own`);
 }

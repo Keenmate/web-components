@@ -4,7 +4,7 @@
  * (index-page.js); the other pages get it from the kit (mountPageFooter).
  */
 import { getPageConfig } from './page-config.js';
-import { INDEX_PAGE_CLASSES, PAGE_FOOTER_CLASSES } from './constants.js';
+import { INDEX_PAGE_CLASSES, PAGE_FOOTER_CLASSES, SECTION_CONTAINER_SELECTOR } from './constants.js';
 import { mapToEscapedHtml } from '../helpers/html.js';
 import { KEENMATE_GITHUB_URL } from '../constants.js';
 
@@ -37,7 +37,7 @@ export function mountPageFooter() {
   const footerElement = document.createElement('footer');
   footerElement.className = PAGE_FOOTER_CLASSES.root;
   footerElement.innerHTML = renderFooterLineHtml(getPageConfig(), { devkitClass: PAGE_FOOTER_CLASSES.devkit });
-  const containerElement = document.querySelector('body > .container');
+  const containerElement = document.querySelector(`body > ${SECTION_CONTAINER_SELECTOR}`);
   (containerElement || document.body).append(footerElement);
   return footerElement;
 }

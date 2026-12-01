@@ -8,11 +8,11 @@
  * numbered by 100 in registry order, so a new component lands next to the
  * other components.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { DEVKIT_ROOT } from './devkit-root.js';
 import { REGISTRY_KINDS } from './constants.js';
-import { getJsonFile, writeJsonFile } from './helpers/file-system.js';
+import { getJsonFile } from './helpers/file-system.js';
 
 const REGISTRY_PATH = join(DEVKIT_ROOT, 'components.json');
 
@@ -70,7 +70,16 @@ export function addRegistryEntry(entry) {
   const registry = getRegistry();
   const lastSameKindIndex = registry.components.map((existingEntry) => existingEntry.kind).lastIndexOf(entry.kind);
   registry.components.splice(lastSameKindIndex + 1, 0, entry);
-  writeJsonFile(REGISTRY_PATH, registry);
+  writeFileSync(REGISTRY_PATH, renderRegistryJson(registry));
+}
+
+// An array of strings / numbers only, spread over lines by JSON.stringify.
+const PRIMITIVE_ARRAY_PATTERN = /\[\n\s*((?:"[^"\n]*"|-?[\d.]+)(?:,\n\s*(?:"[^"\n]*"|-?[\d.]+))*)\n\s*\]/g;
+
+/** components.json as it's written by hand: two-space JSON, a short array (an `accent` pair) on one line. */
+export function renderRegistryJson(registry) {
+  const json = JSON.stringify(registry, null, 2).replace(PRIMITIVE_ARRAY_PATTERN, (_, items) => `[${items.split(/,\n\s*/).join(', ')}]`);
+  return `${json}\n`;
 }
 
 export function getPortsForBlock(portBlock) {

@@ -12,14 +12,14 @@ import { getFileTextOrNull } from '../../helpers/file-system.js';
 import { getStartTags } from '../../helpers/html.js';
 import { getUniqueSorted } from '../../helpers/text.js';
 import { isAbsoluteUrl, mapToPathWithoutLeadingSlash } from '../../helpers/url.js';
-import { renderFirstItems } from './findings.js';
+import { CHECK_NAMES, renderFirstItems } from './findings.js';
 
 const KIT_CSS_DIRECTORY = join(DEVKIT_ROOT, 'src', 'examples', 'css');
 const KIT_CLASS_PREFIX = 'kmwc';
 const REM_IN_PX = 16;
 
 /** Page-local selectors with a kit replacement (key → advice). */
-export const KIT_REPLACED_SELECTORS = {
+const KIT_REPLACED_SELECTORS = {
   '.kbd': 'use <kbd> — the kit styles it',
   kbd: 'the kit styles <kbd>',
   mark: 'the kit styles <mark>',
@@ -33,8 +33,8 @@ export const KIT_REPLACED_SELECTORS = {
  * block or an element with a `style="…"` that carries the attribute, or one rule right
  * after a `/* kmwc-fixed-colors *\/` comment.
  */
-export const FIXED_COLORS_ATTRIBUTE = 'data-kmwc-fixed-colors';
-export const FIXED_COLORS_MARKER = 'kmwc-fixed-colors';
+const FIXED_COLORS_ATTRIBUTE = 'data-kmwc-fixed-colors';
+const FIXED_COLORS_MARKER = 'kmwc-fixed-colors';
 const MARKED_RULE_PATTERN = new RegExp(`/\\*[^*]*${FIXED_COLORS_MARKER}[\\s\\S]*?\\*/\\s*[^{}]*\\{[^{}]*\\}`, 'g');
 const COLOR_PROPERTY_PATTERN = /color|background|border|outline|shadow|fill|stroke|text-decoration/i;
 const COLOR_LITERAL_PATTERN =
@@ -214,19 +214,19 @@ export function checkPageCss({ pages, pageStylesheets }, { addPass, addWarning }
     .filter((source) => source.duplicates.length);
   for (const { file, duplicates } of kitDuplicateSources) {
     const shownDuplicates = renderFirstItems(duplicates, (duplicate) => `${duplicate.found} → ${duplicate.advice}`);
-    addWarning('pages', `${file}: ${duplicates.length} rule(s) / style(s) the kit already covers — ${shownDuplicates}`, 'use the kit (devkit docs/examples.md)');
+    addWarning(CHECK_NAMES.pages, `${file}: ${duplicates.length} rule(s) / style(s) the kit already covers — ${shownDuplicates}`, 'use the kit (devkit docs/examples.md)');
   }
-  if (pages.length && !kitDuplicateSources.length) addPass('pages', 'no page CSS re-implements the kit');
+  if (pages.length && !kitDuplicateSources.length) addPass(CHECK_NAMES.pages, 'no page CSS re-implements the kit');
 
   const hardcodedColorSources = sources
     .map(({ file, text, isStylesheet }) => ({ file, hardcodedColors: getHardcodedColors(text, { isStylesheet }) }))
     .filter((source) => source.hardcodedColors.length);
   for (const { file, hardcodedColors } of hardcodedColorSources) {
     addWarning(
-      'pages',
+      CHECK_NAMES.pages,
       `${file}: ${hardcodedColors.length} hard-coded colour(s) that don't follow dark mode — ${renderFirstItems(hardcodedColors, ({ found }) => found)}`,
       `use the kit's --kmwc-* tokens or light-dark() (in script CSS: the component's own --<prefix>-* tokens); fixed colours on purpose: <style ${FIXED_COLORS_ATTRIBUTE}> / <script ${FIXED_COLORS_ATTRIBUTE}>, or /* ${FIXED_COLORS_MARKER} */ before one rule`
     );
   }
-  if (pages.length && !hardcodedColorSources.length) addPass('pages', 'page CSS colours follow the theme');
+  if (pages.length && !hardcodedColorSources.length) addPass(CHECK_NAMES.pages, 'page CSS colours follow the theme');
 }

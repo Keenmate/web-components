@@ -22,8 +22,16 @@ import { getStoredJson, removeStoredItem, setStoredItem } from './storage.js';
 const CONTROLS_PANEL_SELECTOR = '.controls';
 const CONTROLS_SELECTOR = `${CONTROLS_PANEL_SELECTOR} input, ${CONTROLS_PANEL_SELECTOR} select`;
 
-const getControlStateId = (control) =>
-  control.type === 'checkbox' ? `chk:${control.id}` : control.type === 'radio' ? `radio:${control.name}` : `val:${control.id}`;
+/** A control's id in the saved state: what kind of value it keeps, then its id (a radio group: its name). */
+const CONTROL_STATE_PREFIXES = { checkbox: 'checkbox', radio: 'radio', value: 'value' };
+/** The prefixes state saved before rc20 used — still read, so a reload keeps a page's settings. */
+const LEGACY_CONTROL_STATE_PREFIXES = { checkbox: 'chk', value: 'val' };
+
+const getControlStateKind = (control) => (control.type === 'checkbox' || control.type === 'radio' ? control.type : 'value');
+const getControlStateId = (control, prefixes = CONTROL_STATE_PREFIXES) => {
+  const kind = getControlStateKind(control);
+  return `${prefixes[kind] ?? CONTROL_STATE_PREFIXES[kind]}:${kind === 'radio' ? control.name : control.id}`;
+};
 
 export function getControlsStorageKey(pageId, storagePrefix = getPageConfig().storagePrefix) {
   return `${storagePrefix}:examples:controls:${pageId}`;
@@ -59,8 +67,8 @@ export function attachControlsPersistence(pageId, root = document) {
   // 1) Restore saved values onto the controls.
   const savedState = getStoredJson(storageKey, {});
   for (const control of controls) {
-    const stateId = getControlStateId(control);
-    if (!(stateId in savedState)) continue;
+    const stateId = [getControlStateId(control), getControlStateId(control, LEGACY_CONTROL_STATE_PREFIXES)].find((id) => id in savedState);
+    if (!stateId) continue;
     // A saved value no option offers any more (renamed / removed since it was saved) would
     // leave the select empty and hand '' to the page — keep the page's default instead.
     if (control.tagName === 'SELECT' && ![...control.options].some((option) => option.value === savedState[stateId])) continue;

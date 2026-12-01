@@ -58,6 +58,16 @@ export const TOUCH_SPEC_PATTERN = '**/*.touch.spec.ts';
 
 /** Firefox is slow to start several instances at once; more workers make it flaky, not faster. */
 const FIREFOX_MAX_WORKERS = 2;
+/** The preset's timeouts: one test, one `expect`, the dev server's start. */
+const TIMEOUTS_MS = { test: 30_000, expect: 5_000, webServer: 60_000 };
+/** The Playwright device descriptor of each default project. */
+const PROJECT_DEVICE_NAMES = {
+  chromium: 'Desktop Chrome',
+  firefox: 'Desktop Firefox',
+  webkit: 'Desktop Safari',
+  touchChromium: 'Pixel 7',
+  touchWebkit: 'iPhone 14',
+};
 
 /** Playwright's device descriptors, from the component's install (the config runs in its root). */
 export const devices = new Proxy({}, { get: (_, deviceName) => getPlaywright(process.cwd()).devices[deviceName] });
@@ -65,9 +75,9 @@ export const devices = new Proxy({}, { get: (_, deviceName) => getPlaywright(pro
 /** The preset's projects: three desktop engines, plus the touch pair when asked for. */
 export function getDefaultProjects(playwrightDevices, { hasTouchProjects = false } = {}) {
   const desktopProjects = [
-    { name: 'chromium', device: 'Desktop Chrome' },
-    { name: 'firefox', device: 'Desktop Firefox', workers: FIREFOX_MAX_WORKERS },
-    { name: 'webkit', device: 'Desktop Safari' },
+    { name: 'chromium', device: PROJECT_DEVICE_NAMES.chromium },
+    { name: 'firefox', device: PROJECT_DEVICE_NAMES.firefox, workers: FIREFOX_MAX_WORKERS },
+    { name: 'webkit', device: PROJECT_DEVICE_NAMES.webkit },
   ].map(({ name, device, workers }) => ({
     name,
     testIgnore: TOUCH_SPEC_PATTERN,
@@ -77,8 +87,8 @@ export function getDefaultProjects(playwrightDevices, { hasTouchProjects = false
   if (!hasTouchProjects) return desktopProjects;
   return [
     ...desktopProjects,
-    { name: 'touch-chromium', testMatch: TOUCH_SPEC_PATTERN, use: { ...playwrightDevices['Pixel 7'] } },
-    { name: 'touch-webkit', testMatch: TOUCH_SPEC_PATTERN, use: { ...playwrightDevices['iPhone 14'] } },
+    { name: 'touch-chromium', testMatch: TOUCH_SPEC_PATTERN, use: { ...playwrightDevices[PROJECT_DEVICE_NAMES.touchChromium] } },
+    { name: 'touch-webkit', testMatch: TOUCH_SPEC_PATTERN, use: { ...playwrightDevices[PROJECT_DEVICE_NAMES.touchWebkit] } },
   ];
 }
 
@@ -92,8 +102,8 @@ export function definePlaywrightConfig(presetConfig = {}) {
 
   return defineConfig({
     testDir: './e2e',
-    timeout: 30_000,
-    expect: { timeout: 5_000 },
+    timeout: TIMEOUTS_MS.test,
+    expect: { timeout: TIMEOUTS_MS.expect },
     fullyParallel: true,
     forbidOnly: isCi,
     retries: isCi ? 2 : 0,
@@ -113,7 +123,7 @@ export function definePlaywrightConfig(presetConfig = {}) {
           command: 'npm run dev',
           url: baseUrl,
           reuseExistingServer: !isCi,
-          timeout: 60_000,
+          timeout: TIMEOUTS_MS.webServer,
           stdout: 'ignore',
           stderr: 'pipe',
           ...webServer,

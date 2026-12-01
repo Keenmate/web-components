@@ -63,9 +63,9 @@ const COMMANDS = {
   },
   new: {
     load: () => import('./commands/new.js'),
-    flags: { booleans: ['register', 'minimal', 'adopt', 'offline'], values: ['title', 'tagline', 'tag', 'prefix', 'dir', 'port'] },
+    flags: { booleans: ['register', 'minimal', 'adopt', 'offline'], values: ['title', 'tagline', 'tag', 'prefix', 'directory', 'port'] },
     usage: `new <name>                Scaffold a new component (e.g. \`kmwc new web-colorpicker --prefix cpk\`).
-                            --title "…" --tagline "…" --tag … --prefix … --dir … --port …
+                            --title "…" --tagline "…" --tag … --prefix … --directory … --port …
                             --register --offline
                             --minimal: empty skeleton (no inputs/events) instead of the sample
                             --adopt: an already registered component (migration scratch scaffold)`,

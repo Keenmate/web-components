@@ -2,8 +2,8 @@
  * kmwc new <name> — scaffold a component repo in the rulebook shape.
  *
  *   kmwc new web-colorpicker --prefix cpk [--title "Web Color Picker"] [--tag web-colorpicker]
- *        [--dir ../web-colorpicker] [--port 13200] [--minimal] [--register] [--offline]
- *   kmwc new web-editor --adopt --dir /tmp/web-editor [--prefix …]
+ *        [--directory ../web-colorpicker] [--port 13200] [--minimal] [--register] [--offline]
+ *   kmwc new web-editor --adopt --directory /tmp/web-editor [--prefix …]
  *
  * Default: a small working sample (a toggle with `label` / `active` inputs and
  * a `change` event) to rename or replace. `--minimal`: an empty skeleton — no
@@ -26,18 +26,18 @@
  * `--adopt` is for MIGRATING a component that is already registered: the id must
  * be in components.json, the port block (and prefix, unless the entry has none —
  * then `--prefix`) come from its entry, the npm-name check is skipped (the package
- * may exist), and the registry is left alone. Scaffold into a scratch `--dir`,
+ * may exist), and the registry is left alone. Scaffold into a scratch `--directory`,
  * then move the component's own code into the generated shape.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { getDevkitPackageJson, getUnscopedName } from '../../config.js';
 import { DEVKIT_ROOT } from '../../devkit-root.js';
-import { DEVKIT_PACKAGE_NAME, KEENMATE_GITHUB_URL, PACKAGE_FILES_EXCLUSIONS, REGISTRY_KINDS } from '../../constants.js';
-import { addRegistryEntry, getNextPortBlock, getPortsForBlock, getRegistry, getRegistryEntry, PORT_BLOCK_SIZE } from '../../registry.js';
+import { CORE_PACKAGE_NAME, CORE_REGISTRY_ID, DEFAULT_LICENSE, DEVKIT_PACKAGE_NAME, KEENMATE_AUTHOR, KEENMATE_GITHUB_URL, PACKAGE_FILES_EXCLUSIONS, REGISTRY_KINDS } from '../../constants.js';
+import { addRegistryEntry, getNextPortBlock, getPortsForBlock, getRegistry, getRegistryEntry, getSiblingCheckoutRoot, PORT_BLOCK_SIZE } from '../../registry.js';
 import { DEFAULT_RULEBOOK_PATH } from '../../rulebook.js';
 import { renderTemplate } from '../../helpers/template.js';
-import { getFileTextOrNull, getFilesRecursive, getJsonFileOrNull, writeJsonFile } from '../../helpers/file-system.js';
+import { getFileTextOrNull, getFilesRecursive, getJsonFile, writeJsonFile } from '../../helpers/file-system.js';
 import { fetchNpmViewField } from '../../helpers/npm.js';
 import { mapToPascalCase } from '../../helpers/text.js';
 import { mapToPosixPath } from '../../helpers/url.js';
@@ -52,22 +52,29 @@ const INFRASTRUCTURE_PREFIXES = ['kmwc', 'base'];
 const SHORT_SINGLE_WORD_LENGTH = 6;
 /** Template file names → generated names. */
 const FILE_NAME_PLACEHOLDERS = { _gitignore: '.gitignore' };
-const CORE_PACKAGE_NAME = '@keenmate/web-components-core';
 /** Core when neither a sibling checkout nor npm can say (--offline, no checkout): bump with a core release. */
 const FALLBACK_CORE_VERSION = '1.0.0-rc26';
 const INITIAL_VERSION = '0.1.0';
 
 /** Prefixes reserved in the rulebook (base-variables.md "Existing prefixes" table) — empty when not checked out. */
-export function getRulebookPrefixes(rulebookPath = DEFAULT_RULEBOOK_PATH) {
+/** The rulebook's prefix table (base-variables.md "Existing prefixes") → Map packageName → prefix. */
+function getRulebookPrefixes(rulebookPath = DEFAULT_RULEBOOK_PATH) {
   const baseVariablesText = getFileTextOrNull(join(rulebookPath, 'base-variables.md'));
-  if (!baseVariablesText) return [];
-  const tableRows = baseVariablesText.matchAll(/^\|\s*`@keenmate\/[^`]+`\s*\|\s*`([a-z]+)`\s*\|/gm);
-  return [...new Set([...tableRows].map((match) => match[1]))];
+  if (!baseVariablesText) return new Map();
+  const tableRows = baseVariablesText.matchAll(/^\|\s*`(@keenmate\/[^`]+)`\s*\|\s*`([a-z]+)`\s*\|/gm);
+  return new Map([...tableRows].map((match) => [match[1], match[2]]));
 }
 
-export function getReservedPrefixes(registry = getRegistry(), rulebookPath = DEFAULT_RULEBOOK_PATH) {
+/** The prefix the rulebook reserved for `packageName` (a component planned before its repo exists), or null. */
+export function getRulebookPrefix(packageName, rulebookPath = DEFAULT_RULEBOOK_PATH) {
+  return getRulebookPrefixes(rulebookPath).get(packageName) ?? null;
+}
+
+/** Prefixes other components hold; one the rulebook reserved for `packageName` itself is its own, not a clash. */
+export function getReservedPrefixes(registry = getRegistry(), rulebookPath = DEFAULT_RULEBOOK_PATH, { packageName } = {}) {
+  const rulebookPrefixes = [...getRulebookPrefixes(rulebookPath)].filter(([reservedPackageName]) => reservedPackageName !== packageName).map(([, prefix]) => prefix);
   const registryPrefixes = registry.components.map((entry) => entry.prefix).filter(Boolean);
-  return new Set([...getRulebookPrefixes(rulebookPath), ...registryPrefixes, ...INFRASTRUCTURE_PREFIXES]);
+  return new Set([...rulebookPrefixes, ...registryPrefixes, ...INFRASTRUCTURE_PREFIXES]);
 }
 
 /**
@@ -108,12 +115,24 @@ function generateScaffoldFiles(templateRoot, targetPath, variables, featureName)
 
 /** The core version a new component depends on: the sibling checkout's, else npm's `rc`, else the fallback. */
 function getCoreVersion({ isOffline }) {
-  const siblingPackageJson = getJsonFileOrNull(join(DEVKIT_ROOT, '..', 'web-components-core', 'package.json'));
-  if (siblingPackageJson) return siblingPackageJson.version;
+  const coreEntry = getRegistryEntry(CORE_REGISTRY_ID);
+  const coreRoot = coreEntry && getSiblingCheckoutRoot(DEVKIT_ROOT, coreEntry);
+  if (coreRoot) return getJsonFile(join(coreRoot, 'package.json')).version;
   return (!isOffline && fetchNpmViewField(`${CORE_PACKAGE_NAME}@rc`, 'version')) || FALLBACK_CORE_VERSION;
 }
 
-export function generatePackageJson({ componentId, packageName, tagline, tag, prefix, title, devPort, coreVersion, devkitVersion, logicClassName }) {
+/**
+ * The devkit dependency a new repo gets: `^<version>` of the devkit running `kmwc new` when npm has
+ * that version, else a `file:` link to this checkout — an rc being developed isn't installable
+ * from npm yet. Offline nothing can be asked, so it's the version.
+ */
+function getDevkitRange(targetPath, { isOffline }) {
+  const { version } = getDevkitPackageJson();
+  if (isOffline || fetchNpmViewField(`${DEVKIT_PACKAGE_NAME}@${version}`, 'version') === version) return `^${version}`;
+  return `file:${mapToPosixPath(relative(targetPath, DEVKIT_ROOT))}`;
+}
+
+export function generatePackageJson({ componentId, packageName, tagline, tag, prefix, title, devPort, coreVersion, devkitRange, logicClassName }) {
   // Test / build tools and Node as the devkit settles them (rulebook C-TE-15), never a second list here.
   const { peerDependencies: settledRanges, engines: settledEngines } = getDevkitPackageJson();
   return {
@@ -121,8 +140,8 @@ export function generatePackageJson({ componentId, packageName, tagline, tag, pr
     version: INITIAL_VERSION,
     description: tagline,
     type: 'module',
-    license: 'MIT',
-    author: 'Keenmate s.r.o.',
+    license: DEFAULT_LICENSE,
+    author: KEENMATE_AUTHOR,
     homepage: `${KEENMATE_GITHUB_URL}/${componentId}`,
     repository: { type: 'git', url: `git+${KEENMATE_GITHUB_URL}/${componentId}.git` },
     keywords: ['web-components', 'custom-elements', 'keenmate', 'bliss', tag],
@@ -179,7 +198,7 @@ export function generatePackageJson({ componentId, packageName, tagline, tag, pr
     },
     devDependencies: {
       '@custom-elements-manifest/analyzer': '^0.11.0',
-      [DEVKIT_PACKAGE_NAME]: `^${devkitVersion}`,
+      [DEVKIT_PACKAGE_NAME]: devkitRange,
       '@playwright/test': settledRanges['@playwright/test'],
       'custom-element-jet-brains-integration': '^1.7.0',
       'custom-element-vs-code-integration': '^1.5.0',
@@ -195,7 +214,7 @@ export function generatePackageJson({ componentId, packageName, tagline, tag, pr
 export async function run(args) {
   const requestedName = args._[0];
   if (!requestedName) {
-    throw new Error('usage: kmwc new <name> --prefix <2-4 letters> [--title "…"] [--tag …] [--dir …] [--port …] [--register] [--offline] [--adopt]');
+    throw new Error('usage: kmwc new <name> --prefix <2-4 letters> [--title "…"] [--tag …] [--directory …] [--port …] [--register] [--offline] [--adopt]');
   }
 
   const unscopedName = getUnscopedName(requestedName);
@@ -208,7 +227,7 @@ export async function run(args) {
   const logicClassName = mapToPascalCase(componentId);
   const title = args.title || mapToPascalCase(componentId).replace(/^Web/, 'Web ');
   const tagline = args.tagline || `${title} — a framework-agnostic web component.`;
-  const targetPath = resolve(args.dir || join(DEVKIT_ROOT, '..', componentId));
+  const targetPath = resolve(args.directory || join(DEVKIT_ROOT, '..', componentId));
 
   // ── intake ───────────────────────────────────────────────────────────────
   const registry = getRegistry();
@@ -222,7 +241,12 @@ export async function run(args) {
   if (isAdopting && adoptedEntry.prefix && args.prefix && args.prefix !== adoptedEntry.prefix) {
     throw new Error(`--prefix ${args.prefix} ≠ the registered prefix "${adoptedEntry.prefix}"`);
   }
-  const prefix = (isAdopting && adoptedEntry.prefix) || args.prefix || generatePrefix(componentId);
+  // The rulebook may have reserved one already, for a component planned before its repo existed.
+  const rulebookPrefix = getRulebookPrefix(packageName);
+  if (rulebookPrefix && args.prefix && args.prefix !== rulebookPrefix) {
+    throw new Error(`--prefix ${args.prefix} ≠ "${rulebookPrefix}", the prefix base-variables.md reserves for ${packageName}`);
+  }
+  const prefix = (isAdopting && adoptedEntry.prefix) || args.prefix || rulebookPrefix || generatePrefix(componentId);
   if (!prefix) {
     throw new Error(
       `cannot derive a CSS prefix for "${componentId}" — is "${featureName}" one English word or several? ` +
@@ -230,7 +254,7 @@ export async function run(args) {
     );
   }
   // An adopted component's own registered prefix isn't a clash with itself.
-  const reservedPrefixes = getReservedPrefixes(registry);
+  const reservedPrefixes = getReservedPrefixes(registry, DEFAULT_RULEBOOK_PATH, { packageName });
   if (isAdopting && adoptedEntry.prefix) reservedPrefixes.delete(adoptedEntry.prefix);
   const prefixError = checkPrefix(prefix, reservedPrefixes);
   if (prefixError) throw new Error(prefixError);
@@ -274,6 +298,7 @@ export async function run(args) {
   generateScaffoldFiles(SCAFFOLD_ROOT, targetPath, variables, featureName);
   if (isMinimal) generateScaffoldFiles(MINIMAL_OVERLAY_ROOT, targetPath, variables, featureName);
 
+  const devkitRange = getDevkitRange(targetPath, { isOffline: !!args.offline });
   const packageJson = generatePackageJson({
     componentId,
     packageName,
@@ -283,11 +308,14 @@ export async function run(args) {
     title,
     devPort,
     coreVersion,
-    devkitVersion: getDevkitPackageJson().version,
+    devkitRange,
     logicClassName,
   });
   writeJsonFile(join(targetPath, 'package.json'), packageJson);
   console.log(`✓ scaffolded ${componentId}${isMinimal ? ' (minimal)' : ''} in ${targetPath} (prefix ${prefix}, dev port ${devPort})`);
+  if (devkitRange.startsWith('file:')) {
+    console.log(`ℹ the devkit is linked (${devkitRange}): ${getDevkitPackageJson().version} isn't on npm yet — switch to "^<version>" once it is`);
+  }
 
   // ── generated files (Dockerfile, Makefile, CLAUDE.md block, scripts) ─────
   await runSync({ root: targetPath });
@@ -312,14 +340,15 @@ The registry entry has no prefix — add "prefix": "${prefix}" to its components
     console.log(`\nAdd it to the devkit registry (components.json), or re-run with --register:\n${JSON.stringify(registryEntry, null, 2)}`);
   }
 
-  console.log(
-    `\nNext:\n` +
-      `  1. Reserve the prefix "${prefix}" in BlissFramework guidelines/web-components/base-variables.md (and component-intake.md).\n` +
-      `  2. cd ${relative(process.cwd(), targetPath) || '.'} && npm install\n` +
-      `  3. npm run build        # check:vars + CEM analyze + typecheck + vite — commit the generated custom-elements.json & co.\n` +
-      `  4. npm run dev          # http://localhost:${devPort}\n` +
-      `  5. Give it colours: an \`accent\` pair in the devkit components.json (one per repo), then npx kmwc social-image — commit social.png\n` +
-      `  6. npx kmwc doctor`
-  );
+  const nextSteps = [
+    // A prefix the rulebook already reserves for this package needs no reservation.
+    rulebookPrefix ? null : `Reserve the prefix "${prefix}" in BlissFramework guidelines/web-components/base-variables.md (and component-intake.md).`,
+    `cd ${relative(process.cwd(), targetPath) || '.'} && npm install && npm approve-scripts esbuild   # Vite's bundler needs its install script (allowScripts, like every repo)`,
+    'npm run build        # check:vars + CEM analyze + typecheck + vite — commit the generated custom-elements.json & co.',
+    `npm run dev          # http://localhost:${devPort}`,
+    'Give it colours: an `accent` pair in the devkit components.json (one per repo), then npx kmwc social-image — commit social.png',
+    'npx kmwc doctor',
+  ].filter(Boolean);
+  console.log(`\nNext:\n${nextSteps.map((step, index) => `  ${index + 1}. ${step}`).join('\n')}`);
   return 0;
 }

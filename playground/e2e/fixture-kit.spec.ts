@@ -147,6 +147,38 @@ test.describe('fixture kit', () => {
     expect(await getModKeycap(page, 'k')).toBe(isApple ? '⌘K' : 'Ctrl+K');
   });
 
+  test("checkApplePlatform decides in core's order: window.components.os, Client Hints, navigator.platform, then the user agent", async ({ page }) => {
+    await loadFixture(page, 'fixture-kit');
+    const setNavigator = (navigatorValues: { platform: string; userAgent: string; clientHintsPlatform?: string }) =>
+      page.evaluate(({ platform, userAgent, clientHintsPlatform }) => {
+        Object.defineProperty(navigator, 'platform', { get: () => platform, configurable: true });
+        Object.defineProperty(navigator, 'userAgent', { get: () => userAgent, configurable: true });
+        Object.defineProperty(navigator, 'userAgentData', { get: () => (clientHintsPlatform ? { platform: clientHintsPlatform } : undefined), configurable: true });
+      }, navigatorValues);
+    const macUserAgent = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15';
+    // Playwright's WebKit on Windows: a Mac user agent, the host in navigator.platform → Ctrl, as core decides.
+    await setNavigator({ platform: 'Win32', userAgent: macUserAgent });
+    expect(await checkApplePlatform(page)).toBe(false);
+    await setNavigator({ platform: 'MacIntel', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' });
+    expect(await checkApplePlatform(page)).toBe(true);
+    await setNavigator({ platform: 'MacIntel', userAgent: macUserAgent, clientHintsPlatform: 'Windows' });
+    expect(await checkApplePlatform(page)).toBe(false);
+    await setNavigator({ platform: '', userAgent: macUserAgent });
+    expect(await checkApplePlatform(page)).toBe(true);
+    // The page setting wins over everything the browser reports; 'auto' detects again.
+    await setNavigator({ platform: 'Win32', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' });
+    await page.evaluate(() => {
+      // Core's own accessor when core is on the page; a plain value a page sets before core loads otherwise.
+      (window as any).components ??= {};
+      (window as any).components.os = 'macos';
+    });
+    expect(await checkApplePlatform(page)).toBe(true);
+    await page.evaluate(() => {
+      (window as any).components.os = 'auto';
+    });
+    expect(await checkApplePlatform(page)).toBe(false);
+  });
+
   test('waitForFrames waits for the given number of animation frames', async ({ page }) => {
     await loadFixture(page, 'fixture-kit');
     // A page-side frame counter: the wait must span at least `count` frames of it.

@@ -6,6 +6,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { mapToPosixPath } from '../../helpers/url.js';
+import { CHECK_NAMES } from './findings.js';
 
 const ROOT_PACKAGE_PATH = '.';
 
@@ -45,14 +46,14 @@ export function getWorkspaceRoots(config) {
  */
 export function checkWorkspacePackages({ config }, { addPass, addWarning, addError }) {
   for (const checkedPackage of config.packages) {
-    if (!existsSync(join(checkedPackage.root, 'package.json'))) addError('packages', `kmwc.packages lists ${checkedPackage.path}, which has no package.json`, 'fix the path');
+    if (!existsSync(join(checkedPackage.root, 'package.json'))) addError(CHECK_NAMES.workspace, `kmwc.packages lists ${checkedPackage.path}, which has no package.json`, 'fix the path');
   }
   const workspaceRoots = getWorkspaceRoots(config);
   if (!workspaceRoots.length) return;
   const getRepoPath = (absolutePath) => mapToPosixPath(relative(config.root, absolutePath));
   if (!config.packageJson.kmwc?.packages) {
     addWarning(
-      'packages',
+      CHECK_NAMES.workspace,
       `npm workspaces (${workspaceRoots.map(getRepoPath).join(', ')}) but no kmwc.packages — doctor checks the root as the package`,
       `list them: "packages": [${workspaceRoots.map((workspaceRoot) => `{ "path": "${getRepoPath(workspaceRoot)}", "kind": "component" | "library" }`).join(', ')}]`
     );
@@ -61,7 +62,7 @@ export function checkWorkspacePackages({ config }, { addPass, addWarning, addErr
   const listedRoots = new Set(config.packages.map((checkedPackage) => checkedPackage.root));
   const unlistedRoots = workspaceRoots.filter((workspaceRoot) => !listedRoots.has(workspaceRoot));
   for (const workspaceRoot of unlistedRoots) {
-    addWarning('packages', `workspace package ${getRepoPath(workspaceRoot)} is not in kmwc.packages — doctor doesn't check it`, `add { "path": "${getRepoPath(workspaceRoot)}", "kind": … }`);
+    addWarning(CHECK_NAMES.workspace, `workspace package ${getRepoPath(workspaceRoot)} is not in kmwc.packages — doctor doesn't check it`, `add { "path": "${getRepoPath(workspaceRoot)}", "kind": … }`);
   }
-  if (!unlistedRoots.length) addPass('packages', `kmwc.packages lists every workspace package (${config.packages.map((checkedPackage) => `${checkedPackage.path} ${checkedPackage.kind}`).join(', ')})`);
+  if (!unlistedRoots.length) addPass(CHECK_NAMES.workspace, `kmwc.packages lists every workspace package (${config.packages.map((checkedPackage) => `${checkedPackage.path} ${checkedPackage.kind}`).join(', ')})`);
 }

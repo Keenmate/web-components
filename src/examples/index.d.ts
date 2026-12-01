@@ -81,7 +81,7 @@ export function getControlsStorageKey(pageId: string, storagePrefix?: string): s
 
 export function renderExamplesIndex(indexConfig: ExamplesIndexConfig): HTMLElement;
 
-/** Re-mount copy-links + chapter nav + version badges + theme switch after rendering sections late. */
+/** Mount every kit part again after rendering sections late: copy links, chapter nav and links, spotlight, version badges, demo copy buttons, stacked tables, width readouts, CSS-variable controls, value readouts, theme switch, footer. */
 export function mountExamplesKit(): void;
 export function mountChapterNav(navConfig?: ChapterNavConfig): { unmount(): void } | null;
 
@@ -141,6 +141,10 @@ export function getPageConfig(): KmwcPageConfig;
 export function attachDomReadyHandler(handler: () => void): void;
 
 export const CHAPTER_NAV_CLASSES: Record<string, string>;
+/** The chapter nav's texts: its title on a page and on the index, and the link back. */
+export const CHAPTER_NAV_LABELS: { pageTitle: string; crossPageTitle: string; backLink: string };
+/** The page config's `mode`: the dev server or a built site. */
+export const PAGE_MODES: { dev: 'dev'; build: 'build' };
 export const SPOTLIGHT_CLASSES: Record<string, string>;
 export const SPOTLIGHT_RESULTS_ID: string;
 export const SPOTLIGHT_ITEM_ID_PREFIX: string;
@@ -175,6 +179,11 @@ export const CHAPTER_NAV_PANEL_ID: string;
 export const SECTION_CONTAINER_SELECTOR: string;
 export const SECTION_SELECTOR: string;
 export const STACKED_TABLE_SELECTOR: string;
+/** The cell attribute that carries a stacked cell's column name. */
+export const STACKED_TABLE_LABEL_ATTRIBUTE: string;
+/** The page's polite live region (role="status", visually hidden) the kit announces through, and what a copy button announces. */
+export const LIVE_REGION_CLASS: string;
+export const COPY_ANNOUNCEMENTS: { copied: string; failed: string };
 export const COPYABLE_CODE_SELECTOR: string;
 export const STACKED_TABLE_ROLES: Record<string, string>;
 /** Heading children left out of a chapter label (badges, the copy-link button). */

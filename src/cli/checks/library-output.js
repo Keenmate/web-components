@@ -4,6 +4,7 @@
  * breaks consumers silently.
  */
 import { getLibraryOutputFileName } from '../../config.js';
+import { CHECK_NAMES } from './findings.js';
 
 const PACKAGE_TARGET_FIELDS = ['main', 'module', 'types', 'typings', 'style', 'browser', 'unpkg', 'jsdelivr'];
 
@@ -16,7 +17,7 @@ export function getLibraryOutputPaths(library) {
 }
 
 /** Every `./dist/…` target package.json points at, as [{ field, target }] (globs skipped). */
-export function getPackageDistTargets(packageJson) {
+function getPackageDistTargets(packageJson) {
   const targets = [];
   const addTarget = (field, target) => {
     if (typeof target !== 'string') return;
@@ -58,10 +59,10 @@ export function checkLibraryOutput({ config }, { addPass, addError }) {
   const outputMismatches = getLibraryOutputMismatches(config.packageJson, config.library);
   for (const { field, target } of outputMismatches) {
     addError(
-      'library',
+      CHECK_NAMES.library,
       `package.json#${field} → ${target}, but the library build emits ${getLibraryOutputPaths(config.library).join(', ')}`,
       'set kmwc.library.fileName / cssFileName to the published names (or fix the package.json target)'
     );
   }
-  if (!outputMismatches.length) addPass('library', 'package.json targets match the library build outputs');
+  if (!outputMismatches.length) addPass(CHECK_NAMES.library, 'package.json targets match the library build outputs');
 }

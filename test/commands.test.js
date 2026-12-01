@@ -23,7 +23,7 @@ for (const isMinimal of [false, true]) {
   test(`new${isMinimal ? ' --minimal' : ''}: the scaffold passes doctor — only the registration steps are left`, { timeout: 120_000 }, async () => {
     await withTemporaryDirectory('kmwc-commands-', async (workspaceRoot) => {
       const root = join(workspaceRoot, 'web-zz-fixture');
-      const { exitCode, output } = await runQuietly(() => runNew({ _: ['web-zz-fixture'], prefix: 'zqx', dir: root, offline: true, minimal: isMinimal }));
+      const { exitCode, output } = await runQuietly(() => runNew({ _: ['web-zz-fixture'], prefix: 'zqx', directory: root, offline: true, minimal: isMinimal }));
       assert.equal(exitCode, 0, output);
       assert.match(output, /✓ scaffolded web-zz-fixture.* in .*\(prefix zqx, dev port \d+\)/);
 
@@ -37,7 +37,7 @@ for (const isMinimal of [false, true]) {
         '[analytics] the example site is published at https://examples.web-zz-fixture.keenmate.dev but counts no traffic',
       ]);
       // The checks that matter for a new repo actually ran.
-      for (const checkName of ['vite', 'pages', 'sync', 'vars', 'package']) {
+      for (const checkName of ['vite', 'pages', 'sync', 'variables', 'package-contents']) {
         assert.ok(results.some((result) => result.level === 'pass' && result.checkName === checkName), `a pass for ${checkName}`);
       }
       const packageJson = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -56,7 +56,7 @@ for (const isMinimal of [false, true]) {
 
 test('new: the intake refuses a taken name, prefix or port block, a bad prefix, and a non-empty directory', async () => {
   await withTemporaryDirectory('kmwc-commands-', async (workspaceRoot) => {
-    const runInto = (args) => runQuietly(() => runNew({ offline: true, dir: join(workspaceRoot, 'out'), ...args }));
+    const runInto = (args) => runQuietly(() => runNew({ offline: true, directory: join(workspaceRoot, 'out'), ...args }));
     await assert.rejects(runInto({ _: ['web-multiselect'], prefix: 'zqx' }), /already in components\.json \(migrating it\? add --adopt\)/);
     await assert.rejects(runInto({ _: ['web-zz-fixture'], adopt: true }), /--adopt: "web-zz-fixture" is not in components\.json/);
     await assert.rejects(runInto({ _: ['web-zz-fixture'], prefix: 'ms' }), /prefix "ms" is already reserved/);
@@ -76,7 +76,7 @@ test('new: the intake refuses a taken name, prefix or port block, a bad prefix, 
 test('sync: rewrites what it owns, keeps local files and existing scripts; --check only reports', { timeout: 120_000 }, async () => {
   await withTemporaryDirectory('kmwc-commands-', async (workspaceRoot) => {
     const root = join(workspaceRoot, 'web-zz-fixture');
-    await runQuietly(() => runNew({ _: ['web-zz-fixture'], prefix: 'zqx', dir: root, offline: true }));
+    await runQuietly(() => runNew({ _: ['web-zz-fixture'], prefix: 'zqx', directory: root, offline: true }));
     const readText = (path) => readFileSync(join(root, path), 'utf8');
     const syncedMakefile = readText('Makefile');
     const syncedClaudeMd = readText('CLAUDE.md');

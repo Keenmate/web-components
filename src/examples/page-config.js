@@ -4,7 +4,7 @@
  * origin, …). Reading it through here gives sane defaults when a page is
  * opened outside the plugin (e.g. a fixture page or a plain static copy).
  */
-import { PAGE_CONFIG_GLOBAL } from './constants.js';
+import { PAGE_CONFIG_GLOBAL, PAGE_MODES } from './constants.js';
 
 const DEFAULT_ID = 'component';
 
@@ -17,7 +17,7 @@ export function getPageConfig() {
     version: injectedConfig.version || '',
     packageName: injectedConfig.packageName || '',
     buildTimestamp: injectedConfig.buildTimestamp || null,
-    mode: injectedConfig.mode || 'dev',
+    mode: injectedConfig.mode || PAGE_MODES.dev,
     canonicalOrigin: injectedConfig.canonicalOrigin || '',
     storagePrefix: injectedConfig.storagePrefix || injectedConfig.id || DEFAULT_ID,
     isSpotlightEnabled: injectedConfig.isSpotlightEnabled ?? true,

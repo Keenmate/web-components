@@ -73,6 +73,7 @@ Earlier releases: the [1.0.0-rc17 release notes](release-notes/1.0.0-rc17.md); t
 | **web-switch** | `@keenmate/web-switch` | — | 12800 | [repo](https://github.com/keenmate/web-switch) | — | Framework-agnostic web component wrapper for @keenmate/svelte-switch. Works with React, Vue, Angular, or… |
 | **web-timepicker** | — | — | 12900 | — | — | Vanilla-JS prototypes (spiral / slider time pickers); no package yet. |
 | **web-wysiwyg** | — | — | 13000 | — | — | ProseMirror exploration; superseded by web-editor. |
+| **web-player** | `@keenmate/web-player` | `wp` | 13100 | [repo](https://github.com/keenmate/web-player) | ✅ | A framework-agnostic video and audio player — HTML5 media, YouTube and Vimeo behind one themeable,… |
 
 ### Shared libraries
 
@@ -127,7 +128,7 @@ npm i -D @keenmate/web-components-devkit vite@^7.3.8
 ```
 
 The test and build tools (`vite`, `vitest`, `happy-dom`, `jsdom`, `@playwright/test`) and
-`engines.node` stay inside the devkit's `peerDependencies` — `kmwc doctor` (`deps`) checks it
+`engines.node` stay inside the devkit's `peerDependencies` — `kmwc doctor` (`dependencies`) checks it
 (rulebook C-TE-15). See [Tool versions](docs/usage.md#tool-versions).
 
 To develop against a local checkout of this repo, keep the semver range in

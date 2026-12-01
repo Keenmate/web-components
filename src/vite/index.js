@@ -20,10 +20,10 @@ import { readdirSync, existsSync, cpSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { getKmwcConfig, getDevkitPackageJson, generateBuildDefines, getLibraryOutputFileName } from '../config.js';
 import { DEVKIT_ROOT } from '../devkit-root.js';
-import { DEV_SERVER_HOST, NON_PAGE_HTML_FILES } from '../constants.js';
+import { DEV_SERVER_HOST, FIXTURE_PAGE_CONTRACT, NON_PAGE_HTML_FILES } from '../constants.js';
 import { loadPeerModule } from '../helpers/peer-modules.js';
 import { isAbsoluteUrl, mapToPathWithoutLeadingSlash, mapToPosixPath, mapToUrlWithoutTrailingSlash } from '../helpers/url.js';
-import { PAGE_CONFIG_GLOBAL } from '../examples/constants.js';
+import { PAGE_CONFIG_GLOBAL, PAGE_MODES } from '../examples/constants.js';
 import { renderThemeBootstrapScript } from '../examples/theme-switch.js';
 import { renderPage, insertIntoHead, insertBeforeBodyEnd } from './page-composer.js';
 import { loadCodeHighlighter } from './code-highlighter.js';
@@ -111,7 +111,7 @@ export function createExamplesPlugin(pluginConfig = {}) {
         const chaptersModule = server.moduleGraph.getModuleById(RESOLVED_CHAPTERS_ID);
         if (chaptersModule) server.moduleGraph.invalidateModule(chaptersModule);
       }
-      if (relativePath.endsWith('.html') && relativePath.includes('/') && !relativePath.startsWith('test/')) {
+      if (relativePath.endsWith('.html') && relativePath.includes('/') && !relativePath.startsWith(mapToPathWithoutLeadingSlash(FIXTURE_PAGE_CONTRACT.pagesPath))) {
         server.ws.send({ type: 'full-reload' });
         return [];
       }
@@ -141,7 +141,7 @@ export function createExamplesPlugin(pluginConfig = {}) {
           version: config.version,
           packageName: config.packageName,
           buildTimestamp: isBuild ? buildTimestamp : null,
-          mode: isBuild ? 'build' : 'dev',
+          mode: isBuild ? PAGE_MODES.build : PAGE_MODES.dev,
           canonicalOrigin: config.examples.canonicalOrigin,
           storagePrefix: config.examples.storagePrefix,
           isSpotlightEnabled: config.examples.isSpotlightEnabled,

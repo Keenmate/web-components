@@ -5,13 +5,18 @@
  * scripts/spotlight-mirror.json.
  */
 
-const APPLE_PLATFORM_PATTERN = /Mac|iPhone|iPad/;
+const APPLE_PLATFORM_PATTERN = /mac|iphone|ipad|ipod|^ios$/i;
 /** Safari reports a key that is part of an IME composition as keyCode 229. */
 const IME_KEY_CODE = 229;
 
 /** Is this an Apple device — what `Mod` means (⌘ there, Ctrl elsewhere)? */
-// mirrors web-components-core environment/environment.ts isApple
-export const isApple = () => typeof navigator !== 'undefined' && APPLE_PLATFORM_PATTERN.test(navigator.platform || navigator.userAgent);
+// mirrors web-components-core environment/environment.ts isApple (getOS: the page's window.components.os, else
+// detectOS: Client Hints, then navigator.platform — WebKit keeps a Mac user agent on every host — then the user agent)
+export const isApple = () => {
+  const pageOs = typeof window !== 'undefined' ? window.components?.os : undefined;
+  if (pageOs && pageOs !== 'auto') return pageOs === 'ios' || pageOs === 'macos';
+  return typeof navigator !== 'undefined' && APPLE_PLATFORM_PATTERN.test(navigator.userAgentData?.platform || navigator.platform || navigator.userAgent);
+};
 
 /** Keycap text for a Ctrl/⌘ + letter shortcut: `Ctrl+K` / `⌘K`. */
 // mirrors web-commandpalette src/keyboard.ts chordKeycap() (core formatShortcut('Mod+<key>'))

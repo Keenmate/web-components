@@ -6,6 +6,16 @@
  * — it's styled by the kit but owned by the pages.
  */
 
+/** The chapter nav's texts: its title on one page and on the index (cross-page), and the link back. */
+export const CHAPTER_NAV_LABELS = {
+  pageTitle: 'On this page',
+  crossPageTitle: 'Examples',
+  backLink: '← Back to Examples',
+};
+
+/** The page config's `mode`: the dev server or a built site. */
+export const PAGE_MODES = { dev: 'dev', build: 'build' };
+
 export const CHAPTER_NAV_CLASSES = {
   root: 'kmwc-chapter-nav',
   rootOpen: 'kmwc-chapter-nav--open',
@@ -203,6 +213,8 @@ export const HEADING_CHIP_SELECTOR = `.badge, .${COPY_LINK_CLASSES.root}`;
  * kit's JS reads it.
  */
 export const STACKED_TABLE_SELECTOR = '.reference-table:not(.table-scroll), .table-stack';
+/** The cell attribute that carries its column name (css/tables.css shows it with attr()). */
+export const STACKED_TABLE_LABEL_ATTRIBUTE = 'data-label';
 export const STACKED_TABLE_ROLES = {
   table: 'table',
   rowGroup: 'rowgroup',
@@ -232,3 +244,13 @@ export const DEFAULT_THEME = 'light';
 /** A chapter counts as "current" once its top is within this many px of the viewport top. */
 export const ACTIVE_CHAPTER_OFFSET_PX = 120;
 export const COPY_FEEDBACK_DURATION_MS = 1600;
+
+/**
+ * The page's one polite live region (role="status", visually hidden): kit feedback a screen
+ * reader would otherwise miss, such as a copy button's result.
+ */
+export const LIVE_REGION_CLASS = 'kmwc-live-region';
+export const COPY_ANNOUNCEMENTS = {
+  copied: 'Copied to the clipboard',
+  failed: 'Copy failed — press Ctrl+C or Cmd+C to copy',
+};

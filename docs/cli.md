@@ -20,7 +20,7 @@ kmwc check-pages [--url u]    every example page in Chromium at 1440 / 390 / 320
                               --widths 1440,390,320
 kmwc check-release --tag t    latest ⇔ release version, rc ⇔ -rcN, version not yet on npm
 kmwc social-image             draw the link-preview card (social.png, 1200×630) — commit it
-kmwc new web-<name>           scaffold a component (--prefix, --title, --tag, --dir, --port, --minimal, --register)
+kmwc new web-<name>           scaffold a component (--prefix, --title, --tag, --directory, --port, --minimal, --register)
                               --adopt: scaffold an ALREADY registered component (its port/prefix) to migrate into
 kmwc readme [--check]         regenerate the devkit README's catalogue (devkit repo only)
 kmwc ports                    every registry repo checked out next to the devkit keeps to its port
@@ -131,7 +131,7 @@ generated files:
 `kmwc check-pages` is the browser half: it loads every example page and reports
 what doctor can't see in the source — a script error, a 404, a fixed width that
 pushes a phone sideways, and page CSS that can never apply: a rule (in the page's
-`<style>` or `examples-local.css`) whose element exists only inside a component's
+`<style>`, `examples-local.css` or a stylesheet it links) whose element exists only inside a component's
 shadow root, such as the rows a `renderNodeCallback` draws. Page CSS stops at the
 shadow boundary — style those through a CSS variable, `::part` or the component's
 styles hook (`getCustomStylesCallback`). An element a demo leaves undefined on
@@ -192,7 +192,7 @@ command prints the reminder.
 
 **Repo in a different shape** (a one-package monorepo, a non-standard layout)?
 Don't teach the devkit the old shape: back the repo up, run `kmwc new web-<name>
---adopt --dir <scratch>` (same files, with the registered port and prefix, no
+--adopt --directory <scratch>` (same files, with the registered port and prefix, no
 registry edits), and move the component's own code into that layout with
 `git mv`. web-editor was flattened this way.
 

@@ -15,18 +15,21 @@ import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { getKmwcConfig } from '../../config.js';
 import { getExamplePages } from '../../vite/index.js';
-import { DEV_SERVER_HOST, LOCAL_STYLESHEET_FILE, VITE_CONFIG_FILES } from '../../constants.js';
+import { DEV_SERVER_HOST, VITE_CONFIG_FILES } from '../../constants.js';
 import { getRuleSelectors, getStyleElements } from '../../helpers/css.js';
-import { getFileTextOrNull, getFirstExistingFile } from '../../helpers/file-system.js';
+import { getFirstExistingFile } from '../../helpers/file-system.js';
+import { getPageStylesheets } from '../checks/page-css.js';
 import { getPlaywright, loadPeerModule } from '../../helpers/peer-modules.js';
 import { mapToUrlWithoutTrailingSlash } from '../../helpers/url.js';
 
 export const DEFAULT_WIDTHS = [1440, 390, 320];
 const VIEWPORT_HEIGHT = 900;
-const SETTLE_MS = 600;
+// After networkidle, time for a component's own async first render (a deferred task, a fetch of its
+// data); a page doesn't signal it — fixture pages do (markFixtureReady), example pages don't.
+const PAGE_SETTLE_DURATION_MS = 600;
 const MAX_OFFENDERS = 3;
 // An element a demo leaves undefined on purpose (registered on a button press) opts out.
-export const UNDEFINED_ON_PURPOSE_ATTRIBUTE = 'data-kmwc-undefined';
+const UNDEFINED_ON_PURPOSE_ATTRIBUTE = 'data-kmwc-undefined';
 // Requests a page doesn't control (favicon probes, analytics in a built site).
 const IGNORED_REQUEST_PATTERN = /favicon\.ico|stats\.keenmate\.services|plausible/;
 
@@ -56,11 +59,12 @@ export function getSelectorSubject(selector) {
   return /[.#[]/.test(subject) ? subject : null;
 }
 
-/** A page's own CSS rules (its `<style>` blocks + examples-local.css) → [{ selector, subject }]. */
+/** A page's own CSS rules (its `<style>` blocks, examples-local.css and the stylesheets it links) → [{ selector, subject }]. */
 export function getPageRules(root, pagePath) {
+  const pageText = readFileSync(pagePath, 'utf8');
   const styleText = [
-    ...getStyleElements(readFileSync(pagePath, 'utf8')).map(({ cssText }) => cssText),
-    getFileTextOrNull(join(root, LOCAL_STYLESHEET_FILE)) ?? '',
+    ...getStyleElements(pageText).map(({ cssText }) => cssText),
+    ...getPageStylesheets(root, [{ file: basename(pagePath), text: pageText }]).map(({ text }) => text),
   ].join('\n');
   const selectors = [...new Set(getRuleSelectors(styleText))];
   return selectors.map((selector) => ({ selector, subject: getSelectorSubject(selector) })).filter((rule) => rule.subject);
@@ -184,7 +188,7 @@ async function loadPageReport(browser, pageUrl, width, pageRules = []) {
   });
   try {
     await page.goto(pageUrl, { waitUntil: 'networkidle', timeout: 30_000 });
-    await page.waitForTimeout(SETTLE_MS);
+    await page.waitForTimeout(PAGE_SETTLE_DURATION_MS);
     const inspection = await page.evaluate(getPageLayout, { maxOffenders: MAX_OFFENDERS, undefinedAttribute: UNDEFINED_ON_PURPOSE_ATTRIBUTE });
     const shadowOnlyRules = pageRules.length ? await page.evaluate(findShadowOnlyRules, pageRules) : [];
     return { width, errors: [...new Set(errors)], ...inspection, shadowOnlyRules };

@@ -6,14 +6,15 @@
  * `## C-NC-8` even hides a leftover old class).
  */
 import { readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { REGISTRY_KINDS } from '../../constants.js';
+import { dirname, join } from 'node:path';
+import { CORE_PACKAGE_NAME, REGISTRY_KINDS } from '../../constants.js';
 import { mapToCssWithoutComments } from '../../helpers/css.js';
-import { getFileTextOrNull, getFilesRecursive } from '../../helpers/file-system.js';
+import { getFileTextOrNull, getFilesRecursive, getJsonFile, getNearestAncestorPath } from '../../helpers/file-system.js';
 import { mapToRegExpSource } from '../../helpers/text.js';
 import { getPackageFilePath } from './workspace.js';
+import { CHECK_NAMES } from './findings.js';
 
-const CORE_PACKAGE_PATH = join('node_modules', '@keenmate', 'web-components-core');
+const CORE_PACKAGE_PATH = join('node_modules', CORE_PACKAGE_NAME);
 const CORE_RENDER_LOADER_FILE = join('dist', 'dom', 'render-loader.js');
 const SOURCE_DIRECTORY = 'src';
 const SKIPPED_SOURCE_DIRECTORY_NAMES = ['node_modules', 'dist'];
@@ -37,14 +38,10 @@ export function parseStyledLoaderClasses(cssText, prefix) {
 
 /** The installed core (walking up for hoisted installs): { version, separator } or null. */
 export function getCoreLoader(root) {
-  for (let directory = resolve(root); ; directory = dirname(directory)) {
-    const packageText = getFileTextOrNull(join(directory, CORE_PACKAGE_PATH, 'package.json'));
-    if (packageText) {
-      const renderLoaderText = getFileTextOrNull(join(directory, CORE_PACKAGE_PATH, CORE_RENDER_LOADER_FILE));
-      return { version: JSON.parse(packageText).version, separator: renderLoaderText ? parseCoreLoaderSeparator(renderLoaderText) : null };
-    }
-    if (dirname(directory) === directory) return null;
-  }
+  const corePackageJsonPath = getNearestAncestorPath(root, join(CORE_PACKAGE_PATH, 'package.json'));
+  if (!corePackageJsonPath) return null;
+  const renderLoaderText = getFileTextOrNull(join(dirname(corePackageJsonPath), CORE_RENDER_LOADER_FILE));
+  return { version: getJsonFile(corePackageJsonPath).version, separator: renderLoaderText ? parseCoreLoaderSeparator(renderLoaderText) : null };
 }
 
 /** Loader classes styled in the component's src CSS: [{ file, className, separator }]. */
@@ -85,21 +82,21 @@ function checkPackageLoaderClass(config, checkedPackage, { addPass, addWarning, 
   const { isCoreClassStyled, renamedClasses, collidingClasses } = getLoaderClassVerdict(coreLoader.separator, styledLoaderClasses);
   for (const { file, className } of collidingClasses) {
     addWarning(
-      'loader',
+      CHECK_NAMES.coreLoader,
       `${file} styles .${className} next to core's .${coreClassName} — from core 6d6b768 on, core draws its default loader as <span class="${className}"> and it picks up these rules`,
       `rename the component's own .${className} element (e.g. .${config.prefix}__loading) in the same change as the core bump`
     );
   }
   for (const { file, className } of renamedClasses) {
     addError(
-      'loader',
+      CHECK_NAMES.coreLoader,
       `${file} styles .${className}, but core ${coreLoader.version} draws the default loader as <span class="${coreClassName}"> — it renders unstyled`,
       coreLoader.separator === '__'
         ? `rename .${className} → .${coreClassName} (CSS, tests, docs; keep the --${config.prefix}-loader-* tokens)`
         : `keep .${coreClassName} until the component builds on a core that draws <prefix>__loader, then rename in the same change`
     );
   }
-  if (isCoreClassStyled && !renamedClasses.length) addPass('loader', `CSS styles .${coreClassName}, the class core ${coreLoader.version} draws`);
+  if (isCoreClassStyled && !renamedClasses.length) addPass(CHECK_NAMES.coreLoader, `CSS styles .${coreClassName}, the class core ${coreLoader.version} draws`);
 }
 
 /** Doctor step: every component package styles the loader class its core draws. */

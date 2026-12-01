@@ -79,8 +79,8 @@ function renderReadouts() {
   for (const readout of document.querySelectorAll(`[${CSS_VARIABLE_ATTRIBUTES.readout}]`)) readout.textContent = readoutText;
 }
 
-/** Set (or remove) the control's variable on its targets, and show the value in its outputs. */
-function applyControl(control) {
+/** The control's variable on its targets set to its value (removed when empty), and the value shown in its outputs. */
+function reconcileControlVariable(control) {
   const variableName = control.getAttribute(CSS_VARIABLE_ATTRIBUTES.variable);
   const value = getAppliedValue(control);
   if (value === null) return;
@@ -98,7 +98,7 @@ function applyControl(control) {
 function handleVariableInput(event) {
   const control = event.currentTarget;
   if (!isResetting) changedControls.add(control);
-  applyControl(control);
+  reconcileControlVariable(control);
   renderReadouts();
 }
 
@@ -169,7 +169,7 @@ export function attachCssVariableControls(root = document) {
   attachOnce(`[${CSS_VARIABLE_ATTRIBUTES.variable}]`, (control) => {
     control.addEventListener('input', handleVariableInput);
     control.addEventListener('change', handleVariableInput);
-    applyControl(control);
+    reconcileControlVariable(control);
   });
   attachOnce(`[${CSS_VARIABLE_ATTRIBUTES.reset}]`, (button) => button.addEventListener('click', handleResetClick));
   attachOnce(`[${CSS_VARIABLE_ATTRIBUTES.fontLink}]`, (input) => input.addEventListener('change', () => loadFontLink(input)));

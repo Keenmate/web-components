@@ -1,12 +1,37 @@
+/** One event recorded by a recorder (`attachEventRecorder()`, page or spec side). */
+export interface RecordedEvent<TDetail = unknown> {
+  name: string;
+  /** `<tag#id>` of what dispatched the event. */
+  target: string;
+  /** `<tag#id>` (or `[#document]`, `[window]`) of where the recorder listens. */
+  currentTarget: string;
+  /** The event's detail, made serializable — or what the recorder's `mapDetail` returned. */
+  detail: TDetail;
+  bubbles: boolean;
+  composed: boolean;
+  /** Place in the page's one timeline of events and calls. */
+  order: number;
+}
+
+/** One call recorded by a `createCallRecorder()` callback. */
+export interface RecordedCall<TArgs extends unknown[] = unknown[]> {
+  name: string;
+  args: TArgs;
+  /** Place in the page's one timeline of events and calls. */
+  order: number;
+}
+
+export type ClipboardApiName = 'writeText' | 'readText' | 'execCommand';
+
 export interface FixtureHooks {
   /** Events recorded by `attachEventRecorder()`. */
-  events: Array<{ name: string; target: string; currentTarget: string; detail: unknown; bubbles: boolean; composed: boolean; order: number }>;
+  events: RecordedEvent[];
   /** Calls recorded by `createCallRecorder()` callbacks. */
-  calls: Array<{ name: string; args: unknown[]; order: number }>;
+  calls: RecordedCall[];
   /** Texts written by copy buttons, when the spec attached the clipboard recorder. */
   clipboard?: string[];
-  /** Set by the spec's clipboard recorder: writes reject while true. */
-  isClipboardFailing?: boolean;
+  /** Set by the spec's clipboard recorder: every clipboard call fails while true, a list fails only those. */
+  isClipboardFailing?: boolean | ClipboardApiName[];
   [hookName: string]: unknown;
 }
 
@@ -43,7 +68,7 @@ export interface EventRecorderConfig {
   /** Print each event to the log (default true); false records only — for a log the spec reads line by line. */
   shouldPrintToLog?: boolean;
   /** The log line for one event; default `name: detail` (a string detail bare, anything else JSON). */
-  renderLogLine?: (name: string, detail: any) => string;
+  renderLogLine?: (name: string, detail: unknown) => string;
 }
 
 /**

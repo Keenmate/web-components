@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
-import { test, expect, VIEWPORTS, attachClipboardRecorder, getClipboardText, getRenderedColors, getRenderedContrast, getContrastRatio, getRelativeLuminance, waitForAnimations } from './fixtures';
+import { test, expect, VIEWPORTS, attachClipboardRecorder, getClipboardText, setClipboardFailing, getRenderedColors, getRenderedContrast, getContrastRatio, getRelativeLuminance, waitForAnimations } from './fixtures';
 
 import { findShadowOnlyRules } from '../../src/cli/commands/check-pages.js';
 
@@ -83,6 +83,22 @@ test.describe('examples kit', () => {
     expect(copiedUrl).toMatch(/\/examples-basic\.html#bu01-label-active-state$/);
   });
 
+  test('a copy result is announced through one live region — copied, then failed on a second click', async ({ page }) => {
+    await attachClipboardRecorder(page);
+    await page.goto('/examples-basic.html');
+    const liveRegion = page.getByRole('status').and(page.locator('.kmwc-live-region'));
+    const copyButton = page.locator('#bu01-label-active-state h2 .kmwc-copy-link');
+    await page.locator('#bu01-label-active-state h2').hover();
+    await copyButton.click();
+    await expect(liveRegion).toHaveText('Copied to the clipboard');
+    // Visually hidden, still in the accessibility tree.
+    expect(await liveRegion.evaluate((element) => element.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
+    await setClipboardFailing(page, true);
+    await copyButton.click();
+    await expect(liveRegion).toHaveText(/^Copy failed/);
+    await expect(page.locator('.kmwc-live-region')).toHaveCount(1);
+  });
+
   test('every page carries link-preview tags (Open Graph, Twitter card, canonical)', async ({ page }) => {
     const getContent = (key: string) => page.locator(`head meta[property="${key}"], head meta[name="${key}"]`).getAttribute('content');
     await page.goto('/examples-basic.html');
@@ -143,6 +159,17 @@ test.describe('examples kit', () => {
     await page.keyboard.press('Control+k');
     await page.keyboard.press('Escape');
     expect(await getLock()).toMatchObject({ count: 1, position: '' });
+  });
+
+  test("spotlight's Mod follows the page setting window.components.os, like core", async ({ page }) => {
+    // Set before core and the kit load — core adopts it, and the kit reads the same setting.
+    await page.addInitScript(() => {
+      (window as any).components = { os: 'macos' };
+    });
+    await page.goto('/examples-basic.html');
+    await expect(page.locator('.kmwc-spotlight__trigger-key')).toHaveText('⌘K');
+    await page.keyboard.press('Meta+k');
+    await expect(page.locator('.kmwc-spotlight__container')).toBeVisible();
   });
 
   test('spotlight searches every page by code or title and jumps (wcp keyboard map)', async ({ page }) => {
@@ -306,14 +333,26 @@ test.describe('examples kit', () => {
     });
     await page.goto('/examples-basic.html');
     // 'multi' = a value saved before the option was renamed.
-    await page.evaluate(() => localStorage.setItem('web-playground:examples:controls:basic', JSON.stringify({ 'val:bu-mode': 'multi', 'val:bu-label': 'Still restored' })));
+    await page.evaluate(() => localStorage.setItem('web-playground:examples:controls:basic', JSON.stringify({ 'value:bu-mode': 'multi', 'value:bu-label': 'Still restored' })));
     await page.reload();
     await expect(page.locator('#bu-mode')).toHaveValue('multiple');
     await expect(page.locator('#bu-label')).toHaveValue('Still restored');
-    // A value that still exists is restored.
+    // A value that still exists is restored — from state saved before rc20 (`val:`) too.
     await page.evaluate(() => localStorage.setItem('web-playground:examples:controls:basic', JSON.stringify({ 'val:bu-mode': 'single' })));
     await page.reload();
     await expect(page.locator('#bu-mode')).toHaveValue('single');
+  });
+
+  test('an index card lifts on hover, but not with reduced motion', async ({ page }) => {
+    await page.goto('/index.html');
+    const card = page.locator('.kmwc-index__card').first();
+    const getTransform = () => card.evaluate((element) => getComputedStyle(element).transform);
+    await card.hover();
+    await expect.poll(getTransform).not.toBe('none');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.mouse.move(0, 0);
+    await card.hover();
+    await expect.poll(getTransform).toBe('none');
   });
 
   test('index page renders from the registry, with cross-page nav', async ({ page }) => {

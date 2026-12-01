@@ -18,6 +18,7 @@ import {
 } from '../../registry.js';
 import { getFileTextOrNull, getJsonFileOrNull } from '../../helpers/file-system.js';
 import { getUniqueSorted } from '../../helpers/text.js';
+import { CHECK_NAMES } from './findings.js';
 
 const DOC_FILES = ['README.md', 'CLAUDE.md'];
 const DOCS_DIRECTORY = 'docs';
@@ -62,7 +63,7 @@ function getMarkdownFiles(directoryPath) {
 }
 
 /** Ports a repo listens on: kmwc.ports (+ preview), script --port flags, ports in its vite / playwright configs and Makefile. */
-export function getRepoPorts(repoRoot) {
+function getRepoPorts(repoRoot) {
   const repoPorts = [];
   const packageJson = getJsonFileOrNull(join(repoRoot, 'package.json')) || {};
   const kmwcPorts = packageJson.kmwc?.ports || {};
@@ -120,7 +121,7 @@ export function getRegistryPortStrays(registry, registryRoot = DEVKIT_ROOT) {
 }
 
 /** This repo's own configs naming a port outside its block (a hand-written vite.config before migration). */
-export function getOwnPortsOutsideBlock(config, portBlock) {
+function getOwnPortsOutsideBlock(config, portBlock) {
   const blockRange = getPortBlockRange(portBlock);
   return getRepoPorts(config.root).filter(({ port, file }) => !isPortInRange(port, blockRange) && !file.startsWith(KMWC_PORTS_FILE_PREFIX));
 }
@@ -132,24 +133,24 @@ export function checkPorts({ config, registry, registryEntry }, { addPass, addWa
   const blockLabel = getPortBlockRange(portBlock).join('–');
   const scriptPortMismatches = getScriptPortMismatches(config.packageJson.scripts, config.ports);
   for (const { scriptName, port, expectedPort } of scriptPortMismatches) {
-    addError('ports', `script "${scriptName}" pins --port ${port}; kmwc.ports gives ${expectedPort}`, `drop the --port flag (the preset reads kmwc.ports)`);
+    addError(CHECK_NAMES.ports, `script "${scriptName}" pins --port ${port}; kmwc.ports gives ${expectedPort}`, `drop the --port flag (the preset reads kmwc.ports)`);
   }
   const ownStrayPorts = getOwnPortsOutsideBlock(config, portBlock).filter(({ file }) => !file.startsWith('package.json#scripts.'));
-  for (const { port, file } of ownStrayPorts) addError('ports', `${file} uses port ${port}, outside this repo's block ${blockLabel}`, 'take ports from kmwc.ports (the devkit presets do)');
+  for (const { port, file } of ownStrayPorts) addError(CHECK_NAMES.ports, `${file} uses port ${port}, outside this repo's block ${blockLabel}`, 'take ports from kmwc.ports (the devkit presets do)');
   const siblingCollisions = getSiblingPortCollisions(config, registry);
   for (const { id, port, file } of siblingCollisions) {
-    addError('ports', `${id} uses port ${port} (${file}) — inside this repo's block ${blockLabel}`, `move ${id} to its own components.json block`);
+    addError(CHECK_NAMES.ports, `${id} uses port ${port} (${file}) — inside this repo's block ${blockLabel}`, `move ${id} to its own components.json block`);
   }
   const stalePortMentions = getStalePortMentions(config.root, portBlock);
   if (stalePortMentions.length) {
     const blockPorts = getPortsForBlock(portBlock);
     addWarning(
-      'ports',
+      CHECK_NAMES.ports,
       `docs mention ports outside ${blockLabel}: ${stalePortMentions.map(({ file, port }) => `${file} ${port}`).join(', ')}`,
       `update them to ${blockPorts.dev} (dev) / ${blockPorts.image} (image); a doc that names other repos' ports on purpose gets <!-- ${OTHER_PORTS_MARKER}: why -->`
     );
   }
   if (!scriptPortMismatches.length && !ownStrayPorts.length && !siblingCollisions.length && !stalePortMentions.length) {
-    addPass('ports', `scripts, configs, docs and sibling repos keep to block ${blockLabel}`);
+    addPass(CHECK_NAMES.ports, `scripts, configs, docs and sibling repos keep to block ${blockLabel}`);
   }
 }

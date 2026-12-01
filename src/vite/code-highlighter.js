@@ -11,7 +11,7 @@
 import { mapToEscapedHtml } from '../helpers/html.js';
 
 /** Grammars loaded up front (their aliases — js, ts, sh, bash … — work too). */
-export const HIGHLIGHTED_LANGUAGES = ['html', 'javascript', 'typescript', 'css', 'json', 'svelte', 'shellscript'];
+const HIGHLIGHTED_LANGUAGES = ['html', 'javascript', 'typescript', 'css', 'json', 'svelte', 'shellscript'];
 
 const CODE_THEME_NAME = 'kmwc';
 const FOREGROUND = 'var(--kmwc-code-text-color)';
