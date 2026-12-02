@@ -115,6 +115,26 @@ test('cli: <command> --help prints the usage and never runs the command', () => 
   });
 });
 
+test('cli: every command — an unknown option exits 2 with its usage and writes nothing; --help exits 0', () => {
+  withTemporaryDirectory('kmwc-options-', (temporaryRoot) => {
+    writeFileSync(join(temporaryRoot, 'package.json'), JSON.stringify(createPackageJson({ ports: { dev: 14000 } })));
+    const runCli = (...cliArgs) => spawnSync(process.execPath, [join(DEVKIT_ROOT, 'src/cli/kmwc.js'), ...cliArgs, '--root', temporaryRoot], { encoding: 'utf8' });
+    // The command list from the top-level help, so a new command is covered without touching this test.
+    const commandNames = [...runCli('--help').stdout.matchAll(/^ {2}([a-z-]+)\b/gm)].map((match) => match[1]);
+    assert.ok(commandNames.length >= 9 && commandNames.includes('new') && commandNames.includes('doctor'), commandNames.join(' '));
+    for (const commandName of commandNames) {
+      const typoResult = runCli(commandName, '--no-such-flag');
+      assert.equal(typoResult.status, 2, commandName);
+      assert.match(typoResult.stderr, new RegExp(`^kmwc ${commandName}: unknown option "--no-such-flag"`), commandName);
+      assert.match(typoResult.stdout, new RegExp(`^Usage: kmwc ${commandName}\\b`), commandName);
+      const helpResult = runCli(commandName, '--help');
+      assert.equal(helpResult.status, 0, commandName);
+      assert.match(helpResult.stdout, new RegExp(`^Usage: kmwc ${commandName}\\b`), commandName);
+    }
+    assert.deepEqual(readdirSync(temporaryRoot), ['package.json'], 'an unknown option or --help wrote files');
+  });
+});
+
 test('check-pages: widths parse; a report turns into problems', () => {
   assert.deepEqual(parseWidths(undefined), DEFAULT_WIDTHS);
   assert.deepEqual(parseWidths('390, 320'), [390, 320]);

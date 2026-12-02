@@ -24,12 +24,12 @@ Audit 2026-12-01 → after batch 1 (CLI, doctor and build gaps) → after batch 
 
 | Area | Rows | ✅ | ⚠ | 👟 | ❌ |
 |---|---|---|---|---|---|
-| [CLI commands](#cli-commands) | 101 | 43 → 64 → 65 | 18 → 14 | 6 → 1 | 34 → 22 → 21 |
+| [CLI commands](#cli-commands) | 101 | 43 → 64 → 66 | 18 → 14 → 13 | 6 → 1 | 34 → 22 → 21 |
 | [Doctor](#doctor) | 121 | 88 → 93 | 13 → 12 | 4 → 3 | 16 → 13 |
 | [Build and config](#build-and-config) | 116 | 67 → 80 | 19 → 17 | 2 → 0 | 28 → 19 |
 | [Examples kit](#examples-kit) | 132 | 66 → 80 → 91 | 19 → 17 → 15 | 2 → 1 | 45 → 34 → 25 |
 | [Testing tooling](#testing-tooling) | 116¹ | 73 → 78 → 84 | 14 → 13 → 11 | 6 → 5 | 17 → 16 |
-| **All** | **586** | **337 → 381 → 400 → 413** | **83 → 75 → 71 → 69** | **20 → 12 → 10** | **140 → 116 → 104 → 94** |
+| **All** | **586** | **337 → 381 → 400 → 414** | **83 → 75 → 71 → 68** | **20 → 12 → 10** | **140 → 116 → 104 → 94** |
 
 ¹ Includes 4 "crash-asserted" ✅ rows (the suite errors out if they break). PW-32 was a missing
 feature — no `console.error` guard; the base test has one since (rulebook testing.md, 2026-12-01).
@@ -99,7 +99,7 @@ Legend: ✅ asserted · ⚠ partial / indirect · 👟 runs only · ❌ none
 | CLI-ARGS-5 | `--root` is a value flag for every command | ✅ | medium | cli.test.js:94, the parsed object contains `root: '../y'` |
 | CLI-ARGS-6 | A lone `-` is a positional, not an option | ❌ | low | not tested |
 | CLI-ROUTE-1 | `kmwc <cmd> --help` / `-h` prints that command's usage, exits 0 and never runs the command | ✅ | high | cli.test.js "<command> --help" (sync) + cli-process.test.js "a name taken on npm…" (`new --register --help` writes nothing, exit 0). The guard runs before any command loads |
-| CLI-ROUTE-2 | An unknown option exits 2 with a message, prints usage and writes nothing | ⚠ | high | cli.test.js:111-114 (`sync --chek`: status 2, stderr, no Makefile). Only `sync` is tested |
+| CLI-ROUTE-2 | An unknown option exits 2 with a message, prints usage and writes nothing | ✅ | high | cli.test.js ("every command"): each command from `kmwc --help` (so a new one is covered) — `--no-such-flag` exits 2 with "kmwc <command>: unknown option" and that command's usage, `--help` exits 0, nothing is written. Proven to bite (exit 1, the general usage, one command parsing loosely) |
 | CLI-ROUTE-3 | Each command's flag table accepts its documented flags (`new`: title/tagline/tag/prefix/directory/port/register/minimal/adopt/offline; `check-release`: tag/offline; `check-vars`: strict; `sync`: check) | ⚠ | medium | through the real process now: `new` --prefix/--directory/--register/--minimal/--title/--tagline/--tag, `check-release` --tag/--offline, `check-vars` --strict (cli-process.test.js). Not yet: `new` --port/--adopt/--offline, `sync --check` |
 | CLI-ROUTE-4 | No command, `help` or `--help` prints the global usage and exits 0; `help <cmd>` prints one command | ❌ | low | not tested |
 | CLI-ROUTE-5 | An unknown command exits 2 with `unknown command "x"` | ✅ | medium | cli-process.test.js "an unknown command exits 2": status 2, stderr names it, usage printed. Bites (exit 1 instead of 2 fails) |
