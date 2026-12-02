@@ -645,6 +645,32 @@ test.describe('fixture kit', () => {
     await expectConsoleErrors(consoleErrors, [new RegExp(`^request failed: http://127\\.0\\.0\\.1:${closedPort}/a\\.png \\(`)]);
   });
 
+  test('a CSS mask on a made-up host: no browser\'s line about it counts (Firefox adds a CORS one); on a real host it does', async ({ page, consoleErrors, browserName }) => {
+    await loadFixture(page, 'fixture-kit');
+    // A mask is a CORS request: Firefox logs "Cross-Origin Request Blocked … <url>" next to the failure.
+    const setMask = (url: string) => page.evaluate((maskUrl) => {
+      const icon = document.createElement('div');
+      icon.style.cssText = `width:16px;height:16px;background:currentColor;mask-image:url(${maskUrl})`;
+      document.body.append(icon);
+    }, url);
+    const madeUpRequest = page.waitForEvent('requestfailed', (request) => request.url().includes('mask.test'));
+    await setMask('http://mask.test/chevron.svg');
+    await madeUpRequest; // the mask was really requested
+    expect(await expectUnchanged(() => consoleErrors.length)).toBe(0);
+
+    const closedPort = await new Promise<number>((resolve) => {
+      const server = createServer().listen(0, '127.0.0.1', () => {
+        const { port } = server.address() as AddressInfo;
+        server.close(() => resolve(port));
+      });
+    });
+    await setMask(`http://127.0.0.1:${closedPort}/chevron.svg`);
+    const maskUrl = new RegExp(`127\\.0\\.0\\.1:${closedPort}/chevron\\.svg`);
+    await expectConsoleErrors(consoleErrors, browserName === 'firefox'
+      ? [new RegExp(`^request failed: .*${maskUrl.source}`), new RegExp(`Cross-Origin Request Blocked: .*${maskUrl.source}`)]
+      : [new RegExp(`^request failed: .*${maskUrl.source}`)]);
+  });
+
   test.describe('with shouldServeTestHosts', () => {
     test.use({ shouldServeTestHosts: true });
 

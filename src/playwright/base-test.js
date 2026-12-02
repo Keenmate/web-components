@@ -39,6 +39,9 @@ const BROWSER_REQUEST_ERROR_PATTERN = /^Failed to load resource\b/;
 // still focuses the validity anchor inside, so the line is noise. Chromium words a real one (an anchor
 // that can't take focus) "An invalid form control … is not focusable": that one still counts.
 const FIREFOX_UNFOCUSABLE_HOST_PATTERN = /^\[JavaScript Error: "The invalid form control with name=.* is not focusable\."/;
+// Firefox's line when a CORS request fails (a CSS mask-image, a font): the URL it names. A made-up
+// host's request never counts (below), so neither does Firefox's line about it.
+const FIREFOX_CORS_BLOCKED_PATTERN = /^\[JavaScript Error: "Cross-Origin Request Blocked: .* the remote resource at (\S+?)\. \(Reason:/;
 // A request the page called off isn't a failure (Chromium, Firefox, WebKit wording).
 const CANCELLED_REQUEST_PATTERN = /ERR_ABORTED|NS_BINDING_ABORTED|cancelled/i;
 const IGNORED_REQUEST_PATTERN = /\/favicon\.ico(\?|$)/;
@@ -128,9 +131,12 @@ export const test = playwright.test.extend({
         if (!ignoredConsoleErrors.some((pattern) => pattern.test(text))) consoleErrors.push(text);
       };
       const isMadeUpHost = (url) => URL.canParse(url) && RESERVED_HOST_SUFFIXES.some((suffix) => isHostWithSuffix(url, suffix));
+      const isBrowserNoise = (text) =>
+        BROWSER_REQUEST_ERROR_PATTERN.test(text) ||
+        FIREFOX_UNFOCUSABLE_HOST_PATTERN.test(text) ||
+        isMadeUpHost(text.match(FIREFOX_CORS_BLOCKED_PATTERN)?.[1] ?? '');
       page.on('console', (message) => {
-        const text = message.text();
-        if (message.type() === 'error' && !BROWSER_REQUEST_ERROR_PATTERN.test(text) && !FIREFOX_UNFOCUSABLE_HOST_PATTERN.test(text)) addError(text);
+        if (message.type() === 'error' && !isBrowserNoise(message.text())) addError(message.text());
       });
       page.on('response', (response) => {
         if (response.status() >= 400 && !IGNORED_REQUEST_PATTERN.test(response.url())) addError(`HTTP ${response.status()}: ${response.url()}`);

@@ -21,6 +21,10 @@
 
 ### Fixed
 
+- **A made-up host's CORS request doesn't count in Firefox either.** A CSS mask or font on a
+  `*.test` / `*.invalid` host fails like any made-up request, but Firefox also logs "Cross-Origin
+  Request Blocked … <url>" as an error, so web-daterangepicker's nine icon-theming specs failed in
+  Firefox only. The guard drops that line when its URL is on a reserved host; on a real host it counts.
 - **The console guard drops Firefox's "The invalid form control … is not focusable"** about a
   form-associated host that can't take focus itself. Firefox logs it on every blocked submit of such
   a component, yet still focuses the validity anchor inside (checked with a bare element in all three

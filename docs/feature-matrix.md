@@ -28,8 +28,8 @@ Audit 2026-12-01 → after batch 1 (CLI, doctor and build gaps) → after batch 
 | [Doctor](#doctor) | 121 | 88 → 93 | 13 → 12 | 4 → 3 | 16 → 13 |
 | [Build and config](#build-and-config) | 116 | 67 → 80 | 19 → 17 | 2 → 0 | 28 → 19 |
 | [Examples kit](#examples-kit) | 132 | 66 → 80 → 91 | 19 → 17 → 15 | 2 → 1 | 45 → 34 → 25 |
-| [Testing tooling](#testing-tooling) | 116¹ | 73 → 78 → 88 | 14 → 13 → 9 | 6 → 5 | 17 → 16 → 14 |
-| **All** | **586** | **337 → 381 → 400 → 424** | **83 → 75 → 71 → 64** | **20 → 12 → 10** | **140 → 116 → 104 → 88** |
+| [Testing tooling](#testing-tooling) | 117¹ | 73 → 78 → 89 | 14 → 13 → 9 | 6 → 5 | 17 → 16 → 14 |
+| **All** | **587** | **337 → 381 → 400 → 425** | **83 → 75 → 71 → 64** | **20 → 12 → 10** | **140 → 116 → 104 → 88** |
 
 ¹ Includes 4 "crash-asserted" ✅ rows (the suite errors out if they break). PW-32 was a missing
 feature — no `console.error` guard; the base test has one since (rulebook testing.md, 2026-12-01).
@@ -828,6 +828,7 @@ Unit run used to check this: `node --test test/playwright-preset.test.js test/he
 | PW-76 | The console guard records failed requests itself — `HTTP <status>: <url>`, `request failed: <url> (…)` — in every browser; the browser's URL-less "Failed to load resource" line is dropped; a cancelled request, favicon.ico don't count | ✅ | high | fixture-kit.spec.ts "…while the page loads, and a failed request" (exact list, Chromium/Firefox/WebKit), "a request the page calls off…". Bites (URL-less line kept, HTTP errors dropped in Firefox, cancelled counted) |
 | PW-77 | Made-up hosts: a `*.test` / `*.invalid` request that fails never counts, a real host's does; `shouldServeTestHosts` makes `*.test` load (200, empty body of its type, readable cross-origin); a test's own route wins and its error status counts | ✅ | medium | fixture-kit.spec.ts "a made-up *.test / *.invalid host fails without counting…", "with shouldServeTestHosts" (2). Bites (5 mutations). CORS: Playwright answers it for a fulfilled route, so no header is set |
 | PW-79 | Firefox's "The invalid form control … is not focusable" about a host that can't take focus is dropped; Chromium's "An invalid form control …" (the anchor can't take focus) still counts | ✅ | medium | fixture-kit.spec.ts: a bare form-associated element anchored on a shadow input — focus reaches it and nothing counts, in all three browsers; Chromium-only: an anchor on a `<div>` is named with `expectConsoleErrors`. Both directions proven to bite |
+| PW-80 | Firefox's "Cross-Origin Request Blocked … <url>" for a made-up host (a CSS mask, a font) is dropped; for a real host it counts | ✅ | medium | fixture-kit.spec.ts ("a CSS mask on a made-up host"): the mask is requested and nothing counts, in all three browsers; on a closed local port the failure counts (Firefox: its CORS line too). Proven to bite both ways |
 | PW-33 | `fixedTime` option fixes `Date` on every page before navigation | ✅ | medium | fixture-kit.spec.ts:460-466. The page's `today` is `2026-01-15`; this would fail on any other date |
 | PW-34 | After `fixedTime`, `page.clock.install()`/`runFor` still drive timers | ✅ | low | fixture-kit.spec.ts:468-474 |
 | PW-35 | `fixedTime` keeps timers running without install (docs: "timers keep running") | 👟 | low | Implicit only: the 300 ms timers in the fixture page and loadFixture's frame wait would hang otherwise. Crash-asserted, not named |
