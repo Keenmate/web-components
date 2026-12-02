@@ -49,7 +49,7 @@
     "!docs/bliss-alignment-plan.md",
     "!docs/feature-matrix.md",
     "CHANGELOG.md",
-    "release-notes/1.0.0-rc20.md"
+    "release-notes/1.0.0-rc21.md"
   ],
   "scripts": {
     "readme": "node src/cli/kmwc.js readme",
