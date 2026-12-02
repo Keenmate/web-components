@@ -228,6 +228,11 @@ test('playwright helpers: fixture URLs, colour parsing, compositing and WCAG con
   assert.deepEqual(parseColor('rgb(10 20 30 / 50%)'), [10, 20, 30, 0.5]);
   assert.deepEqual(parseColor('color(srgb 1 0 0.5 / 0.25)'), [255, 0, 127.5, 0.25]);
   assert.deepEqual(parseColor('#f00'), [255, 0, 0, 1]);
+  assert.deepEqual(parseColor('#1e3a8a'), [30, 58, 138, 1]);
+  assert.deepEqual(parseColor('#1e3a8a80'), [30, 58, 138, 128 / 255]);
+  assert.deepEqual(parseColor('#f008'), [255, 0, 0, 136 / 255]);
+  assert.deepEqual(parseColor('rgb(100% 0% 50%)'), [255, 0, 127.5, 1]);
+  assert.deepEqual(parseColor('rgba(10, 20, 30, 0.4)'), [10, 20, 30, 0.4]);
   assert.deepEqual(parseColor('transparent'), [0, 0, 0, 0]);
   assert.throws(() => parseColor('oklch(1 0 0)'), /getRgbaColors/);
   assert.deepEqual(getCompositeColor([0, 0, 0, 0.5], [255, 255, 255, 1]), [127.5, 127.5, 127.5, 1]);

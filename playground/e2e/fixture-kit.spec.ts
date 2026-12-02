@@ -267,6 +267,21 @@ test.describe('fixture kit', () => {
     expect(await getRecordedEvents(page, { target: '<span#holder>' })).toEqual([]);
   });
 
+  test('a record carries the event\'s own bubbles / composed flags and its place in the timeline', async ({ page }) => {
+    await loadFixture(page, 'fixture-kit');
+    await attachEventRecorder(page.locator('#holder'), ['flagged']);
+    await page.locator('#holder').evaluate((holder) => {
+      holder.dispatchEvent(new CustomEvent('flagged', { detail: 'first', bubbles: false, composed: true }));
+      holder.dispatchEvent(new CustomEvent('flagged', { detail: 'second', bubbles: true, composed: false }));
+    });
+    const records = await getRecordedEvents(page, 'flagged');
+    expect(records.map(({ detail, bubbles, composed }) => ({ detail, bubbles, composed }))).toEqual([
+      { detail: 'first', bubbles: false, composed: true },
+      { detail: 'second', bubbles: true, composed: false },
+    ]);
+    expect(records[1].order).toBeGreaterThan(records[0].order);
+  });
+
   test('shouldPrintToLog: false records without printing — a log the spec reads line by line stays as it was', async ({ page }) => {
     await loadFixture(page, 'fixture-kit');
     const holder = page.locator('#holder');

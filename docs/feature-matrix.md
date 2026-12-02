@@ -28,8 +28,8 @@ Audit 2026-12-01 → after batch 1 (CLI, doctor and build gaps) → after batch 
 | [Doctor](#doctor) | 121 | 88 → 93 | 13 → 12 | 4 → 3 | 16 → 13 |
 | [Build and config](#build-and-config) | 116 | 67 → 80 | 19 → 17 | 2 → 0 | 28 → 19 |
 | [Examples kit](#examples-kit) | 132 | 66 → 80 → 91 | 19 → 17 → 15 | 2 → 1 | 45 → 34 → 25 |
-| [Testing tooling](#testing-tooling) | 116¹ | 73 → 78 → 84 | 14 → 13 → 11 | 6 → 5 | 17 → 16 |
-| **All** | **586** | **337 → 381 → 400 → 416** | **83 → 75 → 71 → 66** | **20 → 12 → 10** | **140 → 116 → 104 → 94** |
+| [Testing tooling](#testing-tooling) | 116¹ | 73 → 78 → 86 | 14 → 13 → 9 | 6 → 5 | 17 → 16 |
+| **All** | **586** | **337 → 381 → 400 → 418** | **83 → 75 → 71 → 64** | **20 → 12 → 10** | **140 → 116 → 104 → 94** |
 
 ¹ Includes 4 "crash-asserted" ✅ rows (the suite errors out if they break). PW-32 was a missing
 feature — no `console.error` guard; the base test has one since (rulebook testing.md, 2026-12-01).
@@ -866,7 +866,7 @@ Unit run used to check this: `node --test test/playwright-preset.test.js test/he
 | PW-63 | `checkApplePlatform` decides in core's order (components.os > Client Hints > platform > UA) | ✅ | medium | fixture-kit.spec.ts:150-180. Every precedence step is asserted |
 | PW-64 | `pressModChord` presses Meta/Control as the page sees it; `getModKeycap` `⌘K`/`Ctrl+K` | ✅ | medium | fixture-kit.spec.ts:137-148. On a Windows/Linux host only the Ctrl branch runs. The ⌘ branch runs only under a mac host |
 | PW-65 | `VIEWPORTS` sizes (390×844, 844×390, 768×1024, 1440×1024) | ⚠ | low | Only `desktop` is asserted (through the project viewport, playwright-preset.test.js:43). The others are used by devkit.spec.ts:121 etc., but their values are not asserted |
-| PW-66 | `parseColor`: rgb comma/space, `%` alpha, `color(srgb …)`, hex, `transparent`; throws on oklch | ⚠ | high | kit.test.js:213-218 covers rgb comma, rgb space + `%` alpha, srgb, `#f00`, transparent, the throw. 6- and 8-digit hex and percent channels are untested |
+| PW-66 | `parseColor`: rgb comma/space, `%` alpha, `color(srgb …)`, hex, `transparent`; throws on oklch | ✅ | high | kit.test.js ("colour parsing"): rgb comma / space, `%` alpha, rgba decimal alpha, percent channels, `color(srgb …)`, 3-, 4-, 6- and 8-digit hex, `transparent`, the oklch throw. Proven to bite (long hex read as short, hex alpha ignored, a percent channel read as a number) |
 | PW-67 | `getCompositeColor` source-over blending | ✅ | high | kit.test.js:219 (`[127.5,127.5,127.5,1]`) |
 | PW-68 | `getContrastRatio` WCAG ratio incl. translucent layers | ✅ | high | kit.test.js:220-223 (21, 4.48, transparent=1). fixture-kit.spec.ts:398-399 |
 | PW-69 | `getRelativeLuminance` | ✅ | medium | Through kit.test.js:221 (#777 → 4.48) and fixture-kit.spec.ts:409 |
@@ -891,7 +891,7 @@ Unit run used to check this: `node --test test/playwright-preset.test.js test/he
 | FIX-9 | `ensureFixtureHooks` keeps a page-made `window.fixture` and adds the lists | ✅ | medium | fixture-kit.spec.ts:71,222-227 (`madeByPage` + events recorded) |
 | FIX-10 | Reserved key `events` with a non-array → page error naming the key | ✅ | medium | fixture-kit.spec.ts:56-58 |
 | FIX-11 | Reserved keys `calls`, `clipboard` and an enumerable `kit` are also rejected | ⚠ | medium | Only `events` is exercised. Dropping `clipboard` from `reservedListNames` or the `kit` enumerable check would pass every test |
-| FIX-12 | `attachEventRecorder` record shape `{ name, target, currentTarget, detail, bubbles, composed, order }` | ⚠ | high | fixture-kit.spec.ts:233-236 asserts name/target/currentTarget/detail exactly. `bubbles`/`composed` only as `any(Boolean)` (true/false swapped would pass). :257 asserts `bubbles: true` for one dispatched event. `composed` is never asserted by value |
+| FIX-12 | `attachEventRecorder` record shape `{ name, target, currentTarget, detail, bubbles, composed, order }` | ✅ | high | fixture-kit.spec.ts ("bubbles / composed flags"): two events with opposite flags → each recorded exactly, `order` increasing; name/target/currentTarget/detail as before. Proven to bite (flags swapped, composed always true) |
 | FIX-13 | Prints `name: detail` to the page's `-log` pre (string as is, else JSON) | ✅ | low | fixture-kit.spec.ts:237,280 |
 | FIX-14 | `mapDetail`, `logTestId`, `renderLogLine` | ✅ | low | fixture-kit.spec.ts:243-249 |
 | FIX-15 | `attachEventRecorder` returns a detach function that stops recording | ❌ | low | Never called in a test |
