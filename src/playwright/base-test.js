@@ -35,6 +35,10 @@ const DEFAULT_STUB_RESPONSE = { contentType: 'text/plain', body: '' };
 
 // The browser's own line for a failed request (Chromium, WebKit): the guard records the request itself, with its URL.
 const BROWSER_REQUEST_ERROR_PATTERN = /^Failed to load resource\b/;
+// Firefox's line when a blocked submit meets a form-associated host that can't take focus itself — it
+// still focuses the validity anchor inside, so the line is noise. Chromium words a real one (an anchor
+// that can't take focus) "An invalid form control … is not focusable": that one still counts.
+const FIREFOX_UNFOCUSABLE_HOST_PATTERN = /^\[JavaScript Error: "The invalid form control with name=.* is not focusable\."/;
 // A request the page called off isn't a failure (Chromium, Firefox, WebKit wording).
 const CANCELLED_REQUEST_PATTERN = /ERR_ABORTED|NS_BINDING_ABORTED|cancelled/i;
 const IGNORED_REQUEST_PATTERN = /\/favicon\.ico(\?|$)/;
@@ -125,7 +129,8 @@ export const test = playwright.test.extend({
       };
       const isMadeUpHost = (url) => URL.canParse(url) && RESERVED_HOST_SUFFIXES.some((suffix) => isHostWithSuffix(url, suffix));
       page.on('console', (message) => {
-        if (message.type() === 'error' && !BROWSER_REQUEST_ERROR_PATTERN.test(message.text())) addError(message.text());
+        const text = message.text();
+        if (message.type() === 'error' && !BROWSER_REQUEST_ERROR_PATTERN.test(text) && !FIREFOX_UNFOCUSABLE_HOST_PATTERN.test(text)) addError(text);
       });
       page.on('response', (response) => {
         if (response.status() >= 400 && !IGNORED_REQUEST_PATTERN.test(response.url())) addError(`HTTP ${response.status()}: ${response.url()}`);

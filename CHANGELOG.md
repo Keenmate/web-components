@@ -21,6 +21,12 @@
 
 ### Fixed
 
+- **The console guard drops Firefox's "The invalid form control … is not focusable"** about a
+  form-associated host that can't take focus itself. Firefox logs it on every blocked submit of such
+  a component, yet still focuses the validity anchor inside (checked with a bare element in all three
+  browsers), so web-daterangepicker, web-editor and web-dropzone failed their form specs under
+  Firefox only. Chromium's "An invalid form control …" — the anchor itself can't take focus, a real
+  bug (it found two) — still counts.
 - **Ctrl/⌘+K during an IME composition no longer toggles the spotlight.** The documented promise
   (docs/accessibility.md) wasn't kept: the kit checked a page handler's `preventDefault()` but not
   `isComposing`, which core's `bindShortcuts` (the mirror source) checks too.

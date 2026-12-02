@@ -524,6 +524,50 @@ test.describe('fixture kit', () => {
     await expectConsoleErrors(consoleErrors, [/logged before the page ran/, /^HTTP 404: .*\/fixture-kit-missing\.png$/]);
   });
 
+  test('a blocked submit on a host that can\'t take focus itself: focus reaches the anchor, Firefox\'s line about the host is not an error', async ({ page, consoleErrors }) => {
+    await loadFixture(page, 'fixture-kit');
+    const focusedId = await page.evaluate(async () => {
+      customElements.define('fk-anchored-control', class extends HTMLElement {
+        static formAssociated = true;
+        internals = this.attachInternals();
+        connectedCallback() {
+          this.attachShadow({ mode: 'open' }).innerHTML = '<input id="inner-input">';
+          this.internals.setValidity({ valueMissing: true }, 'Fill it in', this.shadowRoot!.querySelector('input')!);
+        }
+      });
+      const form = document.createElement('form');
+      form.innerHTML = '<fk-anchored-control name="anchored"></fk-anchored-control><button>Send</button>';
+      form.addEventListener('submit', (event) => event.preventDefault());
+      document.body.append(form);
+      form.requestSubmit();
+      return document.activeElement?.shadowRoot?.activeElement?.id;
+    });
+    expect(focusedId).toBe('inner-input');
+    // Firefox logs its line a moment later: hold still long enough to see it, then the guard counts nothing.
+    expect(await expectUnchanged(() => consoleErrors.length)).toBe(0);
+  });
+
+  test('an anchor that can\'t take focus still counts (Chromium names the control)', async ({ page, consoleErrors, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Firefox words it about the host (noise, dropped); Chromium is the browser that tells');
+    await loadFixture(page, 'fixture-kit');
+    await page.evaluate(() => {
+      customElements.define('fk-unfocusable-anchor', class extends HTMLElement {
+        static formAssociated = true;
+        internals = this.attachInternals();
+        connectedCallback() {
+          this.attachShadow({ mode: 'open' }).innerHTML = '<div>not focusable</div>';
+          this.internals.setValidity({ valueMissing: true }, 'Fill it in', this.shadowRoot!.querySelector('div')!);
+        }
+      });
+      const form = document.createElement('form');
+      form.innerHTML = '<fk-unfocusable-anchor name="unfocusable"></fk-unfocusable-anchor><button>Send</button>';
+      form.addEventListener('submit', (event) => event.preventDefault());
+      document.body.append(form);
+      form.requestSubmit();
+    });
+    await expectConsoleErrors(consoleErrors, [/^An invalid form control with name='unfocusable' is not focusable\.$/]);
+  });
+
   test.describe('with ignored console errors', () => {
     // Stands in for a browser's own noise: the option under test.
     test.use({ ignoredConsoleErrors: [/browser noise/] });
