@@ -14,6 +14,8 @@ import { getKmwcConfig } from '../src/managers/config-manager.js';
 import { getFindingLines, runQuietly, withTemporaryDirectory } from './fixtures.js';
 import { checkComponent } from '../src/cli/features/doctor/doctor-manager.js';
 import { DEFAULT_RULEBOOK_PATH } from '../src/providers/rulebook-provider.js';
+import { getFilesRecursive } from '../src/helpers/file-system.js';
+import { DEVKIT_ROOT } from '../src/devkit-root.js';
 import { run as runNew } from '../src/cli/features/components/components-commands.js';
 import { run as runSync } from '../src/cli/features/sync/sync-commands.js';
 import { run as runCheckRelease } from '../src/cli/features/release/check-release-commands.js';
@@ -44,6 +46,17 @@ for (const isMinimal of [false, true]) {
       const packageJson = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
       assert.deepEqual([packageJson.kmwc.prefix, packageJson.main, packageJson.kmwc.library.globalName], ['zqx', './dist/web-zz-fixture.umd.js', 'WebZzFixture']);
       assert.ok(packageJson.files.includes('!**/CLAUDE.md') && packageJson.files.includes('!**/.claude'));
+      // Tool versions are the devkit's own peer ranges and engines (rulebook C-TE-15), not a copy that drifts.
+      const devkitPackageJson = JSON.parse(readFileSync(join(DEVKIT_ROOT, 'package.json'), 'utf8'));
+      for (const toolName of ['@playwright/test', 'happy-dom', 'vite', 'vitest']) {
+        assert.equal(packageJson.devDependencies[toolName], devkitPackageJson.peerDependencies[toolName], toolName);
+      }
+      assert.equal(packageJson.engines.node, devkitPackageJson.engines.node);
+      // Every template rendered: no placeholder left in a file or a file name, _gitignore became .gitignore.
+      const scaffoldFiles = getFilesRecursive(root);
+      assert.deepEqual(scaffoldFiles.filter((filePath) => /__[A-Z]+__|(^|\/)_gitignore$/.test(filePath)), []);
+      assert.ok(scaffoldFiles.includes('.gitignore'));
+      assert.deepEqual(scaffoldFiles.filter((filePath) => /\{\{[A-Z_]+\}\}/.test(readFileSync(join(root, filePath), 'utf8'))), []);
       // The first release's upgrade guide (rulebook release-notes.md): named after the version,
       // shipped, and linked from What's New.
       assert.ok(packageJson.files.includes(`release-notes/${packageJson.version}.md`));

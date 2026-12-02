@@ -24,12 +24,12 @@ Audit 2026-12-01 → after batch 1 (CLI, doctor and build gaps) → after batch 
 
 | Area | Rows | ✅ | ⚠ | 👟 | ❌ |
 |---|---|---|---|---|---|
-| [CLI commands](#cli-commands) | 101 | 43 → 64 → 66 | 18 → 14 → 13 | 6 → 1 | 34 → 22 → 21 |
+| [CLI commands](#cli-commands) | 101 | 43 → 64 → 68 | 18 → 14 → 11 | 6 → 1 | 34 → 22 → 21 |
 | [Doctor](#doctor) | 121 | 88 → 93 | 13 → 12 | 4 → 3 | 16 → 13 |
 | [Build and config](#build-and-config) | 116 | 67 → 80 | 19 → 17 | 2 → 0 | 28 → 19 |
 | [Examples kit](#examples-kit) | 132 | 66 → 80 → 91 | 19 → 17 → 15 | 2 → 1 | 45 → 34 → 25 |
 | [Testing tooling](#testing-tooling) | 116¹ | 73 → 78 → 84 | 14 → 13 → 11 | 6 → 5 | 17 → 16 |
-| **All** | **586** | **337 → 381 → 400 → 414** | **83 → 75 → 71 → 68** | **20 → 12 → 10** | **140 → 116 → 104 → 94** |
+| **All** | **586** | **337 → 381 → 400 → 416** | **83 → 75 → 71 → 66** | **20 → 12 → 10** | **140 → 116 → 104 → 94** |
 
 ¹ Includes 4 "crash-asserted" ✅ rows (the suite errors out if they break). PW-32 was a missing
 feature — no `console.error` guard; the base test has one since (rulebook testing.md, 2026-12-01).
@@ -131,8 +131,8 @@ Legend: ✅ asserted · ⚠ partial / indirect · 👟 runs only · ❌ none
 | CLI-NEW-23 | Devkit dependency is `^<version>` when that version is on npm, else a `file:` link to the checkout (with an info line) | ✅ | high | cli-process.test.js: devkit version on npm → `^<version>`; not on npm → `file:` resolving to the devkit root + the info line. Bites both ways |
 | CLI-NEW-24 | Core version comes from the sibling checkout, else npm `@rc`, else the fallback | ❌ | medium | not tested |
 | CLI-NEW-25 | package.json: main, globalName, files exclusions, the release-notes entry | ✅ | high | commands.test.js:203-207. checks.test.js:45-46 asserts every PACKAGE_FILES_EXCLUSIONS entry |
-| CLI-NEW-26 | package.json tool ranges and engines.node come from the devkit's peerDependencies and engines | ⚠ | high | indirect only: doctor's `dependencies` check runs in commands.test.js:190 and errors must be `[]`. No direct assertion of the ranges |
-| CLI-NEW-27 | Template rendering: no unresolved `{{…}}`; `__FEATURE__` / `__VERSION__` file names; `_gitignore` becomes `.gitignore` | ⚠ | high | release-notes `__VERSION__` and no `{{…}}` are asserted (commands.test.js:208-210). The other scaffold files are not scanned for `{{…}}`, and the `.gitignore` rename is not asserted |
+| CLI-NEW-26 | package.json tool ranges and engines.node come from the devkit's peerDependencies and engines | ✅ | high | commands.test.js ("the scaffold passes doctor", full and --minimal): `@playwright/test`, happy-dom, vite, vitest and `engines.node` equal the devkit's `peerDependencies` / `engines`. Proven to bite (a hard-coded vitest range, a hard-coded engines) |
+| CLI-NEW-27 | Template rendering: no unresolved `{{…}}`; `__FEATURE__` / `__VERSION__` file names; `_gitignore` becomes `.gitignore` | ✅ | high | commands.test.js (same test): no `{{…}}` in any scaffolded file, no `__…__` file name, `.gitignore` written and no `_gitignore`. Proven to bite (a placeholder in a template, `_gitignore` not renamed, `__FEATURE__` kept) |
 | CLI-NEW-28 | The first-release upgrade guide exists and README links it | ✅ | medium | commands.test.js:207-211 |
 | CLI-NEW-29 | `new` runs sync, so the generated files exist after scaffolding | ✅ | high | commands.test.js:199 has a pass for `sync` (the doctor diff against the sync plan) |
 | CLI-NEW-30 | Scaffold CSS never selects the host page | ✅ | high | sync.test.js:370-391 checks every selector in templates/new and new-minimal CSS |
