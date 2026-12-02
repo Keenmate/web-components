@@ -2,6 +2,9 @@
 // projects and webServer, so its e2e run never exercises these branches.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { PLAYGROUND_ROOT, getPlaygroundConfig, withEnvironment, withWorkingDirectory } from './fixtures.js';
 
 // /playwright builds its base test on the component's @playwright/test: load it from the
@@ -65,4 +68,37 @@ test('preset: projects replace the defaults, a webServer array is taken as is, u
   assert.deepEqual(config.webServer, webServers);
   assert.equal(config.use.video, 'on');
   assert.equal(config.use.baseURL, baseUrl);
+});
+
+test('preset: the dev-server check runs first, before a globalSetup of the repo', async () => {
+  const { globalSetup } = definePlaywrightConfig({ root: PLAYGROUND_ROOT, globalSetup: './e2e/setup.ts' });
+  assert.match(globalSetup[0], /[\\/]src[\\/]playwright[\\/]dev-server-check\.js$/);
+  assert.equal(globalSetup[1], './e2e/setup.ts');
+  assert.deepEqual(definePlaywrightConfig({ root: PLAYGROUND_ROOT }).globalSetup, [globalSetup[0]]);
+  const { default: checkDevServer } = await import(pathToFileURL(globalSetup[0]).href);
+  assert.equal(typeof checkDevServer, 'function', 'a global setup module exports its function as default');
+});
+
+test("dev-server check: another checkout's server on the port fails the run; this one's, none, or one without the endpoint passes", async () => {
+  const { checkDevServerRoot } = await import('../src/playwright/dev-server-check.js');
+  const { DEV_SERVER_ROOT_PATH } = await import('../src/constants.js');
+  let answer = null; // { status, body } the stand-in server gives for DEV_SERVER_ROOT_PATH
+  const server = createServer((request, response) => {
+    if (request.url !== DEV_SERVER_ROOT_PATH || !answer) return response.writeHead(404).end();
+    response.writeHead(answer.status, { 'content-type': 'application/json' }).end(JSON.stringify(answer.body));
+  });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  try {
+    answer = { status: 200, body: { root: join(PLAYGROUND_ROOT, '..', 'elsewhere') } };
+    await assert.rejects(checkDevServerRoot({ baseUrl, root: PLAYGROUND_ROOT }), /serves .*elsewhere, not this checkout .*Stop that server/s);
+    // The same checkout, spelled as another process may report it (Windows paths ignore case).
+    answer = { status: 200, body: { root: process.platform === 'win32' ? PLAYGROUND_ROOT.toUpperCase() : PLAYGROUND_ROOT } };
+    await checkDevServerRoot({ baseUrl, root: PLAYGROUND_ROOT });
+    answer = null;
+    await checkDevServerRoot({ baseUrl, root: PLAYGROUND_ROOT }); // no endpoint: an older devkit or a custom server
+  } finally {
+    await new Promise((done) => server.close(done));
+  }
+  await checkDevServerRoot({ baseUrl, root: PLAYGROUND_ROOT }); // nothing listens
 });

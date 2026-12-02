@@ -2,6 +2,24 @@
 
 ## [1.0.0-rc21] - 2026-12-02
 
+### Added
+
+- **The e2e preset refuses another checkout's dev server** — Playwright reuses any server already
+  on the dev port, and a git worktree or a second clone of a repo shares that port: its code was
+  tested in place of the checkout's, silently. The examples plugin now answers `GET /__kmwc/root`
+  with the root it serves, and the preset's first global setup (before any `globalSetup` of the
+  repo's) fails the run when it is another one, naming both paths. No server, or one without the
+  endpoint (an older devkit, a custom server), is used as before. Found rolling rc20 out in
+  worktrees: web-daterangepicker's six "pre-existing" e2e failures were the main checkout's stale
+  dev server, not the code.
+
+### Documentation
+
+- `expectConsoleErrors`: name the component's own words only. The browsers print a log line
+  differently — Chromium appends the stack, WebKit applies `%c` and prints a logged `Error` as
+  just `Error`, without its message — so a pattern that includes the error's message passes in
+  one browser and fails in another (docs/usage.md, the `.d.ts`).
+
 ### Internal
 
 - **Feature matrix batch 2** (`docs/feature-matrix.md`): the kit's accessibility promises and three

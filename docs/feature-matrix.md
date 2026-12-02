@@ -28,8 +28,8 @@ Audit 2026-12-01 → after batch 1 (CLI, doctor and build gaps) → after batch 
 | [Doctor](#doctor) | 121 | 88 → 93 | 13 → 12 | 4 → 3 | 16 → 13 |
 | [Build and config](#build-and-config) | 116 | 67 → 80 | 19 → 17 | 2 → 0 | 28 → 19 |
 | [Examples kit](#examples-kit) | 132 | 66 → 79 | 19 → 17 | 2 → 1 | 45 → 35 |
-| [Testing tooling](#testing-tooling) | 114¹ | 73 → 78 → 82 | 14 → 13 → 11 | 6 → 5 | 17 → 16 |
-| **All** | **584** | **337 → 381 → 398** | **83 → 75 → 71** | **20 → 12 → 10** | **140 → 116 → 105** |
+| [Testing tooling](#testing-tooling) | 115¹ | 73 → 78 → 83 | 14 → 13 → 11 | 6 → 5 | 17 → 16 |
+| **All** | **585** | **337 → 381 → 399** | **83 → 75 → 71** | **20 → 12 → 10** | **140 → 116 → 105** |
 
 ¹ Includes 4 "crash-asserted" ✅ rows (the suite errors out if they break). PW-32 was a missing
 feature — no `console.error` guard; the base test has one since (rulebook testing.md, 2026-12-01).
@@ -810,6 +810,7 @@ Unit run used to check this: `node --test test/playwright-preset.test.js test/he
 | PW-22 | `devices` proxy returns Playwright's descriptors from the component's install (cwd) | 👟 | medium | Only used by playground/playwright.config.ts:15-16 (`devices['Desktop Chrome']`). Unit tests use the real `devices` inside definePlaywrightConfig. If the proxy returned undefined, the "built" project and the default projects would quietly lose their descriptors, and nothing would assert it |
 | PW-23 | `DEV_SERVER_HOST` is `127.0.0.1` (IPv4, so Firefox doesn't hit ::1) | ✅ | medium | playwright-preset.test.js:13 hard-codes `127.0.0.1` in the expected baseURL |
 | PW-24 | `root` option chooses which package.json the ports come from | ✅ | low | Every preset test passes `root: PLAYGROUND_ROOT` and asserts the resulting port |
+| PW-78 | A reused dev server must serve this checkout: the plugin answers `/__kmwc/root`, the preset's first global setup fails the run on another checkout's server (a worktree on the same port); no server / no endpoint passes | ✅ | high | playwright-preset.test.js (check first, before the repo's globalSetup; a stand-in server reporting another root rejects, the same root spelled in another case passes, 404 and nothing listening pass) and vite.test.js (the endpoint). Each branch proven to bite; checked live against a stand-in on the playground's port. Found when a worktree's e2e silently ran against the main checkout's stale server |
 
 ### Base test (src/playwright/base-test.js)
 

@@ -97,6 +97,13 @@ export const MANIFEST_SCHEMA_URL = 'https://schemas.keenmate.dev/component-varia
 export const DEV_SERVER_HOST = '127.0.0.1';
 
 /**
+ * The dev server answers this path with `{ root }`, the checkout it serves. Playwright reuses any
+ * server already on the port — another checkout's (a git worktree, a second clone) would be
+ * tested in place of this one — so the e2e preset asks first (playwright/dev-server-check.js).
+ */
+export const DEV_SERVER_ROOT_PATH = '/__kmwc/root';
+
+/**
  * The fixture-page contract (rulebook testing.md), shared by the page module (/fixtures)
  * and the spec helpers (/playwright): the ready attribute on <html> (and the one a page that
  * timed out sets instead), the one page-hooks global and the recorders it carries, where

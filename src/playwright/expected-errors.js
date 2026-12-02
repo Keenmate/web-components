@@ -40,7 +40,11 @@ export function expectPageErrors(pageErrors, patterns, config) {
   return expectErrors(pageErrors, patterns, { message: 'expected page error(s) never thrown', ...config });
 }
 
-/** The test provoked these console errors on purpose: wait for each, then take only them out of `consoleErrors`. */
+/**
+ * The test provoked these console errors on purpose: wait for each, then take only them out of
+ * `consoleErrors`. Name the component's own words only: Chromium appends the stack, WebKit applies
+ * `%c` and prints a logged `Error` as just `Error`, without its message.
+ */
 export function expectConsoleErrors(consoleErrors, patterns, config) {
   return expectErrors(consoleErrors, patterns, { message: 'expected console error(s) never logged', ...config });
 }

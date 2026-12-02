@@ -16,9 +16,12 @@
  * vite.config / the Makefile). Workers: Playwright's default (half the cores), on CI too.
  * Video only for a retried test (CI retries twice, local runs never): recording every test and
  * deleting the passes cost CPU on every run.
+ * A running dev server is reused only if it serves this checkout (dev-server-check.js runs before
+ * any `globalSetup` of the repo's): another worktree's on the same port fails the run instead.
  * Default projects: Chromium, Firefox (at most two workers) and WebKit at a desktop size;
  * `hasTouchProjects` adds a phone on Chromium and on WebKit that run only `*.touch.spec.ts`. Pass `projects` to replace them; anything else is shallow-merged on top.
  */
+import { fileURLToPath } from 'node:url';
 import { getKmwcConfig } from '../managers/config-manager.js';
 import { DEV_SERVER_HOST } from '../constants.js';
 import { getPlaywright } from '../providers/peer-modules-provider.js';
@@ -61,6 +64,8 @@ export const TOUCH_SPEC_PATTERN = '**/*.touch.spec.ts';
 const FIREFOX_MAX_WORKERS = 2;
 /** The preset's timeouts: one test, one `expect`, the dev server's start. */
 const TIMEOUTS_MS = { test: 30_000, expect: 5_000, webServer: 60_000 };
+/** Runs first: the server on the dev port must serve this checkout (Playwright reuses any). */
+const DEV_SERVER_CHECK_PATH = fileURLToPath(new URL('./dev-server-check.js', import.meta.url));
 /** The Playwright device descriptor of each default project. */
 const PROJECT_DEVICE_NAMES = {
   chromium: 'Desktop Chrome',
@@ -95,7 +100,7 @@ export function getDefaultProjects(playwrightDevices, { hasTouchProjects = false
 
 /** @param {import('./index.js').PlaywrightPresetConfig} [presetConfig] */
 export function definePlaywrightConfig(presetConfig = {}) {
-  const { root, projects, hasTouchProjects, use, webServer, ...restConfig } = presetConfig;
+  const { root, projects, hasTouchProjects, use, webServer, globalSetup, ...restConfig } = presetConfig;
   const config = getKmwcConfig(root);
   const { defineConfig, devices: playwrightDevices } = getPlaywright(config.root);
   const baseUrl = `http://${DEV_SERVER_HOST}:${config.ports.dev}`;
@@ -107,6 +112,7 @@ export function definePlaywrightConfig(presetConfig = {}) {
     expect: { timeout: TIMEOUTS_MS.expect },
     fullyParallel: true,
     forbidOnly: isCi,
+    globalSetup: [DEV_SERVER_CHECK_PATH, ...[globalSetup ?? []].flat()],
     retries: isCi ? 2 : 0,
     reporter: isCi ? 'github' : 'list',
     use: {

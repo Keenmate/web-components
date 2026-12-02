@@ -21,6 +21,16 @@ function getHtmlTransformer(pluginConfig, { command = 'serve', mode = 'developme
   return (html, path = '/examples-basic.html') => plugin.transformIndexHtml.handler(html, { path });
 }
 
+test('plugin: the dev server answers which checkout it serves (the e2e preset checks it before reusing a server)', () => {
+  const plugin = createExamplesPlugin({ root: PLAYGROUND_ROOT });
+  const routes = new Map();
+  plugin.configureServer({ middlewares: { use: (path, handler) => routes.set(path, handler) } });
+  const response = { headers: {}, setHeader(name, value) { this.headers[name] = value; }, end(body) { this.body = body; } };
+  routes.get('/__kmwc/root')({}, response);
+  assert.equal(response.headers['content-type'], 'application/json');
+  assert.deepEqual(JSON.parse(response.body), { root: getPlaygroundConfig().root });
+});
+
 test('plugin: injects theme bootstrap, page config + kit into root pages only', async () => {
   const transformHtml = getHtmlTransformer({ root: PLAYGROUND_ROOT });
   const pageHtml = '<!DOCTYPE html><html><head><title>x</title></head><body><p>hi</p></body></html>';

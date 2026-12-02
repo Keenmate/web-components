@@ -148,7 +148,7 @@ export function expectSettled<TValue>(read: () => TValue | Promise<TValue>, expe
 
 /** The test provoked these uncaught page errors: wait until each pattern matched one, then take only the matches out of `pageErrors` (an unnamed error still fails the test). A pattern matching any text throws. */
 export function expectPageErrors(pageErrors: string[], patterns: RegExp[], config?: { message?: string; timeout?: number }): Promise<void>;
-/** The test provoked these console errors: wait until each pattern matched one, then take only the matches out of `consoleErrors`. A pattern matching any text throws. */
+/** The test provoked these console errors: wait until each pattern matched one, then take only the matches out of `consoleErrors`. A pattern matching any text throws. Name the component's own words only — Chromium appends the stack, WebKit applies `%c` and prints a logged `Error` without its message. */
 export function expectConsoleErrors(consoleErrors: string[], patterns: RegExp[], config?: { message?: string; timeout?: number }): Promise<void>;
 
 // ── The platform's modifier key ──────────────────────────────────────────────

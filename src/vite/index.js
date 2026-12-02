@@ -22,7 +22,7 @@ import { getKmwcConfig } from '../managers/config-manager.js';
 import { getDevkitPackageJson } from '../providers/devkit-provider.js';
 import { generateBuildDefines, getLibraryOutputFileName } from '../mappers/config-mappers.js';
 import { DEVKIT_ROOT } from '../devkit-root.js';
-import { DEV_SERVER_HOST, FIXTURE_PAGE_CONTRACT, NON_PAGE_HTML_FILES } from '../constants.js';
+import { DEV_SERVER_HOST, DEV_SERVER_ROOT_PATH, FIXTURE_PAGE_CONTRACT, NON_PAGE_HTML_FILES } from '../constants.js';
 import { loadPeerModule } from '../providers/peer-modules-provider.js';
 import { isAbsoluteUrl, mapToPathWithoutLeadingSlash, mapToPosixPath, mapToUrlWithoutTrailingSlash } from '../helpers/url.js';
 import { PAGE_CONFIG_GLOBAL, PAGE_MODES } from '../examples/constants.js';
@@ -90,6 +90,14 @@ export function createExamplesPlugin(pluginConfig = {}) {
       command = resolvedConfig.command;
       mode = resolvedConfig.mode;
       outDir = resolvedConfig.build.outDir;
+    },
+
+    // Which checkout this server serves — the e2e preset checks it before reusing a running server.
+    configureServer(server) {
+      server.middlewares.use(DEV_SERVER_ROOT_PATH, (request, response) => {
+        response.setHeader('content-type', 'application/json');
+        response.end(JSON.stringify({ root: config.root }));
+      });
     },
 
     resolveId(moduleId) {

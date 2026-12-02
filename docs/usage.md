@@ -136,6 +136,12 @@ both (doctor warns). On Windows, run WebKit on its own (`--project=webkit`). Wit
 build constants from `generateBuildDefines(getKmwcConfig())`, so `src/index.ts` imports under vitest.
 `make test` runs `test:unit` (nothing in a repo without unit tests).
 
+Playwright reuses a server already on the dev port. Before any test runs, the preset asks it which
+checkout it serves (`GET /__kmwc/root`, answered by the examples plugin) and fails the run when it
+is another one — a git worktree or a second clone of the repo shares the port, and its code would be
+tested in place of yours. Stop that server, or give the run another `kmwc.ports.dev`. A server
+without the endpoint (an older devkit, a custom server) is used as before.
+
 ### The base test
 
 ```ts
@@ -185,7 +191,7 @@ devkit never loads a second copy.
 | `waitForFrames(page, count = 2)` | waits for animation frames in the page — for work a component defers to `requestAnimationFrame` that leaves no state to wait for (wait for the state when there is one) |
 | `expectSettled(read, expected, { duration?, message? })` | polls until `read()` equals `expected`, then holds it for the `expectUnchanged` window — "closes and stays closed" |
 | `expectUnchanged(read, { duration?, message? })` | reads a value, keeps reading it for `UNCHANGED_DURATION` (300 ms) and fails on the first change; returns it — "stays open", "no second event": `expect(await expectUnchanged(() => isOpen(picker))).toBe(true)` |
-| `expectConsoleErrors(consoleErrors, [/…/])`, `expectPageErrors(pageErrors, [/…/])` | the test provoked these errors: waits until each pattern matched one, then takes out only the matches — an unrelated error still fails the test. A pattern matching any text (or with `g` / `y`) throws |
+| `expectConsoleErrors(consoleErrors, [/…/])`, `expectPageErrors(pageErrors, [/…/])` | the test provoked these errors: waits until each pattern matched one, then takes out only the matches — an unrelated error still fails the test. A pattern matching any text (or with `g` / `y`) throws. Name the component's own words only: the browsers print a log line differently — Chromium appends the stack, WebKit applies `%c` and prints a logged `Error` as just `Error`, without its message |
 | `attachFixtureInitScript(page, (hooks, arg) => …, arg)` | runs before the page's scripts with `window.fixture` already made — a spy on a prototype, a list it fills; pass spec values in `arg` (it is sent as source) |
 | `getRenderedColors(locator, { canvasColor?, foregroundProperty? })` | `{ foreground, background }` — the text colour and the opaque background behind it (own + ancestors' backgrounds in the flat tree, over the page canvas: white in light mode, dark in dark mode) |
 | `getRenderedContrast(locator, { canvasColor?, foregroundProperty? })` | the WCAG ratio of those two; `foregroundProperty: 'outline-color'` measures a focus ring (or a border) against the same background |
