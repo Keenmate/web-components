@@ -57,6 +57,12 @@
   opt-outs of Ctrl+K, a second `mountExamplesKit()`, repeated and page-set section ids, the old
   `chk:` / `val:` persistence ids, storage that throws, `auto` following the OS, the clipboard
   fallback, the canonical origin of a copied link. 12 mutations, all killed (one found the IME bug).
+- **Feature matrix: no high-risk row left open**, and batch 4 — a fresh scaffold passes every rulebook
+  suite (only the manifest files `npm run build` writes are missing), takes the devkit's tool ranges and
+  renders every template; each command refuses an unknown option with exit 2; `parseColor`'s long hex,
+  hex alpha and percent channels; the event record's exact flags; a CRLF checkout isn't sync drift;
+  `skippedFiles` and the `.gitignore` entries; `readme --check`'s exit codes; `npm pack` ships every
+  `exports` target; a `webServer` object merges onto the default. Each proven to bite.
 
 ## [1.0.0-rc20] - 2026-12-01 [PUBLISHED]
 

@@ -24,12 +24,12 @@ Audit 2026-12-01 → after batch 1 (CLI, doctor and build gaps) → after batch 
 
 | Area | Rows | ✅ | ⚠ | 👟 | ❌ |
 |---|---|---|---|---|---|
-| [CLI commands](#cli-commands) | 101 | 43 → 64 → 68 | 18 → 14 → 11 | 6 → 1 | 34 → 22 → 21 |
+| [CLI commands](#cli-commands) | 101 | 43 → 64 → 72 | 18 → 14 → 11 | 6 → 1 | 34 → 22 → 17 |
 | [Doctor](#doctor) | 121 | 88 → 93 | 13 → 12 | 4 → 3 | 16 → 13 |
 | [Build and config](#build-and-config) | 116 | 67 → 80 | 19 → 17 | 2 → 0 | 28 → 19 |
 | [Examples kit](#examples-kit) | 132 | 66 → 80 → 91 | 19 → 17 → 15 | 2 → 1 | 45 → 34 → 25 |
-| [Testing tooling](#testing-tooling) | 116¹ | 73 → 78 → 86 | 14 → 13 → 9 | 6 → 5 | 17 → 16 |
-| **All** | **586** | **337 → 381 → 400 → 418** | **83 → 75 → 71 → 64** | **20 → 12 → 10** | **140 → 116 → 104 → 94** |
+| [Testing tooling](#testing-tooling) | 116¹ | 73 → 78 → 88 | 14 → 13 → 9 | 6 → 5 | 17 → 16 → 14 |
+| **All** | **586** | **337 → 381 → 400 → 424** | **83 → 75 → 71 → 64** | **20 → 12 → 10** | **140 → 116 → 104 → 88** |
 
 ¹ Includes 4 "crash-asserted" ✅ rows (the suite errors out if they break). PW-32 was a missing
 feature — no `console.error` guard; the base test has one since (rulebook testing.md, 2026-12-01).
@@ -146,15 +146,15 @@ Legend: ✅ asserted · ⚠ partial / indirect · 👟 runs only · ❌ none
 | CLI-SYNC-6 | A deleted generated file is recreated (`✓ create`) | ✅ | medium | commands.test.js:275-277 |
 | CLI-SYNC-7 | Local files are never touched (Makefile.local, team text outside the CLAUDE.md block) | ✅ | high | commands.test.js:262-263 |
 | CLI-SYNC-8 | CLAUDE.md block: inserted after the H1, replaced in place, idempotent; created when CLAUDE.md is missing | ✅ | medium | sync.test.js:351-361. The "no H1, so the block goes at the top" branch is not tested |
-| CLI-SYNC-9 | `.gitignore` gains `<outDir>/` and `.makefile.env` under `# kmwc` when missing; an entry without the trailing slash counts | ❌ | medium | no test writes a .gitignore without the entries. The new scaffold already ships them |
+| CLI-SYNC-9 | `.gitignore` gains `<outDir>/` and `.makefile.env` under `# kmwc` when missing; an entry without the trailing slash counts | ✅ | medium | sync.test.js ("skippedFiles … .gitignore"): `dist-examples` without the slash counts, only `.makefile.env` is added under `# kmwc`; written back, nothing is missing. Proven to bite (batch 4). |
 | CLI-SYNC-10 | Missing standard scripts are added; an existing script is never rewritten | ✅ | high | commands.test.js:250, 266-267 (check:pages added, dev kept) |
 | CLI-SYNC-11 | The standard script set depends on the repo: build (library), check:vars (manifest), analyze (CEM config), e2e scripts plus check:pages (Playwright config), test:unit (vitest config) | ⚠ | medium | config.test.js:112-120 covers build and check:vars. The analyze, e2e and test:unit triggers are not tested directly |
 | CLI-SYNC-12 | A pinned script that differs, or a forbidden flag (`--workers`, `--project`), gets a warning and is left as is | ✅ | medium | commands.test.js:269 (dev). doctor.test.js:259-267 uses the same `getScriptsPlan` for the test:e2e flag rules |
 | CLI-SYNC-13 | package.json keeps its indentation when scripts are added | ✅ | medium | commands.test.js:268 (4 spaces). helpers.test.js:38-41 (tabs) |
 | CLI-SYNC-14 | `--check` writes nothing, lists `✗ would …`, exits 1 on drift and 0 when in sync | ✅ | high | commands.test.js:253-257, 271-273 |
 | CLI-SYNC-15 | A package.json without `kmwc` is refused with exit 1 and nothing is written | ✅ | medium | commands.test.js:281-289 |
-| CLI-SYNC-16 | `kmwc.sync.skippedFiles` opts a file out (e.g. Makefile) | ❌ | medium | not tested (docs/usage.md:56 promises it) |
-| CLI-SYNC-17 | A CRLF checkout does not count as drift (line endings normalised) | ❌ | medium | not tested. On Windows checkouts, a break would show every generated file as drifted |
+| CLI-SYNC-16 | `kmwc.sync.skippedFiles` opts a file out (e.g. Makefile) | ✅ | medium | sync.test.js (same test): `kmwc.sync.skippedFiles: ["Makefile"]` → no Makefile in the plan, the rest still there. Proven to bite (batch 4). |
+| CLI-SYNC-17 | A CRLF checkout does not count as drift (line endings normalised) | ✅ | medium | sync.test.js ("a CRLF checkout"): every in-sync file of the playground written with CRLF → no drift. Proven to bite (batch 4). |
 | CLI-SYNC-18 | The playground is in sync with the current templates | ✅ | medium | sync.test.js:363-368 |
 | CLI-PAGES-1 | `--widths` parsing (default 1440/390/320; refuses non-integers and values under 200) | ✅ | low | cli.test.js:119-121. The default only deepEquals DEFAULT_WIDTHS, so the documented values themselves are not pinned |
 | CLI-PAGES-2 | Problem lines: errors, never-defined elements, overflow with the widest offenders, shadow-only rules | ✅ | medium | cli.test.js:122-127, 139 (exact strings) |
@@ -183,7 +183,7 @@ Legend: ✅ asserted · ⚠ partial / indirect · 👟 runs only · ❌ none
 | CLI-SOC-3 | `social-image` writes social.png at 1200×630 into the repo root | ❌ | medium | the screenshot path is never run. devkit.spec.ts:109 only checks that the committed social.png is served |
 | CLI-SOC-4 | Hint when kmwc.examples.canonicalOrigin is not set | ❌ | low | not tested |
 | CLI-README-1 | The catalogue renders every registry entry | ⚠ | medium | config.test.js:101-104 checks only that each id appears somewhere. Package, prefix, port, links, the Devkit ✅ column and the section split are not asserted |
-| CLI-README-2 | `readme --check` exits 1 when stale (writes nothing) and 0 when up to date | ❌ | medium | not in `npm test`, and the repo has no CI workflow (`readme:check in CI` in CLAUDE.md has nothing to run in). The command passes today when run by hand |
+| CLI-README-2 | `readme --check` exits 1 when stale (writes nothing) and 0 when up to date | ✅ | medium | cli-process.test.js ("readme --check"): the committed README → exit 0; a registry with a changed docs link (KMWC_REGISTRY_PATH) → exit 1; README.md byte-identical afterwards. Proven to bite (batch 4). |
 | CLI-README-3 | `readme` rewrites only the region between the markers; missing markers throw | ⚠ | low | helpers.test.js:23-25 covers `replaceMarkedBlock`. The command's own write and error paths are not tested |
 | CLI-PORTS-1 | Every checked-out registry repo is scanned for ports outside its block: strays, collisions with the owner, nested entries | ✅ | medium | checks.test.js:115-138 (exact `getRegistryPortStrays` result) |
 | CLI-PORTS-2 | The `ports` command prints each stray and exits 1, or prints ✓ and exits 0 | ❌ | low | `run()` is not tested |
@@ -793,7 +793,7 @@ Unit run used to check this: `node --test test/playwright-preset.test.js test/he
 | PW-5 | trace/video only on first retry, screenshot only on failure | ✅ | low | playwright-preset.test.js:21-24 |
 | PW-6 | Default webServer runs `npm run dev` on the baseURL | ✅ | high | playwright-preset.test.js:25-26 |
 | PW-7 | webServer `stdout: 'ignore'`, `stderr: 'pipe'`, 60 s start timeout | ❌ | low | Nothing asserts these three keys |
-| PW-8 | A webServer **object** from the caller is shallow-merged onto the default (e.g. `{ port }`, `{ command }`) | ❌ | medium | The tests only cover the array case (:58-62). Nobody asserts that the object merge keeps `url`/`command` or lets the caller override them. The doctor test (doctor.test.js:280) only parses config text |
+| PW-8 | A webServer **object** from the caller is shallow-merged onto the default (e.g. `{ port }`, `{ command }`) | ✅ | medium | playwright-preset.test.js ("webServer object"): a `{ command, timeout }` object overrides those keys; url, reuseExistingServer, stdout, stderr stay. Proven to bite (batch 4). |
 | PW-9 | A webServer **array** is taken as-is | ✅ | medium | playwright-preset.test.js:62 `deepEqual(config.webServer, webServers)` |
 | PW-10 | `projects` replaces the defaults | ✅ | medium | playwright-preset.test.js:61 |
 | PW-11 | `use` is merged on top of the preset's `use` (baseURL kept) | ✅ | medium | playwright-preset.test.js:63-64 |
@@ -926,7 +926,7 @@ Unit run used to check this: `node --test test/playwright-preset.test.js test/he
 | EXP-3 | `.d.ts` **signatures/types** match the implementation (parameter names, config shapes, return types) | ❌ | medium | Only names are compared. playground/tsconfig.json includes `src` only, so `e2e/*.ts` (the one typed consumer of `/playwright`) is never type-checked: Playwright strips types. A wrong `.d.ts` signature (e.g. `getRecordedEvents` filter type, `attachClipboardRecorder` config) reaches components unseen |
 | EXP-4 | Package-specifier resolution of `./playwright`, `./fixtures` (exports map paths correct) | ✅ (crash) | high | Resolved through the linked playground: playground/e2e/fixtures.ts:3 and playwright.config.ts:2 import `@keenmate/web-components-devkit/playwright`, fixture-kit.html:82 imports `/fixtures`. A wrong path breaks the e2e run. kit.test.js imports by file path, so it doesn't test the map |
 | EXP-5 | Untyped entries (`./examples/auto`, `./examples/style.css`, `./components.json`, `./package.json`) resolve | 👟 | low | Used by playground pages and the vite plugin. No assertion iterates over the untyped exports and checks the target file exists |
-| EXP-6 | The published tarball (`files`) contains every exports target | ❌ | medium | Nothing packs the devkit and checks exports. The `/publish` package check is a manual step, not a test |
+| EXP-6 | The published tarball (`files`) contains every exports target | ✅ | medium | cli-process.test.js ("npm pack ships"): `npm pack --dry-run --json` holds every `exports` target, the bin and the preset's global setup. Proven to bite (batch 4). |
 
 ### Top gaps (ranked by risk)
 

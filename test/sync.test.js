@@ -1,13 +1,13 @@
 // What `kmwc sync` writes: the templates, the CLAUDE.md block, the sync plan.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderTemplate } from '../src/helpers/template.js';
 import { getKmwcConfig } from '../src/managers/config-manager.js';
 import { DEVKIT_ROOT } from '../src/devkit-root.js';
 import { getSyncPlan, getTemplateVariables, updateClaudeBlock, CLAUDE_BLOCK_START, CLAUDE_BLOCK_END, GENERATED_MARK } from '../src/cli/features/sync/sync-manager.js';
-import { createPackageJson, getPlaygroundConfig } from './fixtures.js';
+import { createPackageJson, getPlaygroundConfig, withTemporaryDirectory } from './fixtures.js';
 
 test('templates: every placeholder resolves, Makefile recipes use tabs, publish is gated', () => {
   const variables = getTemplateVariables(getKmwcConfig('/x', { packageJson: createPackageJson({ ports: { dev: 14000 } }) }));
@@ -69,4 +69,30 @@ test('scaffold CSS never selects the host page: no universal or bare element sel
       }
     }
   }
+});
+
+test('sync plan: a CRLF checkout of in-sync files is not drift (Windows, core.autocrlf)', () => {
+  withTemporaryDirectory('kmwc-sync-crlf-', (root) => {
+    const playgroundConfig = getPlaygroundConfig();
+    writeFileSync(join(root, 'package.json'), JSON.stringify(playgroundConfig.packageJson));
+    for (const planItem of getSyncPlan(playgroundConfig)) {
+      writeFileSync(join(root, planItem.path), planItem.currentText.replace(/\n/g, '\r\n'));
+    }
+    assert.deepEqual(getSyncPlan(getKmwcConfig(root)).filter((planItem) => planItem.isChanged).map((planItem) => planItem.path), []);
+  });
+});
+
+test('sync plan: kmwc.sync.skippedFiles leaves a file out; .gitignore gains only what is missing, under # kmwc', () => {
+  const packageJson = createPackageJson({ sync: { skippedFiles: ['Makefile'] } });
+  withTemporaryDirectory('kmwc-sync-plan-', (root) => {
+    writeFileSync(join(root, '.gitignore'), 'node_modules/\ndist-examples\n'); // no trailing slash: still counts
+    const planItems = getSyncPlan(getKmwcConfig(root, { packageJson }));
+    assert.ok(!planItems.some((planItem) => planItem.path === 'Makefile'), 'a skipped file is not in the plan');
+    assert.ok(planItems.some((planItem) => planItem.path === 'Dockerfile'));
+    const gitignoreItem = planItems.find((planItem) => planItem.path === '.gitignore');
+    assert.equal(gitignoreItem.isChanged, true);
+    assert.equal(gitignoreItem.expectedText, 'node_modules/\ndist-examples\n# kmwc\n.makefile.env\n');
+    writeFileSync(join(root, '.gitignore'), gitignoreItem.expectedText);
+    assert.equal(getSyncPlan(getKmwcConfig(root, { packageJson })).find((planItem) => planItem.path === '.gitignore').isChanged, false);
+  });
 });

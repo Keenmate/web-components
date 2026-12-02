@@ -191,3 +191,31 @@ test('kmwc check-vars: an undocumented variable warns (exit 0), --strict fails i
     assert.match(strictResult.stderr, /✗ variable manifest out of sync with CSS:[\s\S]*MISSING from manifest\.componentVariables \(1\):\n {2}--smp-hidden/);
   });
 });
+
+test('kmwc readme --check: 0 when the catalogue matches the registry, 1 when it is stale — and writes nothing', () => {
+  const readmePath = join(DEVKIT_ROOT, 'README.md');
+  const readmeBefore = readFileSync(readmePath, 'utf8');
+  const runReadmeCheck = (environment = {}) => spawnSync(process.execPath, [KMWC_PATH, 'readme', '--check'], { cwd: DEVKIT_ROOT, encoding: 'utf8', env: { ...process.env, ...environment } });
+  assert.equal(runReadmeCheck().status, 0, 'the committed README is current (npm run readme)');
+  withTemporaryDirectory('kmwc-readme-', (temporaryRoot) => {
+    const registry = JSON.parse(readFileSync(join(DEVKIT_ROOT, 'components.json'), 'utf8'));
+    const entries = Array.isArray(registry) ? registry : registry.components;
+    entries[0].docs = 'https://changed-docs.test/'; // the catalogue links it
+    const registryPath = join(temporaryRoot, 'components.json');
+    writeFiles(temporaryRoot, { 'components.json': registry });
+    const staleResult = runReadmeCheck({ KMWC_REGISTRY_PATH: registryPath });
+    assert.equal(staleResult.status, 1, staleResult.stdout + staleResult.stderr);
+  });
+  assert.equal(readFileSync(readmePath, 'utf8'), readmeBefore, '--check wrote the README');
+});
+
+test('npm pack ships every exports target and the bin (the published package resolves)', () => {
+  const packResult = spawnSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: DEVKIT_ROOT, encoding: 'utf8', shell: process.platform === 'win32' });
+  assert.equal(packResult.status, 0, packResult.stderr);
+  const packedPaths = new Set(JSON.parse(packResult.stdout)[0].files.map((file) => file.path));
+  const packageJson = getDevkitPackageJson();
+  const targets = [...Object.values(packageJson.exports).flatMap((target) => (typeof target === 'string' ? [target] : Object.values(target))), ...Object.values(packageJson.bin)];
+  const missingTargets = targets.map((target) => target.replace(/^\.\//, '')).filter((target) => !packedPaths.has(target));
+  assert.deepEqual(missingTargets, []);
+  assert.ok(packedPaths.has('src/playwright/dev-server-check.js'), 'the preset loads it by path');
+});

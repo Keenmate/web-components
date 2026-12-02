@@ -102,3 +102,11 @@ test("dev-server check: another checkout's server on the port fails the run; thi
   }
   await checkDevServerRoot({ baseUrl, root: PLAYGROUND_ROOT }); // nothing listens
 });
+
+test('preset: a webServer object is merged onto the default — the caller overrides a key, the rest stays', () => {
+  const config = withCi(false, () => definePlaywrightConfig({ root: PLAYGROUND_ROOT, webServer: { command: 'npm run dev:fixtures', timeout: 5_000 } }));
+  assert.deepEqual(
+    { command: config.webServer.command, timeout: config.webServer.timeout, url: config.webServer.url, reuseExistingServer: config.webServer.reuseExistingServer, stdout: config.webServer.stdout, stderr: config.webServer.stderr },
+    { command: 'npm run dev:fixtures', timeout: 5_000, url: baseUrl, reuseExistingServer: true, stdout: 'ignore', stderr: 'pipe' }
+  );
+});
