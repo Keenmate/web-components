@@ -24,12 +24,12 @@ Audit 2026-12-01 → after batch 1 (CLI, doctor and build gaps) → after batch 
 
 | Area | Rows | ✅ | ⚠ | 👟 | ❌ |
 |---|---|---|---|---|---|
-| [CLI commands](#cli-commands) | 101 | 43 → 64 | 18 → 14 | 6 → 1 | 34 → 22 |
+| [CLI commands](#cli-commands) | 101 | 43 → 64 → 65 | 18 → 14 | 6 → 1 | 34 → 22 → 21 |
 | [Doctor](#doctor) | 121 | 88 → 93 | 13 → 12 | 4 → 3 | 16 → 13 |
 | [Build and config](#build-and-config) | 116 | 67 → 80 | 19 → 17 | 2 → 0 | 28 → 19 |
 | [Examples kit](#examples-kit) | 132 | 66 → 80 → 91 | 19 → 17 → 15 | 2 → 1 | 45 → 34 → 25 |
 | [Testing tooling](#testing-tooling) | 116¹ | 73 → 78 → 84 | 14 → 13 → 11 | 6 → 5 | 17 → 16 |
-| **All** | **586** | **337 → 381 → 400 → 412** | **83 → 75 → 71 → 69** | **20 → 12 → 10** | **140 → 116 → 104 → 95** |
+| **All** | **586** | **337 → 381 → 400 → 413** | **83 → 75 → 71 → 69** | **20 → 12 → 10** | **140 → 116 → 104 → 94** |
 
 ¹ Includes 4 "crash-asserted" ✅ rows (the suite errors out if they break). PW-32 was a missing
 feature — no `console.error` guard; the base test has one since (rulebook testing.md, 2026-12-01).
@@ -136,7 +136,7 @@ Legend: ✅ asserted · ⚠ partial / indirect · 👟 runs only · ❌ none
 | CLI-NEW-28 | The first-release upgrade guide exists and README links it | ✅ | medium | commands.test.js:207-211 |
 | CLI-NEW-29 | `new` runs sync, so the generated files exist after scaffolding | ✅ | high | commands.test.js:199 has a pass for `sync` (the doctor diff against the sync plan) |
 | CLI-NEW-30 | Scaffold CSS never selects the host page | ✅ | high | sync.test.js:370-391 checks every selector in templates/new and new-minimal CSS |
-| CLI-NEW-31 | The scaffold passes the rulebook suites ("passes every rulebook suite on its first commit") | ❌ | high | commands.test.js:190 sets `shouldRunRulebook: false`. Only the playground doctor (manual, not in `npm test`) covers it |
+| CLI-NEW-31 | The scaffold passes the rulebook suites ("passes every rulebook suite on its first commit") | ✅ | high | commands.test.js ("the scaffold passes every rulebook suite", full and --minimal): the rulebook suites run on a fresh scaffold; the only findings allowed are C-CEM-3 … 6, the manifest files `npm run build` writes. Skipped when the rulebook isn't checked out next to the devkit. Proven to bite (a drifted `/publish` canonical line, a renamed `customStyles`) |
 | CLI-NEW-32 | The numbered "Next:" steps are printed (reserve prefix, install, approve esbuild, dev port) | ❌ | low | not asserted |
 | CLI-SYNC-1 | sync writes Dockerfile, nginx.conf, Makefile and .dockerignore from templates with the GENERATED header | ✅ | high | sync.test.js:331-337 (every .tmpl: no placeholders left, GENERATED_MARK present). commands.test.js:271-273 (`--check` says "everything in sync" after sync) |
 | CLI-SYNC-2 | Makefile: recipes use tabs, DEV_PORT, `publish` / `publish-rc` gated by `check-release` | ✅ | high | sync.test.js:338-343 |

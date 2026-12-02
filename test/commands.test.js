@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { getKmwcConfig } from '../src/managers/config-manager.js';
 import { getFindingLines, runQuietly, withTemporaryDirectory } from './fixtures.js';
 import { checkComponent } from '../src/cli/features/doctor/doctor-manager.js';
+import { DEFAULT_RULEBOOK_PATH } from '../src/providers/rulebook-provider.js';
 import { run as runNew } from '../src/cli/features/components/components-commands.js';
 import { run as runSync } from '../src/cli/features/sync/sync-commands.js';
 import { run as runCheckRelease } from '../src/cli/features/release/check-release-commands.js';
@@ -50,6 +51,22 @@ for (const isMinimal of [false, true]) {
       assert.match(releaseNotes, new RegExp(`^# .+ ${packageJson.version.replace(/\./g, '\\.')} — Release Notes`));
       assert.doesNotMatch(releaseNotes, /\{\{[A-Z_]+\}\}/);
       assert.match(readFileSync(join(root, 'README.md'), 'utf8'), new RegExp(`Upgrade guide: the \\[${packageJson.version.replace(/\./g, '\\.')} release notes\\]\\(release-notes/`));
+    });
+  });
+}
+
+// The rulebook's promise: a new component passes every suite on its first commit. Without a build the
+// manifest files `npm run build` writes (cem analyze) are missing — those four, and nothing else.
+const BUILD_ARTIFACT_CHECKS = ['C-CEM-3', 'C-CEM-4', 'C-CEM-5', 'C-CEM-6'];
+for (const isMinimal of [false, true]) {
+  test(`new${isMinimal ? ' --minimal' : ''}: the scaffold passes every rulebook suite — only the build's manifest files are missing`, { timeout: 300_000, skip: !existsSync(DEFAULT_RULEBOOK_PATH) && 'the rulebook is not checked out next to the devkit' }, async () => {
+    await withTemporaryDirectory('kmwc-commands-', async (workspaceRoot) => {
+      const root = join(workspaceRoot, 'web-zz-fixture');
+      await runQuietly(() => runNew({ _: ['web-zz-fixture'], prefix: 'zqx', directory: root, offline: true, minimal: isMinimal }));
+      const results = checkComponent(getKmwcConfig(root), { shouldRunRulebook: true, shouldCheckPackage: false, shouldCheckRegistry: false });
+      const rulebookFindings = results.filter((result) => result.checkName?.startsWith('rulebook') && result.level !== 'pass');
+      assert.deepEqual(rulebookFindings.map((result) => `${result.level} ${String(result.message).split(' ')[0]}`), BUILD_ARTIFACT_CHECKS.map((checkId) => `error ${checkId}`));
+      assert.ok(results.some((result) => result.level === 'pass' && result.checkName === 'rulebook:core-adoption'), 'the suites ran');
     });
   });
 }
