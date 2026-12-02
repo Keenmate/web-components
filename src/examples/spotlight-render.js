@@ -6,7 +6,7 @@
  */
 import { SPOTLIGHT_CLASSES, SPOTLIGHT_ITEM_ID_PREFIX, SPOTLIGHT_RESULTS_ID } from './constants.js';
 import { renderHighlightedText } from './chapter-search.js';
-import { isApple } from './keyboard.js';
+import { getChordKeycap, getKeyLabel } from './keyboard.js';
 import { mapToEscapedHtml } from '../helpers/html.js';
 
 export const SPOTLIGHT_LABELS = {
@@ -119,16 +119,16 @@ export function renderRowsHtml(chapters, activeIndex, needle, getGroupHeading) {
   return html;
 }
 
-// mirrors web-commandpalette src/render.ts footerHtml() hint()
+// mirrors web-commandpalette src/render.ts footerHtml() hint() — key labels per OS through core formatShortcut
 export function renderFooterHtml() {
   const classes = SPOTLIGHT_CLASSES;
   const labels = SPOTLIGHT_LABELS;
   const renderHint = (key, text) =>
     `<div class="${classes.hint}"><span class="${classes.key}">${mapToEscapedHtml(key)}</span><span>${mapToEscapedHtml(text)}</span></div>`;
   return [
-    renderHint('↑↓', labels.navigate),
-    renderHint('↵', labels.jump),
-    renderHint(isApple() ? '⌘↵' : 'Ctrl+↵', labels.newTab),
-    renderHint('Esc', labels.close),
+    renderHint(getKeyLabel('ArrowUp') + getKeyLabel('ArrowDown'), labels.navigate),
+    renderHint(getKeyLabel('Enter'), labels.jump),
+    renderHint(getChordKeycap('Enter'), labels.newTab),
+    renderHint(getKeyLabel('Escape'), labels.close),
   ].join('');
 }

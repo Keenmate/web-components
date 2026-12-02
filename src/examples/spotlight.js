@@ -338,8 +338,9 @@ export function mountSpotlight() {
   });
 
   // mirrors web-commandpalette src/keyboard.ts bindGlobalKeys() (the Mod+openKey binding only — no `g <letter>` sequences)
+  // and the guard of core actions/shortcut.ts bindShortcuts(): a page handler's preventDefault() and an IME composition keep the key
   const handleDocumentKeydown = (event) => {
-    if (event.defaultPrevented) return;
+    if (event.defaultPrevented || event.isComposing) return;
     if (isModChord(event, SPOTLIGHT_OPEN_KEY)) {
       event.preventDefault();
       toggle();

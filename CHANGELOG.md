@@ -13,6 +13,18 @@
   worktrees: web-daterangepicker's six "pre-existing" e2e failures were the main checkout's stale
   dev server, not the code.
 
+### Changed
+
+- **Spotlight footer: key labels per OS**, as web-commandpalette's now do through core
+  `formatShortcut`: `Enter` / `Ctrl+Enter` on Windows and Linux, `↩` / `⌘↩` on Apple (were `↵` /
+  `Ctrl+↵` everywhere). `getChordKeycap` takes any key, through the mirrored key-label table.
+
+### Fixed
+
+- **Ctrl/⌘+K during an IME composition no longer toggles the spotlight.** The documented promise
+  (docs/accessibility.md) wasn't kept: the kit checked a page handler's `preventDefault()` but not
+  `isComposing`, which core's `bindShortcuts` (the mirror source) checks too.
+
 ### Documentation
 
 - `expectConsoleErrors`: name the component's own words only. The browsers print a log line
@@ -35,6 +47,10 @@
   - the page-error guard catches an error thrown while the page loads; `getRenderedColors` walks
     slots and shadow hosts; `loadPeerModule` and `getRunningPlaywright` resolve from the component
     and the runner, not the devkit.
+- **Feature matrix batch 3**: the kit's medium gaps — the IME / `preventDefault()` / `isSpotlightEnabled`
+  opt-outs of Ctrl+K, a second `mountExamplesKit()`, repeated and page-set section ids, the old
+  `chk:` / `val:` persistence ids, storage that throws, `auto` following the OS, the clipboard
+  fallback, the canonical origin of a copied link. 12 mutations, all killed (one found the IME bug).
 
 ## [1.0.0-rc20] - 2026-12-01 [PUBLISHED]
 

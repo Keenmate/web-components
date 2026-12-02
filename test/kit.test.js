@@ -13,6 +13,7 @@ import { renderValueText } from '../src/examples/value-readout.js';
 import { renderCssVariablesText } from '../src/examples/css-variables.js';
 import { searchChapters, hasMatchingField, renderHighlightedText } from '../src/examples/chapter-search.js';
 import { getMovedIndex } from '../src/examples/spotlight.js';
+import { renderFooterHtml } from '../src/examples/spotlight-render.js';
 import { findSectionByHash, getChapterCode, mapToCodeKey } from '../src/examples/sections.js';
 
 test('package: every runtime export of a public entry is declared in its hand-written .d.ts, and every declared value exists', async () => {
@@ -153,6 +154,19 @@ test('spotlight: wcp keyboard map — arrows wrap, page keys step 8 and clamp, H
   assert.equal(getMovedIndex(7, 20, 'home'), 0);
   assert.equal(getMovedIndex(7, 20, 'end'), 19);
   assert.equal(getMovedIndex(-1, 0, 'down'), -1, 'empty list: no move');
+});
+
+test('spotlight footer: key labels per OS like core formatShortcut (Enter / Ctrl+Enter on Windows, ↩ / ⌘↩ on Apple)', () => {
+  const getKeys = (os) => {
+    globalThis.window = { components: { os } };
+    try {
+      return [...renderFooterHtml().matchAll(/kmwc-spotlight__key">([^<]*)</g)].map((match) => match[1]);
+    } finally {
+      delete globalThis.window;
+    }
+  };
+  assert.deepEqual(getKeys('windows'), ['↑↓', 'Enter', 'Ctrl+Enter', 'Esc']);
+  assert.deepEqual(getKeys('macos'), ['↑↓', '↩', '⌘↩', 'Esc']);
 });
 
 test('spotlight mirror: every mirrored source names an existing target and a known repository', () => {

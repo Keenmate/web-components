@@ -20,16 +20,16 @@ Risk: **high** = breaks every component (or a publish) silently; medium; low.
 
 ## Totals
 
-Audit 2026-12-01 → after batch 1 (CLI, doctor and build gaps) → after batch 2 (kit accessibility, the guard at load, contrast through shadow roots, peer resolution); every new test proven to bite:
+Audit 2026-12-01 → after batch 1 (CLI, doctor and build gaps) → after batch 2 (kit accessibility, the guard at load, contrast through shadow roots, peer resolution) → after batch 3 (the kit's medium gaps; one bug fixed); every new test proven to bite:
 
 | Area | Rows | ✅ | ⚠ | 👟 | ❌ |
 |---|---|---|---|---|---|
 | [CLI commands](#cli-commands) | 101 | 43 → 64 | 18 → 14 | 6 → 1 | 34 → 22 |
 | [Doctor](#doctor) | 121 | 88 → 93 | 13 → 12 | 4 → 3 | 16 → 13 |
 | [Build and config](#build-and-config) | 116 | 67 → 80 | 19 → 17 | 2 → 0 | 28 → 19 |
-| [Examples kit](#examples-kit) | 132 | 66 → 79 | 19 → 17 | 2 → 1 | 45 → 35 |
+| [Examples kit](#examples-kit) | 132 | 66 → 80 → 91 | 19 → 17 → 15 | 2 → 1 | 45 → 34 → 25 |
 | [Testing tooling](#testing-tooling) | 115¹ | 73 → 78 → 83 | 14 → 13 → 11 | 6 → 5 | 17 → 16 |
-| **All** | **585** | **337 → 381 → 399** | **83 → 75 → 71** | **20 → 12 → 10** | **140 → 116 → 105** |
+| **All** | **585** | **337 → 381 → 400 → 411** | **83 → 75 → 71 → 69** | **20 → 12 → 10** | **140 → 116 → 104 → 95** |
 
 ¹ Includes 4 "crash-asserted" ✅ rows (the suite errors out if they break). PW-32 was a missing
 feature — no `console.error` guard; the base test has one since (rulebook testing.md, 2026-12-01).
@@ -577,7 +577,7 @@ Legend: ✅ asserted · ⚠ partial / weak · 👟 runs only (would pass if brok
 |---|---|---|---|---|
 | KIT-MOUNT-1 | The kit (copy-links, nav, spotlight, theme switch, footer) appears on every root example page | ✅ | high | DK:29-45 asserts copy-link count 3, nav items 3; DK:648-652 waits for the spotlight trigger on 6 pages; dev and built |
 | KIT-MOUNT-2 | Mounting waits one task after DOM-ready, so a page that renders its content in script (index) is seen in a build | ✅ | high | DK:358-367 in the `built` project: the index's 7 cross-page nav items exist only if the kit mounted after `renderExamplesIndex` (if it mounted early, no nav and the count fails) |
-| KIT-MOUNT-3 | `mountExamplesKit()` called again after late content is idempotent (no duplicate copy-links, nav, spotlight, switch, footer) | ❌ | medium | Never called a second time in any test. Nothing would catch a duplicate trigger, theme switch or Ctrl+K listener |
+| KIT-MOUNT-3 | `mountExamplesKit()` called again after late content is idempotent (no duplicate copy-links, nav, spotlight, switch, footer) | ✅ | medium | DK:492: a late section, then `mountExamplesKit()` twice → one trigger, dialog, switch, nav, footer; one copy-link per h2 (the late one too); one Ctrl+K opens. Dev server only (imports the kit source). Proven to bite (batch 3). |
 | KIT-MOUNT-4 | Pages under `test/` and `<html data-kmwc="off">` get no kit | ✅ | medium | KF:192-198 (fixture has no `__KMWC__`, no nav, no switch); VT:44-45 (`data-kmwc="off"` leaves the HTML untouched) |
 | KIT-MOUNT-5 | Page config `window.__KMWC__` injected; kit reads it with defaults when absent | ⚠ | low | DK:32-33 asserts `id`; VT:30 asserts injection. Defaults (`getPageConfig` with no injected config) are never asserted |
 | KIT-MOUNT-6 | No page error / console error from the kit on any example page | ✅ | high | SM:56-62 asserts no console errors on 7 pages; the base test fails on uncaught page errors (dev only, since `built` ignores smoke) |
@@ -589,8 +589,8 @@ Legend: ✅ asserted · ⚠ partial / weak · 👟 runs only (would pass if brok
 | ID | Feature | Status | Risk | Evidence or gap |
 |---|---|---|---|---|
 | KIT-SEC-1 | Each `<h2>` section gets an anchor id slugged from its heading (`#bu02-declarative-markup`) | ✅ | high | DK:71 URL `#bu02-declarative-markup`; DK:83 copied `#bu01-label-active-state` |
-| KIT-SEC-2 | Duplicate headings get unique ids (`-2`, `-3`) | ❌ | medium | `generateUniqueId` is never exercised; a collision would make two chapters share one link |
-| KIT-SEC-3 | An existing section / h2 id is reused, not overwritten | ❌ | medium | Only `findSectionByHash` is unit-tested against prebuilt section objects (KT:172-180). `ensureSectionAnchors` id reuse is never asserted |
+| KIT-SEC-2 | Duplicate headings get unique ids (`-2`, `-3`) | ✅ | medium | DK:516: two "Twin chapter" sections → `twin-chapter`, `twin-chapter-2`; the nav links follow. Proven to bite (batch 3). |
+| KIT-SEC-3 | An existing section / h2 id is reused, not overwritten | ✅ | medium | DK:516: a section with `id="kept-id"` keeps it. Proven to bite (batch 3). |
 | KIT-SEC-4 | The nav label leaves out heading chips (copy-link "Copied!", badges) | ✅ | medium | DK:44 (no "Copied!" in the label); DK:958 (badge removed: `DK01 · Accent tokens`) |
 | KIT-SEC-5 | Nav and copy-link use the same hash (one algorithm) | ⚠ | medium | Both hashes are asserted separately for different sections (DK:71, DK:83). No test compares the nav href and the copied hash of the same section |
 | KIT-LINK-1 | `#th7` / `#th07` short code link scrolls to the chapter on arrival | ✅ | high | DK:302-308 (`#th2` brings TH02 into the viewport); KT:167-183 unit (anchor id, code, padding, slug, null) |
@@ -604,16 +604,16 @@ Legend: ✅ asserted · ⚠ partial / weak · 👟 runs only (would pass if brok
 |---|---|---|---|---|
 | KIT-COPY-1 | One copy-link button per section heading, none on the index | ✅ | medium | DK:39 (3 on basic); DK:368 (0 on the index) |
 | KIT-COPY-2 | Click copies the section's deep link | ✅ | high | DK:75-84 (clipboard text ends with `/examples-basic.html#bu01-label-active-state`) |
-| KIT-COPY-3 | `kmwc.examples.canonicalOrigin` forces production links even on the dev server | ⚠ | medium | The playground sets the origin (package.json:70), but DK:83's regex doesn't pin the origin, so a `localhost` link passes too. Nothing would catch it if the origin stopped applying |
+| KIT-COPY-3 | `kmwc.examples.canonicalOrigin` forces production links even on the dev server | ✅ | medium | DK:78 pins the whole link (`https://examples.web-playground.keenmate.dev/…`) on the dev server. Proven to bite (batch 3). |
 | KIT-COPY-4 | Visual "copied" state (`--copied` class, check icon) after a successful copy | ✅ | low | DK:81 |
 | KIT-COPY-5 | Failed copy: `--failed` class and the title "Press Ctrl/Cmd+C to copy" | ⚠ | low | The failure is asserted only through the announcement (DK:96-98). The class and title are not checked |
 | KIT-COPY-6 | Feedback reverts to idle after COPY_FEEDBACK_DURATION_MS; a second click restarts the wait | ❌ | low | Never waited for or asserted |
-| KIT-COPY-7 | `execCommand` fallback when `navigator.clipboard.writeText` rejects | ❌ | medium | KF/fixture-kit only test the clipboard *recorder*. The kit's fallback path in clipboard.js:41-59 is never asserted. `setClipboardFailing(true)` fails both paths |
+| KIT-COPY-7 | `execCommand` fallback when `navigator.clipboard.writeText` rejects | ✅ | medium | DK:573: `shouldFail: ['writeText']` → copied by the fallback, `--copied`, announced. Proven to bite (batch 3). |
 | KIT-A11Y-COPY-1 | Copy result announced through one `role="status"` live region, visually hidden | ✅ | medium | DK:86-100 (text "Copied to the clipboard", then /^Copy failed/, width ≤1, count 1) |
 | KIT-A11Y-COPY-2 | The same message twice is announced twice (region emptied first) | ❌ | low | The second success is never checked (DK only checks success → failure) |
 | KIT-A11Y-COPY-3 | Copy-link button has `aria-label="Copy link to this section"`; icons are `aria-hidden` | ❌ | medium | Not asserted anywhere |
 | KIT-A11Y-COPY-4 | Demo / code-block Copy button announces too (shared `attachCopyAction`) | ⚠ | low | DK:1042-1058 asserts the clipboard text for the demo copy, not the announcement |
-| KIT-DOC-1 | docs/accessibility.md:29-31 says copy-link has "no live announcement" | ❌ | low | **The doc is stale.** The code announces, and DK:86 asserts it. The documented promise contradicts the behaviour |
+| KIT-DOC-1 | docs/accessibility.md says copy-link has "no live announcement" | ✅ | low | Fixed in rc20: accessibility.md now describes the polite region ("Copied to the clipboard" / the failure), which DK:89 asserts. A doc, not a test: re-read it when the copy feedback changes |
 
 ### Chapter nav
 
@@ -645,7 +645,7 @@ Legend: ✅ asserted · ⚠ partial / weak · 👟 runs only (would pass if brok
 | KIT-SPOT-6 | Off Apple the keycap reads `Ctrl+K`; on Apple Ctrl+K does *not* open it | ❌ | medium | The non-Apple keycap text is never asserted. On macOS a Ctrl+K press is never shown to be ignored |
 | KIT-SPOT-7 | Apple detection without a page setting (UA-CH / platform / UA; `ios`, `auto`) | ❌ | medium | Only the `macos` override is tested. `isApple()` fallbacks and `ios` are untested, and WebKit runs only under `:all` (KF fixture-kit has `checkApplePlatform` for the *fixture* helper, not the kit) |
 | KIT-SPOT-8 | Physical K works on a non-Latin layout (`event.code === 'KeyK'`) | ❌ | low | Documented (accessibility.md:11). DK:251 dispatches `code: 'KeyK'` with `key: 'k'`, so the fallback is never isolated |
-| KIT-SPOT-9 | No toggle during an IME composition; a page `preventDefault()` keeps Ctrl+K | ❌ | medium | Both documented (accessibility.md:11, examples.md:183). No test |
+| KIT-SPOT-9 | No toggle during an IME composition; a page `preventDefault()` keeps Ctrl+K | ✅ | medium | **Was a bug:** the spotlight checked `defaultPrevented` but not `isComposing` (core `bindShortcuts` checks both) — fixed in rc21. DK:453: a composing Ctrl+K and one a page handler prevented leave it closed; the same event without either opens it. Proven to bite (batch 3). |
 | KIT-SPOT-10 | Empty query lists this page first ("· this page"), then every other page | ✅ | medium | DK:188-190 (first heading; 51 items) |
 | KIT-SPOT-11 | Exact code ranks first, padding optional (`th2` → TH02); code prefix before text hits | ✅ | medium | DK:202-203; KT:100-126 (ranking, blank query, no word split) |
 | KIT-SPOT-12 | Search is accent- and case-insensitive (`cesky` → Český, ß → ss) | ✅ | medium | KT:128-144 unit only (no e2e) |
@@ -663,7 +663,7 @@ Legend: ✅ asserted · ⚠ partial / weak · 👟 runs only (would pass if brok
 | KIT-SPOT-24 | Phone: full-screen sheet with a 44px round close chip that closes it | ✅ | medium | DK:285-297 |
 | KIT-SPOT-25 | Phone sheet closes at once (no exit animation) | ❌ | low | Documented (accessibility.md:53). DK:297 only waits for hidden |
 | KIT-SPOT-26 | Kit chrome (trigger, switch, nav toggle) sits under a core modal-tier sheet | ✅ | medium | DK:120-136 (elementFromPoint is the sheet) |
-| KIT-SPOT-27 | `kmwc.examples.isSpotlightEnabled: false` removes the spotlight | ❌ | medium | Documented opt-out for components that own Ctrl+K. Never tested; a broken flag would hijack the component's own Ctrl+K |
+| KIT-SPOT-27 | `kmwc.examples.isSpotlightEnabled: false` removes the spotlight | ✅ | medium | DK:471: with the page config's `isSpotlightEnabled: false` no trigger or dialog, and Ctrl+K is not `defaultPrevented`. Proven to bite (batch 3). |
 | KIT-SPOT-28 | Site-wide chapter index (`virtual:kmwc-chapters`) loads in dev and build | ✅ | high | DK:190 (51 items across pages, both projects); VT:346-388 unit for the index builder |
 | KIT-SPOT-29 | Page's live chapters override its indexed ones (script-rendered sections count) | ⚠ | low | Implicitly in DK:188. A section added by script is never searched |
 | KIT-SCROLL-1 | Open pins the body (`position: fixed`, `top: -scrollY`); close restores it and the scroll position | ✅ | high | DK:138-155 |
@@ -687,7 +687,7 @@ Legend: ✅ asserted · ⚠ partial / weak · 👟 runs only (would pass if brok
 | KIT-THEME-2 | Choice persists across reload | ✅ | high | DK:1013-1014 |
 | KIT-THEME-3 | Saved theme applied **before first paint** by the inline head script (no light flash) | ⚠ | medium | VT:29 asserts the script is injected. In e2e (DK:1013) `mountThemeSwitch` would re-apply the theme after load anyway, so the reload passes even if the bootstrap script broke. No test reads `data-theme` before the kit mounts (e.g. with JS module blocked or at `DOMContentLoaded`) |
 | KIT-THEME-4 | Dark theme reaches the component (`:host-context`, inherited `color-scheme`) | ✅ | high | DK:1011 (component background); dark-mode.spec.ts covers the component-side signals (dev only) |
-| KIT-THEME-5 | `auto` follows the OS (`color-scheme: light dark`) | ❌ | medium | Only the attribute `auto` is asserted (DK:1017). Nothing checks that `auto` + an emulated dark OS renders dark |
+| KIT-THEME-5 | `auto` follows the OS (`color-scheme: light dark`) | ✅ | medium | DK:562: `auto` + an emulated dark OS → dark body; switching the OS to light repaints light. Proven to bite (batch 3). |
 | KIT-THEME-6 | Kit tokens flip to dark (body, inputs) | ✅ | high | DK:1010 (body rgb(15,23,42)); DK:946 (input surface) |
 | KIT-THEME-7 | A section with `data-theme="dark"` gets dark kit colours on a light page | ✅ | medium | DK:845-860 (luminance + 4.5:1) |
 | KIT-THEME-8 | An invalid / unavailable stored theme falls back to light without throwing | ❌ | low | storage.js and `getSavedTheme` guards untested |
@@ -699,14 +699,14 @@ Legend: ✅ asserted · ⚠ partial / weak · 👟 runs only (would pass if brok
 |---|---|---|---|---|
 | KIT-PERSIST-1 | Text and checkbox values in `.controls` restore on reload and re-apply via the page's own handlers | ✅ | high | DK:310-319 (input value, component label, `active` attribute) |
 | KIT-PERSIST-2 | Storage key namespaced `<storagePrefix>:examples:controls:<page>` | ✅ | medium | DK:320-321 |
-| KIT-PERSIST-3 | New ids `checkbox:` / `value:` written | ⚠ | medium | `value:` is read in DK:336. Neither the written JSON shape nor the `checkbox:` id is asserted, so a rename that still round-trips would pass |
+| KIT-PERSIST-3 | New ids `checkbox:` / `value:` written | ✅ | medium | DK:533: the saved JSON has `checkbox:bu-active` / `value:bu-label` and no old ids. Proven to bite (batch 3). |
 | KIT-PERSIST-4 | Legacy `val:` state (pre-rc20) still restored | ✅ | medium | DK:340-343 |
-| KIT-PERSIST-5 | Legacy `chk:` state (pre-rc20) still restored | ❌ | medium | Never seeded. A checkbox saved before rc20 forgetting its value would pass |
+| KIT-PERSIST-5 | Legacy `chk:` state (pre-rc20) still restored | ✅ | medium | DK:533: `chk:` / `val:` state seeded → restored (checkbox, text, the component). Proven to bite (batch 3). |
 | KIT-PERSIST-6 | A saved select value no option offers is skipped (page default kept) | ✅ | medium | DK:324-339 |
 | KIT-PERSIST-7 | Radio groups: the checked radio is saved by group name and only it fires `change` | ⚠ | medium | Only through CSS-variable controls (KF:181-190 persists a range). No radio persistence test |
 | KIT-PERSIST-8 | `clear()` forgets the page's state | 👟 | low | KF:189 calls it as cleanup and asserts nothing after |
 | KIT-PERSIST-9 | Corrupt JSON in storage falls back to `{}` | ❌ | low | `getStoredJson`'s SyntaxError branch untested |
-| KIT-STORE-1 | localStorage unavailable (private mode, quota, sandbox): kit degrades, page still works | ❌ | medium | storage.js's DOMException handling has no test (unit or e2e) |
+| KIT-STORE-1 | localStorage unavailable (private mode, quota, sandbox): kit degrades, page still works | ✅ | medium | DK:550: `localStorage` throws a SecurityError → the kit mounts, the theme switch cycles, controls work, no page / console error. Proven to bite (batch 3). |
 
 ### Other kit widgets
 
@@ -759,20 +759,20 @@ Everything above is gated on Chromium only (`chromium` + `built`). The kit's bro
 3. ✅ **KIT-A11Y-SPOT-5 `aria-activedescendant` / `aria-selected` (high).** After ArrowDown, expect the input's `aria-activedescendant` to equal `items.nth(1)`'s id and that row to have `aria-selected="true"` (previous one `"false"`).
 4. ✅ **KIT-A11Y-NAV-1 Chapter-nav Esc returns focus (high).** Focus the toggle, press Enter (keyboard open, which also covers NAV-3), press Escape, expect the panel hidden, the toggle focused and `aria-expanded="false"` (covers NAV-2).
 5. ✅ **KIT-A11Y-FOCUS-1 Focus ring actually drawn (high).** Tab to each kit button (copy-link, trigger, switch, nav toggle) with the real keyboard. Expect `outline-style` not `none` and `outline-width` ≥ 2px, plus 3:1 against the background.
-6. **KIT-SPOT-27 `isSpotlightEnabled: false` (medium, guards components that own Ctrl+K).** Unit-test `mountSpotlight()` returning null with `__KMWC__.isSpotlightEnabled=false` via addInitScript, then e2e: no trigger, and Ctrl+K is not `defaultPrevented`.
-7. **KIT-SPOT-9 Page handler `preventDefault()` / IME keeps Ctrl+K (medium).** Add a capturing keydown listener that calls preventDefault, press Ctrl+K, expect the spotlight closed. Dispatch Ctrl+K with `isComposing: true` and expect the same.
+6. ✅ **KIT-SPOT-27 `isSpotlightEnabled: false` (medium, guards components that own Ctrl+K).** Unit-test `mountSpotlight()` returning null with `__KMWC__.isSpotlightEnabled=false` via addInitScript, then e2e: no trigger, and Ctrl+K is not `defaultPrevented`.
+7. ✅ **KIT-SPOT-9 Page handler `preventDefault()` / IME keeps Ctrl+K (medium).** Add a capturing keydown listener that calls preventDefault, press Ctrl+K, expect the spotlight closed. Dispatch Ctrl+K with `isComposing: true` and expect the same.
 8. **KIT-SPOT-19/20 Ctrl+Enter new tab and mouse row click (medium).** `context.waitForEvent('page')` on Ctrl+Enter. Hover row 3 and expect it active; click it and expect the URL hash.
-9. **KIT-MOUNT-3 Re-mount idempotence (medium).** Call `mountExamplesKit()` twice via the `/examples` export. Expect exactly 1 trigger, 1 switch, 1 nav, 1 footer, 1 copy-link per h2, and that one Ctrl+K opens (not toggles twice).
-10. **KIT-PERSIST-5 legacy `chk:` (medium).** Seed `{ 'chk:bu-active': true }`, reload, expect `#bu-active` checked and `#ex-basic[active]`.
-11. **KIT-STORE-1 storage unavailable (medium).** Use addInitScript to make `localStorage.getItem/setItem` throw `DOMException('', 'SecurityError')`. Expect no page error, theme switch still cycles, controls still work.
+9. ✅ **KIT-MOUNT-3 Re-mount idempotence (medium).** Call `mountExamplesKit()` twice via the `/examples` export. Expect exactly 1 trigger, 1 switch, 1 nav, 1 footer, 1 copy-link per h2, and that one Ctrl+K opens (not toggles twice).
+10. ✅ **KIT-PERSIST-5 legacy `chk:` (medium).** Seed `{ 'chk:bu-active': true }`, reload, expect `#bu-active` checked and `#ex-basic[active]`.
+11. ✅ **KIT-STORE-1 storage unavailable (medium).** Use addInitScript to make `localStorage.getItem/setItem` throw `DOMException('', 'SecurityError')`. Expect no page error, theme switch still cycles, controls still work.
 12. **KIT-THEME-3 bootstrap before first paint (medium).** With `theme=dark` stored, block the `virtual:kmwc-examples` module (route abort) or read `data-theme` in an addInitScript `DOMContentLoaded` listener. Expect `dark` before the kit mounts.
-13. **KIT-THEME-5 `auto` follows the OS (medium).** Set auto, `emulateMedia({ colorScheme: 'dark' })`, expect the body background dark; then light, expect light.
-14. **KIT-COPY-3 canonicalOrigin (medium).** Tighten DK:83 to `toBe('https://examples.web-playground.keenmate.dev/examples-basic.html#bu01-label-active-state')`.
-15. **KIT-COPY-7 execCommand fallback (medium).** `setClipboardFailing(page, ['writeText'])`, click the copy-link, expect the recorder's execCommand text and the "Copied" announcement.
+13. ✅ **KIT-THEME-5 `auto` follows the OS (medium).** Set auto, `emulateMedia({ colorScheme: 'dark' })`, expect the body background dark; then light, expect light.
+14. ✅ **KIT-COPY-3 canonicalOrigin (medium).** Tighten DK:83 to `toBe('https://examples.web-playground.keenmate.dev/examples-basic.html#bu01-label-active-state')`.
+15. ✅ **KIT-COPY-7 execCommand fallback (medium).** `setClipboardFailing(page, ['writeText'])`, click the copy-link, expect the recorder's execCommand text and the "Copied" announcement.
 16. ✅ **KIT-A11Y-SPOT-6 results live region (medium).** Type `summary`, expect `.kmwc-spotlight__live` to read "1 chapters".
 17. **KIT-SPOT-6/7 Apple detection fallbacks (medium).** On default Chromium (Windows/Linux) expect the keycap `Ctrl+K`. With `components.os='macos'` expect Ctrl+K to do nothing. Unit-test `isApple` with stubbed `navigator` (UA-CH Mac, platform iPhone, `os: 'auto'`).
-18. **KIT-SEC-2/3 Slug uniqueness and id reuse (medium).** Add two identical h2s plus one card with its own id, remount, expect `x`, `x-2` and the original id kept.
-19. **KIT-DOC-1 Stale doc (low, quick).** docs/accessibility.md:29-31 still says copy-link has no live announcement. Fix the doc.
+18. ✅ **KIT-SEC-2/3 Slug uniqueness and id reuse (medium).** Add two identical h2s plus one card with its own id, remount, expect `x`, `x-2` and the original id kept.
+19. ✅ **KIT-DOC-1 Stale doc (low, quick).** docs/accessibility.md:29-31 still says copy-link has no live announcement. Fix the doc.
 
 
 ## Testing tooling

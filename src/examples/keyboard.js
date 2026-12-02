@@ -18,9 +18,19 @@ export const isApple = () => {
   return typeof navigator !== 'undefined' && APPLE_PLATFORM_PATTERN.test(navigator.userAgentData?.platform || navigator.platform || navigator.userAgent);
 };
 
-/** Keycap text for a Ctrl/⌘ + letter shortcut: `Ctrl+K` / `⌘K`. */
+/** A key's label per OS ([Windows / Linux, Apple]) — the keys the spotlight's footer names. */
+// mirrors web-components-core actions/shortcut.ts KEY_LABELS + keyLabel() (the footer's keys)
+const KEY_LABELS = {
+  escape: ['Esc', 'Esc'],
+  enter: ['Enter', '↩'],
+  arrowup: ['↑', '↑'],
+  arrowdown: ['↓', '↓'],
+};
+export const getKeyLabel = (key) => KEY_LABELS[key.toLowerCase()]?.[isApple() ? 1 : 0] ?? (key.length === 1 ? key.toUpperCase() : key);
+
+/** Keycap text for a Ctrl/⌘ + key shortcut: `Ctrl+K` / `⌘K`, `Ctrl+Enter` / `⌘↩`. */
 // mirrors web-commandpalette src/keyboard.ts chordKeycap() (core formatShortcut('Mod+<key>'))
-export const getChordKeycap = (letter) => (!letter ? '' : isApple() ? `⌘${letter.toUpperCase()}` : `Ctrl+${letter.toUpperCase()}`);
+export const getChordKeycap = (key) => (!key ? '' : isApple() ? `⌘${getKeyLabel(key)}` : `Ctrl+${getKeyLabel(key)}`);
 
 /**
  * Does the keydown match `Mod+<letter>` — ⌘ on Apple, Ctrl elsewhere, no other modifier? Falls back

@@ -1,8 +1,8 @@
 {
   "description": "The examples-kit spotlight mirrors web-commandpalette (wcp) without depending on it — and, where wcp now calls core, the core function it calls. Each pair below is kept structurally identical (devkit naming); `npm run check:spotlight-mirror` lists commits touching a source file since alignedCommit, and flags a source that moved. Port the fix, then set alignedCommit to the sibling's HEAD.",
   "repositories": {
-    "web-commandpalette": { "path": "../web-commandpalette", "alignedCommit": "2a9d9ef2c7a74a81aa58a57437c6b3131b956299" },
-    "web-components-core": { "path": "../web-components-core", "alignedCommit": "2aa562707cd26d6f8b2c704321767a0c81f12870" }
+    "web-commandpalette": { "path": "../web-commandpalette", "alignedCommit": "21109291198bdec60f6f1e728fe99ad53835cb1f" },
+    "web-components-core": { "path": "../web-components-core", "alignedCommit": "26f9709872826e7a3dd33f16507874678c83dcd4" }
   },
   "mirrors": [
     { "repository": "web-commandpalette", "source": "src/helpers/filter.ts", "parts": ["matchesAny()"], "target": "src/examples/chapter-search.js" },
@@ -24,6 +24,7 @@
     { "repository": "web-components-core", "source": "src/dom/text-input.ts", "parts": ["isImeEnter()"], "target": "src/examples/keyboard.js" },
     { "repository": "web-components-core", "source": "src/dom/scroll-container.ts", "parts": ["scrollIntoContainer() (vertical, the list)"], "target": "src/examples/spotlight.js" },
     { "repository": "web-components-core", "source": "src/actions/shortcut.ts", "parts": ["matchesShortcut() for Mod+<letter>", "formatShortcut()"], "target": "src/examples/keyboard.js" },
+    { "repository": "web-components-core", "source": "src/actions/shortcut.ts", "parts": ["bindShortcuts() guard (defaultPrevented, isComposing)"], "target": "src/examples/spotlight.js" },
     { "repository": "web-components-core", "source": "src/environment/environment.ts", "parts": ["isApple"], "target": "src/examples/keyboard.js" },
     { "repository": "web-components-core", "source": "src/overlay/sheet-chrome.ts", "parts": ["km-sheet-header / -title / -close at their defaults"], "target": "src/examples/css/spotlight.css" },
     { "repository": "web-components-core", "source": "src/search/normalize.ts", "parts": ["foldCodePoint()", "foldWithSourceMap()", "normalizeSearchText() (normalized)"], "target": "src/examples/search-normalize.js" },

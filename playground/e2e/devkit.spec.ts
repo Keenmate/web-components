@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
-import { test, expect, VIEWPORTS, attachClipboardRecorder, getClipboardText, setClipboardFailing, getRenderedColors, getRenderedContrast, getContrastRatio, getRelativeLuminance, waitForAnimations } from './fixtures';
+import { test, expect, expectUnchanged, VIEWPORTS, attachClipboardRecorder, getClipboardText, setClipboardFailing, getRenderedColors, getRenderedContrast, getContrastRatio, getRelativeLuminance, waitForAnimations } from './fixtures';
 
 import { findShadowOnlyRules } from '../../src/cli/features/pages/page-reports-provider.js';
 
@@ -83,7 +83,8 @@ test.describe('examples kit', () => {
     await copyButton.click();
     await expect(copyButton).toHaveClass(/kmwc-copy-link--copied/);
     const copiedUrl = await getClipboardText(page);
-    expect(copiedUrl).toMatch(/\/examples-basic\.html#bu01-label-active-state$/);
+    // kmwc.examples.canonicalOrigin: the production link, on the dev server too.
+    expect(copiedUrl).toBe('https://examples.web-playground.keenmate.dev/examples-basic.html#bu01-label-active-state');
   });
 
   test('a copy result is announced through one live region — copied, then failed on a second click', async ({ page }) => {
@@ -447,6 +448,137 @@ test.describe('examples kit', () => {
       expect(ring.width, `${name}: outline-width`).toBeGreaterThanOrEqual(2);
       expect(ring.opacity, `${name}: shown`).toBe('1');
     }
+  });
+
+  test('spotlight: an IME composition and a page handler that calls preventDefault() keep Ctrl+K', async ({ page }) => {
+    await page.goto('/examples-basic.html');
+    await expect(page.locator('.kmwc-spotlight__trigger')).toBeVisible();
+    const root = page.locator('.kmwc-spotlight');
+    const pressCtrlK = (isComposing: boolean) => page.evaluate((isComposingKey) => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', code: 'KeyK', ctrlKey: true, isComposing: isComposingKey, bubbles: true, cancelable: true }));
+    }, isComposing);
+    await pressCtrlK(false); // the same event without a composition opens it
+    await expect(root).toHaveClass(/kmwc-spotlight--active/);
+    await page.keyboard.press('Escape');
+    await expect(root).not.toHaveClass(/kmwc-spotlight--active/);
+
+    await pressCtrlK(true); // the IME's key (core bindShortcuts skips it too)
+    await page.evaluate(() => document.addEventListener('keydown', (event) => event.key === 'k' && event.preventDefault(), { capture: true }));
+    await page.keyboard.press('Control+k'); // the page's own handler took the key first
+    expect(await expectUnchanged(() => root.getAttribute('class'))).not.toMatch(/kmwc-spotlight--active/);
+  });
+
+  test('isSpotlightEnabled: false — no spotlight, and Ctrl+K stays the page\'s', async ({ page }) => {
+    // The page config (window.__KMWC__) as a component that owns Ctrl+K sets it in package.json#kmwc.examples.
+    await page.addInitScript(() => {
+      let pageConfig: Record<string, unknown> | undefined;
+      Object.defineProperty(window, '__KMWC__', {
+        configurable: true,
+        get: () => pageConfig,
+        set: (value) => { pageConfig = { ...value, isSpotlightEnabled: false }; },
+      });
+    });
+    await page.goto('/examples-basic.html');
+    await expect(page.locator('.kmwc-chapter-nav__toggle')).toBeVisible(); // the kit mounted
+    await expect(page.locator('.kmwc-spotlight__trigger, .kmwc-spotlight')).toHaveCount(0);
+    const isPrevented = await page.evaluate(() => {
+      const event = new KeyboardEvent('keydown', { key: 'k', code: 'KeyK', ctrlKey: true, bubbles: true, cancelable: true });
+      document.body.dispatchEvent(event);
+      return event.defaultPrevented;
+    });
+    expect(isPrevented).toBe(false);
+  });
+
+  test('mountExamplesKit() again after late content: one of everything, and new sections get their copy-link', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'built', 'the kit module is imported from the devkit source, which only the dev server serves');
+    await page.goto('/examples-basic.html');
+    await expect(page.locator('.kmwc-spotlight__trigger')).toBeVisible();
+    const kitModuleUrl = `/@fs/${fileURLToPath(new URL('../../src/examples/kit.js', import.meta.url)).replace(/\\/g, '/').replace(/^\//, '')}`;
+    await page.evaluate(async (moduleUrl) => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = '<h2>BU99 · Rendered later</h2><p>late</p>';
+      document.querySelector('.container')!.append(card);
+      const { mountExamplesKit } = await import(moduleUrl);
+      mountExamplesKit();
+      mountExamplesKit();
+    }, kitModuleUrl);
+    for (const selector of ['.kmwc-spotlight__trigger', '.kmwc-spotlight', '.kmwc-theme-switch', '.kmwc-chapter-nav', '.kmwc-page-footer']) {
+      await expect(page.locator(selector), selector).toHaveCount(1);
+    }
+    const headings = page.locator('.container > .card > h2');
+    await expect(page.locator('.container > .card > h2 .kmwc-copy-link')).toHaveCount(await headings.count()); // one each, the late one too
+    await expect(page.locator('.kmwc-chapter-nav__item', { hasText: 'BU99' })).toHaveCount(1);
+    await page.keyboard.press('Control+k'); // one listener: a press opens (two would toggle it shut again)
+    await expect(page.locator('.kmwc-spotlight__container')).toBeVisible();
+  });
+
+  test('section anchors: a repeated heading gets -2, an id the page set is kept', async ({ page }) => {
+    await page.addInitScript(() => {
+      document.addEventListener('DOMContentLoaded', () => {
+        document.querySelector('.container')!.insertAdjacentHTML(
+          'beforeend',
+          '<div class="card"><h2>Twin chapter</h2></div><div class="card"><h2>Twin chapter</h2></div><div class="card" id="kept-id"><h2>Kept</h2></div>'
+        );
+      });
+    });
+    await page.goto('/examples-basic.html');
+    await expect(page.locator('.kmwc-chapter-nav__toggle')).toBeAttached();
+    const ids = await page.locator('.container > .card').evaluateAll((cards) => cards.slice(-3).map((card) => card.id));
+    expect(ids).toEqual(['twin-chapter', 'twin-chapter-2', 'kept-id']);
+    const hrefs = await page.locator('.kmwc-chapter-nav__item').evaluateAll((links) => links.slice(-3).map((link) => link.getAttribute('href')));
+    expect(hrefs).toEqual(['#twin-chapter', '#twin-chapter-2', '#kept-id']);
+  });
+
+  test('controls persistence writes checkbox: / value: ids and still restores the pre-rc20 chk: / val: ones', async ({ page }) => {
+    const storageKey = 'web-playground:examples:controls:basic';
+    await page.goto('/examples-basic.html');
+    await page.evaluate((key) => {
+      localStorage.clear();
+      localStorage.setItem(key, JSON.stringify({ 'chk:bu-active': true, 'val:bu-label': 'Old ids' }));
+    }, storageKey);
+    await page.reload();
+    await expect(page.locator('#bu-active')).toBeChecked();
+    await expect(page.locator('#bu-label')).toHaveValue('Old ids');
+    await expect(page.locator('#ex-basic')).toHaveAttribute('active', '');
+    await page.locator('#bu-label').fill('New ids');
+    const getSaved = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}'), storageKey);
+    await expect.poll(getSaved).toMatchObject({ 'checkbox:bu-active': true, 'value:bu-label': 'New ids' });
+    expect(Object.keys(await getSaved()).filter((id) => /^(chk|val):/.test(id))).toEqual([]);
+  });
+
+  test('localStorage unavailable (private mode, a sandbox): the kit still mounts, the theme switch and controls still work', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', { configurable: true, get: () => { throw new DOMException('The operation is insecure.', 'SecurityError'); } });
+    });
+    await page.goto('/examples-basic.html');
+    await expect(page.locator('.kmwc-spotlight__trigger')).toBeVisible();
+    await page.locator('.kmwc-theme-switch').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.locator('#bu-active').check();
+    await expect(page.locator('#ex-basic')).toHaveAttribute('active', '');
+  });
+
+  test("theme 'auto' follows the OS colour scheme, live", async ({ page }) => {
+    await page.goto('/examples-devkit.html');
+    await page.evaluate(() => localStorage.setItem('kmwc:examples:theme', 'auto'));
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'auto');
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(15, 23, 42)');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(248, 249, 250)');
+  });
+
+  test('copy-link: when the async clipboard API fails, the execCommand fallback copies and it is announced', async ({ page }) => {
+    await attachClipboardRecorder(page, { shouldFail: ['writeText'] });
+    await page.goto('/examples-basic.html');
+    const copyButton = page.locator('#bu01-label-active-state h2 .kmwc-copy-link');
+    await page.locator('#bu01-label-active-state h2').hover();
+    await copyButton.click();
+    await expect(copyButton).toHaveClass(/kmwc-copy-link--copied/);
+    expect(await getClipboardText(page)).toBe('https://examples.web-playground.keenmate.dev/examples-basic.html#bu01-label-active-state');
+    await expect(page.locator('.kmwc-live-region')).toHaveText('Copied to the clipboard');
   });
 
   test('a short code link resolves on arrival (#th2 → TH02)', async ({ page }) => {
