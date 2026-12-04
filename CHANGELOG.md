@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.0-rc22] - 2026-12-04
+
+The 1.0.0 cycle: `/publish release` promotes this section to `1.0.0`.
+
 ## [1.0.0-rc21] - 2026-12-02 [PUBLISHED]
 
 ### Added
