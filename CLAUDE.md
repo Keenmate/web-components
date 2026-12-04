@@ -64,7 +64,9 @@ src/examples/            the kit injected into example pages
   spotlight*.js, keyboard.js, scroll-lock.js, chapter-search.js, search-normalize.js
                            the spotlight and its wcp / core mirrors (see Rules)
   css/                     @layer kmwc design system; tokens.css reads --base-*
-src/cli/                 kmwc CLI: kmwc.js (routing, the one catch + exit code), args.js, and
+src/cli/                 kmwc CLI: kmwc.js (routing, the one catch + exit code), args.js,
+                         command-definitions.js (every command + flag: the parser, help and --llm read it),
+                         help.js (global / command help, --llm, did-you-mean), and
   features/<feature>/      one folder per command family, layered (docs/bliss-alignment-plan.md):
                            *-commands.js (I/O: flags in, print out), *-manager.js (what to do, in
                            order), *-provider.js (does it); providers never call each other

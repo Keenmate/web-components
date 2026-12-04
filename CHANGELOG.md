@@ -11,6 +11,14 @@ The 1.0.0 cycle: `/publish release` promotes this section to `1.0.0`.
   range consumers install against), and a range that starts below core's newest published version
   warns: `^1.0.0-rc26` once `1.0.0` is out, `^1.0.0` once `1.2.0` is. A stable range is never sent
   to an rc; a `file:` link passes. Offline (`--offline`) it isn't asked.
+- **`kmwc --version` / `-V`, `kmwc --llm`, and "did you mean".** `--version` prints
+  `kmwc v<version>`. `--llm` prints the whole CLI as one plain-text reference for an AI
+  assistant: what `package.json#kmwc`, the registry, the rulebook and generated files are, what
+  doctor checks, the `KMWC_*` environment variables, every command and flag, and the exit codes.
+  A mistyped command or flag one edit away from a single known name is named in the error
+  (`unknown option "--ofline" — did you mean --offline?`) and never run. The global help groups
+  the commands (create / check / maintain / release), and each command's help lists its
+  arguments, flags and examples.
 
 ### Changed
 
@@ -25,6 +33,13 @@ The 1.0.0 cycle: `/publish release` promotes this section to `1.0.0`.
   `docs/theming.md` says what the kit's theme switch does on a page that forces it: components
   stay forced and only the kit flips. The switch never sets `window.components.theme` itself,
   because that would override every `theme-source` demo on the page.
+
+### Internal
+
+- **Every command and flag is defined once** (`src/cli/command-definitions.js`, the shape of
+  pure-admin-cli's): the parser takes each command's flags from it, `src/cli/help.js` renders the
+  help and `--llm` from it. A unit test checks that every `args.<flag>` a command module reads is
+  a flag its definition parses, and that `--llm` names every `KMWC_*` variable the code reads.
 
 ## [1.0.0-rc21] - 2026-12-02 [PUBLISHED]
 

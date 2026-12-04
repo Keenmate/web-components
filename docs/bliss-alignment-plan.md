@@ -57,7 +57,8 @@ src/
   cli/
     kmwc.js                        # I/O: parse args, route, the ONE catch + exit code
     args.js                        # the flag parser
-    (phase 1: command-definitions.js, help.js)
+    command-definitions.js         # every command and flag (phase 1)
+    help.js                        # global / command help, --llm, did-you-mean (phase 1)
     features/
       components/                  # `kmwc new` — named after what it manages, not the verb
         components-commands.js     #   I/O: flags → request, prints the result and the next steps
@@ -151,8 +152,13 @@ major. After every step: `npm test`, `npm run test:e2e`, `cd playground && npx k
 
 - Phase 2 — done (8c4a371). Phase 3 — done (93db3af). Phase 4 — done (56345a0). Phase 5 — done
   (moves, providers for every read and write in src/cli; docs follow).
-- Phase 1 — waits for pure-admin-cli's settled CLI surface. It also takes the one rename phase 5
-  left: command modules still export `run`; with `command-definitions.js` they export plain verbs.
+- Phase 1 — done (2026-12-04), in pure-admin-cli's shape (its `refactor/bliss-alignment` branch:
+  lib/command-definitions.js, lib/help.js, the did-you-mean in lib/cli.js). Differences: kmwc keeps
+  exit code 2 for a usage error (pure-admin-cli: 0 / 1 only); each command parses only its own
+  flags (pure-admin-cli parses every defined flag everywhere); did-you-mean covers flags too and
+  names a match only when it is the one name ≤ 1 edit away; `group` and `examples` per command.
+  Left open: command modules still export `run` (the plain-verb rename) and the version in each
+  command's first line — both change every command's output / tests for little gain; decide.
 - Not done on purpose: doctor checks keep writing their own message and fix hint (a finding is
   data, like a validation result — a verdict/renderer split would double every check for no
   behaviour); tests stay grouped by area (config, sync, cli, checks, doctor, commands, vite, kit,

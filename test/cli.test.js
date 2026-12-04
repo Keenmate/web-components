@@ -1,7 +1,7 @@
 // The CLI commands' pure parts: argument parsing, help, check-vars, check-release, new, check-pages, social-image.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, writeFileSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { renderSocialCardHtml } from '../src/cli/features/release/social-image-commands.js';
@@ -12,6 +12,9 @@ import { checkVersionForTag } from '../src/cli/features/release/check-release-co
 import { checkPrefix, generatePrefix, getReservedPrefixes } from '../src/cli/features/components/components-manager.js';
 import { getRulebookPrefix } from '../src/providers/rulebook-provider.js';
 import { parseArgs } from '../src/cli/args.js';
+import { COMMAND_GROUPS, COMMANDS, GLOBAL_FLAGS, getFlagSpec } from '../src/cli/command-definitions.js';
+import { getSuggestedCommand, getSuggestedFlag, renderCommandHelp, renderGlobalHelp, renderLlmReference } from '../src/cli/help.js';
+import { getDevkitPackageJson } from '../src/providers/devkit-provider.js';
 import { parseWidths, getPageProblems, DEFAULT_WIDTHS } from '../src/cli/features/pages/check-pages-commands.js';
 import { getPageRules } from '../src/cli/features/pages/pages-manager.js';
 import { getSelectorSubject } from '../src/helpers/css.js';
@@ -98,6 +101,58 @@ test('cli: argument parser', () => {
   assert.throws(() => parseArgs(['--register=yes'], newFlags), /takes no value/);
 });
 
+test('cli: the definitions are what the commands read — every args.<flag> a command module reads is defined, and parsed', () => {
+  // kmwc.js's routing table: command → its module.
+  const kmwcText = readFileSync(join(DEVKIT_ROOT, 'src/cli/kmwc.js'), 'utf8');
+  const modulePaths = Object.fromEntries([...kmwcText.matchAll(/^ {2}'?([a-z-]+)'?: \(\) => import\('\.\/(features\/[^']+)'\)/gm)].map((match) => [match[1], match[2]]));
+  assert.deepEqual(Object.keys(modulePaths).sort(), Object.keys(COMMANDS).sort(), 'every defined command has a module, every module a definition');
+  let readCount = 0;
+  for (const [commandName, modulePath] of Object.entries(modulePaths)) {
+    const moduleText = readFileSync(join(DEVKIT_ROOT, 'src/cli', modulePath), 'utf8');
+    const parsedFlagNames = new Set(['_', ...GLOBAL_FLAGS.map(({ flag }) => flag.slice(2)), ...Object.values(getFlagSpec(commandName)).flat()]);
+    const readFlagNames = [...moduleText.matchAll(/\bargs(?:\.([a-zA-Z_]+)|\['([^']+)'\])/g)].map((match) => match[1] ?? match[2]);
+    readCount += readFlagNames.length;
+    assert.deepEqual(readFlagNames.filter((flagName) => !parsedFlagNames.has(flagName)), [], `${commandName} reads flags it never parses — always undefined`);
+  }
+  assert.ok(readCount > 20, 'the pattern still finds the reads');
+
+  assert.deepEqual(getFlagSpec('check-release'), { booleans: ['offline'], values: ['tag'] });
+  assert.deepEqual(parseArgs(['--tag', 'rc', '--offline'], getFlagSpec('check-release')), { _: [], tag: 'rc', offline: true });
+});
+
+test("cli: help — every command in its group, every flag in its command, --llm names them all and the environment the code reads", () => {
+  const { version } = getDevkitPackageJson();
+  const globalHelp = renderGlobalHelp(version);
+  assert.ok(globalHelp.startsWith(`kmwc v${version} — `));
+  assert.match(globalHelp, /^Usage: kmwc <command> \[options\]$/m);
+  const llmReference = renderLlmReference(version);
+  for (const [commandName, command] of Object.entries(COMMANDS)) {
+    assert.ok(Object.hasOwn(COMMAND_GROUPS, command.group), `${commandName}: unknown group ${command.group}`);
+    const groupSection = globalHelp.split(`\n${COMMAND_GROUPS[command.group]}:\n`)[1].split('\n\n')[0];
+    assert.match(groupSection, new RegExp(`^ {2}${commandName}\\b`, 'm'), `${commandName} under ${command.group}`);
+    assert.match(llmReference, new RegExp(`^kmwc ${commandName}\\b`, 'm'), `--llm: ${commandName}`);
+    const commandHelp = renderCommandHelp(commandName);
+    for (const { flag } of [...(command.flags || []), ...GLOBAL_FLAGS]) {
+      assert.ok(commandHelp.includes(flag), `${commandName} --help: ${flag}`);
+      assert.ok(llmReference.includes(flag), `--llm: ${commandName} ${flag}`);
+    }
+  }
+  const sourceText = readdirSync(join(DEVKIT_ROOT, 'src'), { recursive: true }).filter((file) => file.endsWith('.js')).map((file) => readFileSync(join(DEVKIT_ROOT, 'src', file), 'utf8')).join('\n');
+  const environmentNames = new Set([...sourceText.matchAll(/\benv\.(KMWC_[A-Z_]+)/g)].map((match) => match[1]));
+  assert.ok(environmentNames.size >= 4, [...environmentNames].join(' '));
+  for (const environmentName of environmentNames) assert.ok(llmReference.includes(environmentName), `--llm: ${environmentName}`);
+});
+
+test('cli: did you mean — one edit away and unambiguous is named, anything else is not', () => {
+  assert.equal(getSuggestedCommand('docter'), 'doctor');
+  assert.equal(getSuggestedCommand('port'), 'ports');
+  assert.equal(getSuggestedCommand('snyc'), null, 'a transposition is two edits');
+  assert.equal(getSuggestedCommand('sink'), null);
+  assert.equal(getSuggestedFlag('doctor', '--ofline'), '--offline');
+  assert.equal(getSuggestedFlag('doctor', '--rot'), '--root', 'the global flags too');
+  assert.equal(getSuggestedFlag('sync', '--offline'), null, "another command's flag is not suggested");
+});
+
 test('cli: <command> --help prints the usage and never runs the command', () => {
   withTemporaryDirectory('kmwc-help-', (temporaryRoot) => {
     writeFileSync(join(temporaryRoot, 'package.json'), JSON.stringify(createPackageJson({ ports: { dev: 14000 } })));
@@ -110,7 +165,10 @@ test('cli: <command> --help prints the usage and never runs the command', () => 
     assert.equal(existsSync(join(temporaryRoot, 'Makefile')), false, 'sync --help wrote files');
     const typoResult = runCli('sync', '--chek');
     assert.equal(typoResult.status, 2);
-    assert.match(typoResult.stderr, /unknown option "--chek"/);
+    assert.match(typoResult.stderr, /unknown option "--chek" — did you mean --check\?/);
+    const versionResult = runCli('--version');
+    assert.deepEqual([versionResult.status, versionResult.stdout.trim()], [0, `kmwc v${getDevkitPackageJson().version}`]);
+    assert.match(runCli('--llm').stdout, /^COMMANDS$/m);
     assert.equal(existsSync(join(temporaryRoot, 'Makefile')), false, 'sync with an unknown option wrote files');
   });
 });
@@ -119,8 +177,8 @@ test('cli: every command — an unknown option exits 2 with its usage and writes
   withTemporaryDirectory('kmwc-options-', (temporaryRoot) => {
     writeFileSync(join(temporaryRoot, 'package.json'), JSON.stringify(createPackageJson({ ports: { dev: 14000 } })));
     const runCli = (...cliArgs) => spawnSync(process.execPath, [join(DEVKIT_ROOT, 'src/cli/kmwc.js'), ...cliArgs, '--root', temporaryRoot], { encoding: 'utf8' });
-    // The command list from the top-level help, so a new command is covered without touching this test.
-    const commandNames = [...runCli('--help').stdout.matchAll(/^ {2}([a-z-]+)\b/gm)].map((match) => match[1]);
+    // Every defined command, so a new one is covered without touching this test.
+    const commandNames = Object.keys(COMMANDS);
     assert.ok(commandNames.length >= 9 && commandNames.includes('new') && commandNames.includes('doctor'), commandNames.join(' '));
     for (const commandName of commandNames) {
       const typoResult = runCli(commandName, '--no-such-flag');
