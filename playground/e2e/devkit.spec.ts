@@ -1290,13 +1290,31 @@ test.describe('examples kit', () => {
     await themeSwitch.click();
     await expect(html).toHaveAttribute('data-theme', 'dark');
     await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(15, 23, 42)');
-    expect(await componentBackground()).toBe('rgb(30, 41, 59)'); // :host-context([data-theme="dark"])
+    await expect(page.locator('#dk-component')).toHaveAttribute('data-context-theme', 'dark'); // core reads the page signal
+    expect(await componentBackground()).toBe('rgb(30, 41, 59)');
 
     await page.reload(); // applied before first paint by the injected bootstrap script
     await expect(html).toHaveAttribute('data-theme', 'dark');
 
     await themeSwitch.click();
     await expect(html).toHaveAttribute('data-theme', 'auto');
+  });
+
+  test('a page that forces window.components.theme keeps its components there; the switch flips only the kit', async ({ page }) => {
+    await page.goto('/examples-devkit.html');
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    const component = page.locator('#dk-component');
+    await page.evaluate(() => { (window as unknown as { components: { theme: string } }).components.theme = 'light'; });
+
+    await page.locator('.kmwc-theme-switch').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(15, 23, 42)');
+    await expect(component).toHaveAttribute('data-context-theme', 'light'); // forced beats the page signal (color-scheme.md #2)
+    expect(await component.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(255, 255, 255)');
+
+    await page.evaluate(() => { (window as unknown as { components: { theme: string } }).components.theme = 'auto'; });
+    await expect(component).toHaveAttribute('data-context-theme', 'dark'); // 'auto' hands it back to the switch
   });
 
   test('fragment pages get the shared layout', async ({ page }) => {

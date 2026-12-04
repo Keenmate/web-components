@@ -42,9 +42,13 @@ title or tagline change, run `kmwc social-image` again.
 
 The theme switch (top right) cycles light → dark → auto and sets `data-theme` on
 `<html>`; `tokens.css` turns that into `color-scheme` (`light`, `dark`, `light dark`).
-Components on the page inherit `color-scheme` and see the same `data-theme` signal
-through `:host-context([data-theme])` (rulebook `color-scheme.md`), so every example page
-is a dark-mode smoke test of its component. The plugin inlines a script in `<head>` that
+Components on the page inherit `color-scheme`, and core reads the same `data-theme` as the
+page signal and mirrors it onto each host as `data-context-theme` (rulebook `color-scheme.md`),
+so every example page is a dark-mode smoke test of its component. A page that sets
+`window.components.theme = 'dark' | 'light'` forces its components there: that beats the page
+signal, so the switch then flips only the kit (`'auto'` hands the components back to it). The
+switch never sets `window.components.theme` itself — it would override every `theme-source`
+demo on the page. The plugin inlines a script in `<head>` that
 applies the saved choice before first paint, so a reload never flashes light.
 `setTheme()` / `getSavedTheme()` (`/examples`) drive it from a page.
 

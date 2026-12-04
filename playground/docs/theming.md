@@ -4,9 +4,10 @@
 
 The theme container is `:host` — the `<web-playground>` element itself. It paints
 its own surface (`--pg-bg`), so it is visible standalone. It follows the page's theme:
-`@keenmate/web-components-core` reads the signal once per page (`data-theme`,
-`data-bs-theme`, `.dark` / `.light` on `<html>` or `<body>`, or the element named by
-the `theme-source` attribute) and mirrors it onto the element as
+`@keenmate/web-components-core` takes `window.components.theme = 'dark' | 'light'`
+(forced for every component; `'auto'` detects again), else the element named by the
+`theme-source` attribute, else the page signal (`data-theme`, `data-bs-theme`,
+`.dark` / `.light` on `<html>` or `<body>`), and mirrors it onto the element as
 `data-context-theme`. `data-theme="dark|light"` on the element itself overrides it
 for that instance.
 

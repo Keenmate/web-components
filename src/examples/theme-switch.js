@@ -1,10 +1,11 @@
 /**
  * THEME SWITCH — a small fixed button cycling the page theme light → dark →
  * auto (follow the OS). It sets `data-theme` on <html>: the kit's tokens flip
- * via `color-scheme`, and components react through their own
- * `:host-context([data-theme="dark"])` selectors and inherited `color-scheme`
- * (rulebook color-scheme.md signals #3/#4) — so every example page doubles as
- * a dark-mode smoke test of the component.
+ * via `color-scheme`, and core reads it as the page signal and mirrors it onto
+ * each component as `data-context-theme` (rulebook color-scheme.md signal #4) —
+ * so every example page doubles as a dark-mode smoke test of the component.
+ * It never sets `window.components.theme` (#2): forcing would beat every
+ * `theme-source` demo on the page.
  *
  * The plugin also injects a tiny inline script into <head> that applies the
  * saved theme before first paint (see `renderThemeBootstrapScript`), so a

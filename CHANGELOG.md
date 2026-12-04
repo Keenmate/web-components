@@ -10,6 +10,13 @@ The 1.0.0 cycle: `/publish release` promotes this section to `1.0.0`.
   scaffold asked npm for `@keenmate/web-components-core@rc`. Since core 1.0.0 that tag can be
   behind `latest`, or point at the next major's pre-release. It now asks for `latest`, and offline
   it falls back to `^1.0.0` (was `^1.0.0-rc26`).
+- **Theming docs name core 1.0.0's forced scheme.** The scaffold's and the playground's
+  `docs/theming.md` list `window.components.theme = 'dark' | 'light'` first in the order core
+  decides a component's scheme, and `src/css/dark-mode.css` names it where it said
+  `setThemeMode` (removed in core 1.0.0; rulebook `color-scheme.md` follows). The devkit's
+  `docs/theming.md` says what the kit's theme switch does on a page that forces it: components
+  stay forced and only the kit flips. The switch never sets `window.components.theme` itself,
+  because that would override every `theme-source` demo on the page.
 
 ## [1.0.0-rc21] - 2026-12-02 [PUBLISHED]
 

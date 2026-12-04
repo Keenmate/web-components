@@ -686,7 +686,8 @@ Legend: ✅ asserted · ⚠ partial / weak · 👟 runs only (would pass if brok
 | KIT-THEME-1 | Switch cycles light → dark → auto on `<html data-theme>` | ✅ | high | DK:997-1017 |
 | KIT-THEME-2 | Choice persists across reload | ✅ | high | DK:1013-1014 |
 | KIT-THEME-3 | Saved theme applied **before first paint** by the inline head script (no light flash) | ⚠ | medium | VT:29 asserts the script is injected. In e2e (DK:1013) `mountThemeSwitch` would re-apply the theme after load anyway, so the reload passes even if the bootstrap script broke. No test reads `data-theme` before the kit mounts (e.g. with JS module blocked or at `DOMContentLoaded`) |
-| KIT-THEME-4 | Dark theme reaches the component (`:host-context`, inherited `color-scheme`) | ✅ | high | DK:1011 (component background); dark-mode.spec.ts covers the component-side signals (dev only) |
+| KIT-THEME-4 | Dark theme reaches the component (core's `data-context-theme`, inherited `color-scheme`) | ✅ | high | DK:1279: the host's `data-context-theme` and background; dark-mode.spec.ts covers the component-side signals (dev only) |
+| KIT-THEME-9 | A page's forced `window.components.theme` beats the switch for components; the kit still flips; `'auto'` hands back | ✅ | medium | DK:1303 |
 | KIT-THEME-5 | `auto` follows the OS (`color-scheme: light dark`) | ✅ | medium | DK:562: `auto` + an emulated dark OS → dark body; switching the OS to light repaints light. Proven to bite (batch 3). |
 | KIT-THEME-6 | Kit tokens flip to dark (body, inputs) | ✅ | high | DK:1010 (body rgb(15,23,42)); DK:946 (input surface) |
 | KIT-THEME-7 | A section with `data-theme="dark"` gets dark kit colours on a light page | ✅ | medium | DK:845-860 (luminance + 4.5:1) |
