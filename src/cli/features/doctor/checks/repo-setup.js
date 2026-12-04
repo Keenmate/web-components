@@ -7,7 +7,7 @@
 import { join, relative } from 'node:path';
 import { getDevkitPackageJson } from '../../../../providers/devkit-provider.js';
 import { mapToPosixPath } from '../../../../helpers/url.js';
-import { DEFAULT_DEV_PORT, DEVKIT_PACKAGE_NAME, LEGACY_FILES, PLAYWRIGHT_CONFIG_FILES, REGISTRY_KINDS, VITE_CONFIG_FILES } from '../../../../constants.js';
+import { CORE_PACKAGE_NAME, DEFAULT_DEV_PORT, DEVKIT_PACKAGE_NAME, LEGACY_FILES, PLAYWRIGHT_CONFIG_FILES, REGISTRY_KINDS, VITE_CONFIG_FILES } from '../../../../constants.js';
 import { getPortsForBlock } from '../../../../providers/registry-provider.js';
 import { fetchNpmDistTags } from '../../../../providers/npm-provider.js';
 import { compareVersions, isInsideSettledRange, parseVersion } from '../../../../helpers/version-helpers.js';
@@ -71,8 +71,14 @@ export function checkDependencies({ config, shouldCheckRegistry }, findings) {
   const dependencies = { ...config.packageJson.dependencies, ...config.packageJson.devDependencies };
   const devkitRange = dependencies[DEVKIT_PACKAGE_NAME];
   if (!devkitRange) addError(CHECK_NAMES.dependencies, `${DEVKIT_PACKAGE_NAME} is not a devDependency`, `npm i -D ${DEVKIT_PACKAGE_NAME}`);
-  else if (shouldCheckRegistry) checkDevkitIsNewest(devkitRange, findings);
+  else if (shouldCheckRegistry) checkIsNewestPublished(DEVKIT_PACKAGE_NAME, devkitRange, `npm i -D ${DEVKIT_PACKAGE_NAME}@<version>, then npx kmwc sync`, findings);
   else addPass(CHECK_NAMES.dependencies, `${DEVKIT_PACKAGE_NAME} ${devkitRange}`);
+
+  // The range consumers install against: peerDependencies when core is a peer, else dependencies.
+  const { peerDependencies, dependencies: runtimeDependencies, devDependencies } = config.packageJson;
+  const coreRange = peerDependencies?.[CORE_PACKAGE_NAME] ?? runtimeDependencies?.[CORE_PACKAGE_NAME] ?? devDependencies?.[CORE_PACKAGE_NAME];
+  if (coreRange && shouldCheckRegistry) checkIsNewestPublished(CORE_PACKAGE_NAME, coreRange, `raise the ${CORE_PACKAGE_NAME} range to ^<version> in package.json, then npm install`, findings);
+  else if (coreRange) addPass(CHECK_NAMES.dependencies, `${CORE_PACKAGE_NAME} ${coreRange}`);
 
   const devkitPackageJson = getDevkitPackageJson();
   const settledRanges = devkitPackageJson.peerDependencies || {};
@@ -107,24 +113,37 @@ export function getNewestPublishedVersion(distTags, { isPrereleaseAllowed }) {
   return versions.sort(compareVersions).at(-1) ?? null;
 }
 
-/** The declared devkit range starts at the newest published devkit (a `file:` link is a local checkout — always current). */
-function checkDevkitIsNewest(devkitRange, { addPass, addWarning }) {
-  const declaredVersion = parseVersion(devkitRange);
-  if (!declaredVersion) {
-    addPass(CHECK_NAMES.dependencies, `${DEVKIT_PACKAGE_NAME} ${devkitRange} (a local checkout)`);
+/**
+ * The published version a declared range starts below → that version, or null when the range is
+ * current (or not a version: a `file:` link). A range on a stable version is only compared with
+ * stable ones; on an rc, with every dist-tag — so `^1.0.0-rc26` is sent to `1.0.0` once it's out.
+ */
+export function getNewerPublishedVersion(declaredRange, distTags) {
+  const declaredVersion = parseVersion(declaredRange);
+  if (!declaredVersion) return null;
+  const newestVersion = getNewestPublishedVersion(distTags, { isPrereleaseAllowed: Boolean(declaredVersion.prerelease) });
+  return newestVersion && compareVersions(declaredRange, newestVersion) < 0 ? newestVersion : null;
+}
+
+/**
+ * The declared range of `packageName` (the devkit, core) starts at its newest published version
+ * (a `file:` link is a local checkout — always current). `fixHint` names the version as `<version>`.
+ */
+function checkIsNewestPublished(packageName, declaredRange, fixHint, { addPass, addWarning }) {
+  if (!parseVersion(declaredRange)) {
+    addPass(CHECK_NAMES.dependencies, `${packageName} ${declaredRange} (a local checkout)`);
     return;
   }
   let distTags;
   try {
-    distTags = fetchNpmDistTags(DEVKIT_PACKAGE_NAME);
+    distTags = fetchNpmDistTags(packageName);
   } catch (error) {
-    addWarning(CHECK_NAMES.dependencies, `${DEVKIT_PACKAGE_NAME} ${devkitRange} — the newest published version not checked: ${error.message}`);
+    addWarning(CHECK_NAMES.dependencies, `${packageName} ${declaredRange} — the newest published version not checked: ${error.message}`);
     return;
   }
-  const newestVersion = getNewestPublishedVersion(distTags, { isPrereleaseAllowed: Boolean(declaredVersion.prerelease) });
-  if (newestVersion && compareVersions(devkitRange, newestVersion) < 0) {
-    addWarning(CHECK_NAMES.dependencies, `${DEVKIT_PACKAGE_NAME} ${devkitRange} — ${newestVersion} is published`, `npm i -D ${DEVKIT_PACKAGE_NAME}@${newestVersion}, then npx kmwc sync`);
-  } else addPass(CHECK_NAMES.dependencies, `${DEVKIT_PACKAGE_NAME} ${devkitRange} (the newest published)`);
+  const newerVersion = getNewerPublishedVersion(declaredRange, distTags);
+  if (newerVersion) addWarning(CHECK_NAMES.dependencies, `${packageName} ${declaredRange} — ${newerVersion} is published`, fixHint.replace('<version>', newerVersion));
+  else addPass(CHECK_NAMES.dependencies, `${packageName} ${declaredRange} (the newest published)`);
 }
 
 /** Doctor step: vite.config and playwright.config use the presets (ports, global name and pages can't drift). */

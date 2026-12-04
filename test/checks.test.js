@@ -10,7 +10,7 @@ import { DEVKIT_ROOT } from '../src/devkit-root.js';
 import { getRegistryKind, getPortBlockRange } from '../src/providers/registry-provider.js';
 import { parseSuiteFailures, getRulebookSuites, RULEBOOK_SUITES } from '../src/providers/rulebook-provider.js';
 import { getMissingFilesEntries, getPackageLeaks } from '../src/cli/features/doctor/checks/package-contents.js';
-import { getNewestPublishedVersion } from '../src/cli/features/doctor/checks/repo-setup.js';
+import { getNewerPublishedVersion, getNewestPublishedVersion } from '../src/cli/features/doctor/checks/repo-setup.js';
 import { compareVersions, parseVersion } from '../src/helpers/version-helpers.js';
 import { generatePackageJson } from '../src/cli/features/components/components-mappers.js';
 import { getDevkitPackageJson } from '../src/providers/devkit-provider.js';
@@ -268,6 +268,16 @@ test('doctor: the newest published devkit — release vs prerelease order, a sta
   assert.equal(getNewestPublishedVersion({ latest: '2.1.0', rc: '3.0.0-rc2' }, { isPrereleaseAllowed: false }), '2.1.0');
   assert.equal(getNewestPublishedVersion(distTags, { isPrereleaseAllowed: false }), '0.9.0');
   assert.equal(getNewestPublishedVersion(null, { isPrereleaseAllowed: true }), null);
+});
+
+test('doctor: a range below the newest published version — an rc range is sent to the final, a current or linked one is not', () => {
+  const coreDistTags = { latest: '1.0.0', rc: '1.0.0-rc29' };
+  assert.equal(getNewerPublishedVersion('^1.0.0-rc26', coreDistTags), '1.0.0', 'the final ^1.0.0-rc26 admits is still newer than its floor');
+  assert.equal(getNewerPublishedVersion('^1.0.0', coreDistTags), null);
+  assert.equal(getNewerPublishedVersion('^1.0.0', { latest: '1.0.0', rc: '1.1.0-rc01' }), null, 'a stable range is never sent to an rc');
+  assert.equal(getNewerPublishedVersion('^1.0.0', { latest: '1.2.0' }), '1.2.0');
+  assert.equal(getNewerPublishedVersion('file:../web-components-core', coreDistTags), null);
+  assert.equal(getNewerPublishedVersion('^1.0.0', null), null, 'not on npm');
 });
 
 test('doctor: a hand-written code block that copies a live demo — id, tag, shared lines; reference snippets and opt-outs pass', () => {

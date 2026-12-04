@@ -4,6 +4,14 @@
 
 The 1.0.0 cycle: `/publish release` promotes this section to `1.0.0`.
 
+### Added
+
+- **Doctor warns when a component's core range is behind** — the warning the devkit range already
+  had. `@keenmate/web-components-core` is read from `peerDependencies`, else `dependencies` (the
+  range consumers install against), and a range that starts below core's newest published version
+  warns: `^1.0.0-rc26` once `1.0.0` is out, `^1.0.0` once `1.2.0` is. A stable range is never sent
+  to an rc; a `file:` link passes. Offline (`--offline`) it isn't asked.
+
 ### Changed
 
 - **`kmwc new` depends on core's `latest`, not its `rc`.** Without a sibling core checkout the

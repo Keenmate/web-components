@@ -266,6 +266,7 @@ Legend: ✅ asserted · ⚠ partial · 👟 runs only · ❌ none. "e2e" below m
 | DOC-DEPS-4 | …also in each workspace package (label `packages/x:`) | ✅ | medium | doctor.test.js:140-141 (error + pass) |
 | DOC-DEPS-5 | `engines.node` ≠ the devkit's → error | ⚠ | medium | The "not set" variant is asserted (:142). The set-but-different variant is not; same branch, different message. |
 | DOC-DEPS-6 | Declared devkit older than the newest published → warning | ⚠ | medium | Version picking is unit-tested (checks.test.js:261-270, incl. stable never sent to an rc). The doctor warning itself (repo-setup.js:125-126) never fires in a test, since there is no stubbed dist-tags. |
+| DOC-DEPS-9 | Declared core (peer, else dependency) older than the newest published → warning; an rc range is sent to the final | ⚠ | medium | Version picking: checks.test.js `getNewerPublishedVersion` (rc → final, stable never → rc, link, not on npm). Wiring: doctor.test.js asserts core is looked up through its peer range (unreachable registry). The warning text itself isn't asserted (needs a fake registry), as DOC-DEPS-6. |
 | DOC-DEPS-7 | npm registry unreachable → warning, not a crash | ✅ | medium | doctor.test.js:173-175 |
 | DOC-DEPS-8 | `file:` linked devkit → pass ("a local checkout"), no lookup | ✅ | low | doctor.test.js:180 |
 | DOC-VITE-1 | No `vite.config.*` → error | ✅ | high | doctor.test.js:196 |

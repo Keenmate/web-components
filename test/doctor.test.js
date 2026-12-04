@@ -168,11 +168,12 @@ test('doctor e2e: config and dependencies', () => {
   });
 });
 
-test('doctor e2e: the devkit range against the newest published devkit — a link passes, an unreachable registry warns', () => {
-  withRepo({}, (repo) => {
+test('doctor e2e: the devkit and core ranges against their newest published versions — a link passes, an unreachable registry warns', () => {
+  withRepo({ packageJson: { dependencies: { '@keenmate/web-components-core': '^1.0.0-rc26' }, peerDependencies: { '@keenmate/web-components-core': '^1.0.0' } } }, (repo) => {
     withEnvironment({ npm_config_registry: 'http://127.0.0.1:9/', npm_config_fetch_retries: '0' }, () => {
       const { warnings } = checkRepo(repo, { shouldCheckRegistry: true });
       assert.ok(findLine(warnings, /^\[dependencies\] @keenmate\/web-components-devkit \^1\.0\.0-rc10 — the newest published version not checked: `npm view/));
+      assert.ok(findLine(warnings, /^\[dependencies\] @keenmate\/web-components-core \^1\.0\.0 — the newest published version not checked: `npm view/), 'core is checked, through its peer range');
     });
   });
   const linkedDevDependencies = { ...HEALTHY_PACKAGE_JSON.devDependencies, '@keenmate/web-components-devkit': 'file:../web-components' };
