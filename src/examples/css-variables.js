@@ -135,8 +135,8 @@ function getFontUrl(text) {
   return text.match(HREF_PATTERN)?.[1] ?? text.trim();
 }
 
-/** Load the font link's stylesheet, fill its family input and announce it. */
-function loadFontLink(fontLinkInput) {
+/** Attach the font link's stylesheet to <head>, fill its family input and announce it. */
+function attachFontLink(fontLinkInput) {
   const url = getFontUrl(fontLinkInput.value);
   // Already loaded: the Load button's click follows the input's own `change` (it blurred).
   if (!url || document.getElementById(FONT_LINK_ELEMENT_ID)?.getAttribute('href') === url) return;
@@ -172,11 +172,11 @@ export function attachCssVariableControls(root = document) {
     reconcileControlVariable(control);
   });
   attachOnce(`[${CSS_VARIABLE_ATTRIBUTES.reset}]`, (button) => button.addEventListener('click', handleResetClick));
-  attachOnce(`[${CSS_VARIABLE_ATTRIBUTES.fontLink}]`, (input) => input.addEventListener('change', () => loadFontLink(input)));
+  attachOnce(`[${CSS_VARIABLE_ATTRIBUTES.fontLink}]`, (input) => input.addEventListener('change', () => attachFontLink(input)));
   attachOnce(`[${CSS_VARIABLE_ATTRIBUTES.fontLinkLoad}]`, (button) =>
     button.addEventListener('click', () => {
       const fontLinkInput = document.getElementById(button.getAttribute(CSS_VARIABLE_ATTRIBUTES.fontLinkLoad));
-      if (fontLinkInput) loadFontLink(fontLinkInput);
+      if (fontLinkInput) attachFontLink(fontLinkInput);
     })
   );
   renderReadouts();
