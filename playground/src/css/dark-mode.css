@@ -8,7 +8,7 @@
    :host (that would shadow the page's inherited color-scheme). */
 
 /* Page / theme-source signal: core mirrors it onto the host as data-context-theme
-   (setThemeMode > theme-source > <html> > <body>). Replaces :host-context(), which Firefox
+   (window.components.theme > theme-source > <html> > <body>). Replaces :host-context(), which Firefox
    doesn't support and Safari only partly. */
 :host([data-context-theme="dark"]) {
     color-scheme: dark;
