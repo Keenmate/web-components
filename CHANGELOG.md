@@ -4,6 +4,13 @@
 
 The 1.0.0 cycle: `/publish release` promotes this section to `1.0.0`.
 
+### Changed
+
+- **`kmwc new` depends on core's `latest`, not its `rc`.** Without a sibling core checkout the
+  scaffold asked npm for `@keenmate/web-components-core@rc`. Since core 1.0.0 that tag can be
+  behind `latest`, or point at the next major's pre-release. It now asks for `latest`, and offline
+  it falls back to `^1.0.0` (was `^1.0.0-rc26`).
+
 ## [1.0.0-rc21] - 2026-12-02 [PUBLISHED]
 
 ### Added

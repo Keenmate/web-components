@@ -36,7 +36,7 @@ const TAG_PATTERN = /^[a-z][a-z0-9]*-[a-z0-9-]+$/;
 const INFRASTRUCTURE_PREFIXES = ['kmwc', 'base'];
 const SHORT_SINGLE_WORD_LENGTH = 6;
 /** Core when neither a sibling checkout nor npm can say (--offline, no checkout): bump with a core release. */
-const FALLBACK_CORE_VERSION = '1.0.0-rc26';
+const FALLBACK_CORE_VERSION = '1.0.0';
 
 /** What became of the registry: a new entry written, an adopted one left alone, or not written. */
 export const REGISTRATION_OUTCOMES = { registered: 'registered', adopted: 'adopted', unregistered: 'unregistered' };
@@ -69,12 +69,12 @@ export function checkPrefix(prefix, reservedPrefixes) {
 
 const checkPackageNameTaken = (packageName) => fetchNpmViewField(packageName, 'name') === packageName;
 
-/** The core version a new component depends on: the sibling checkout's, else npm's `rc`, else the fallback. */
+/** The core version a new component depends on: the sibling checkout's, else npm's `latest`, else the fallback. */
 function getCoreVersion({ isOffline }) {
   const coreEntry = getRegistryEntry(CORE_REGISTRY_ID);
   const coreRoot = coreEntry && getCheckoutRoot(getSiblingEntryRoot(DEVKIT_ROOT, coreEntry));
   if (coreRoot) return getComponentPackageJson(coreRoot).version;
-  return (!isOffline && fetchNpmViewField(`${CORE_PACKAGE_NAME}@rc`, 'version')) || FALLBACK_CORE_VERSION;
+  return (!isOffline && fetchNpmViewField(`${CORE_PACKAGE_NAME}@latest`, 'version')) || FALLBACK_CORE_VERSION;
 }
 
 /**

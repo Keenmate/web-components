@@ -6,9 +6,9 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, copyFileSync, existsSync, readFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { delimiter, join, relative, resolve } from 'node:path';
+import { basename, delimiter, dirname, join, relative, resolve } from 'node:path';
 import { DEVKIT_ROOT } from '../src/devkit-root.js';
 import { MANIFEST_SCHEMA_URL } from '../src/constants.js';
 import { getDevkitPackageJson } from '../src/providers/devkit-provider.js';
@@ -18,8 +18,8 @@ const KMWC_PATH = join(DEVKIT_ROOT, 'src/cli/kmwc.js');
 const PACKAGE_NAME = createPackageJson().name;
 const DEVKIT_PACKAGE_JSON = getDevkitPackageJson();
 
-// `npm view <spec> <field>`: the specs in FAKE_NPM_PUBLISHED answer their version, anything else is
-// E404; FAKE_NPM_UNREACHABLE=1 fails every call the way a dropped network does.
+// `npm view <spec> <field>`: the specs in FAKE_NPM_PUBLISHED answer their version (a
+// `name@tag=version` entry answers that version for the dist-tag), anything else is E404; FAKE_NPM_UNREACHABLE=1 fails every call the way a dropped network does.
 const FAKE_NPM_SCRIPT = `
 const [command, packageSpec, field] = process.argv.slice(2);
 if (process.env.FAKE_NPM_UNREACHABLE) {
@@ -27,6 +27,11 @@ if (process.env.FAKE_NPM_UNREACHABLE) {
   process.exit(1);
 }
 const publishedSpecs = (process.env.FAKE_NPM_PUBLISHED || '').split(',');
+const taggedSpec = publishedSpecs.find((spec) => spec.startsWith(packageSpec + '='));
+if (command === 'view' && taggedSpec) {
+  console.log(taggedSpec.slice(packageSpec.length + 1));
+  process.exit(0);
+}
 if (command === 'view' && publishedSpecs.includes(packageSpec)) {
   // A name answers its name; name@version its version.
   console.log(field === 'name' ? packageSpec : packageSpec.slice(packageSpec.lastIndexOf('@') + 1));
@@ -152,6 +157,24 @@ test('kmwc new: a devkit not on npm is a file: link; without --register the regi
     assert.equal(readFileSync(registryPath, 'utf8'), registryText);
     assert.match(result.stdout, /Add it to the devkit registry \(components\.json\), or re-run with --register/);
     assert.doesNotMatch(readFileSync(join(outPath, 'src/types.ts'), 'utf8'), /DEFAULT_LABELS/, '--minimal: no UI strings');
+  });
+});
+
+test('kmwc new without a core checkout: core is npm `latest`, offline the fallback final — never an rc', { timeout: 120_000 }, () => {
+  withNewWorkspace(({ outPath, registryPath, runNew }) => {
+    const registry = JSON.parse(readFileSync(registryPath, 'utf8'));
+    registry.components.find((entry) => entry.id === 'web-components-core').path = '../no-such-core-checkout';
+    writeFiles(dirname(registryPath), { [basename(registryPath)]: registry });
+    const readCoreRange = () => JSON.parse(readFileSync(join(outPath, 'package.json'), 'utf8')).dependencies['@keenmate/web-components-core'];
+
+    const onlineResult = runNew([], { FAKE_NPM_PUBLISHED: '@keenmate/web-components-core@latest=1.4.2,@keenmate/web-components-core@rc=1.5.0-rc03' });
+    assert.equal(onlineResult.status, 0, onlineResult.stderr);
+    assert.equal(readCoreRange(), '^1.4.2', 'the dist-tag every consumer installs, not a pre-release');
+
+    rmSync(outPath, { recursive: true });
+    const offlineResult = runNew(['--offline']);
+    assert.equal(offlineResult.status, 0, offlineResult.stderr);
+    assert.equal(readCoreRange(), '^1.0.0');
   });
 });
 
