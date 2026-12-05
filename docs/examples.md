@@ -150,6 +150,36 @@ request), so pages load no highlighter; its colours are kit tokens
   shows that element's property (default `value`) as pretty-printed JSON, at first and after
   each of its `data-kmwc-event`s (space-separated, default `change`). A readout that shows
   something derived (a summary object, two properties) stays the page's own script.
+- **Demo wiring** — what a page used to write a script for, as attributes (each value starts with
+  the target element's id and a colon). The playground's
+  [Building blocks](../playground/examples-blocks.html) page shows each one as a copyable block.
+  - `data-kmwc-call="picker: open(); scrollToIndex(55)"` on a button runs the steps in order on
+    the element, each awaited — `method(args)` or `property = value`, arguments as literals
+    (numbers, `true` / `false` / `null`, quoted strings, JSON). `data-kmwc-call-output="<id>"`
+    shows the last result there.
+  - `data-kmwc-attribute="picker:display-mode"` on an input / select / checkbox / radio sets that
+    attribute at once and on every change (the ones controls persistence replays too), and
+    follows it back when the component changes it. A checkbox sets a boolean attribute, or its
+    `value`; unchecked it removes it, or sets `data-kmwc-unchecked`'s value (`multiple="false"`).
+    An empty value removes the attribute.
+  - `data-kmwc-event-log="picker: change, open"` on a `.log-panel` logs each event with its
+    `detail`; `data-kmwc-clear="<id>"` on a button empties that element.
+
+  A mistake (no such element or method, a step that isn't a call) is reported as a page error
+  naming the attribute, so `kmwc check-pages` and the e2e guard catch it. What stays a page
+  script: logic of the demo itself — computing a value, a callback the component calls.
+
+  ```html
+  <div class="controls">
+      <label><input type="checkbox" id="multiple" data-kmwc-attribute="picker:multiple" data-kmwc-unchecked="false" value="true"> multiple</label>
+  </div>
+  <web-multiselect id="picker"></web-multiselect>
+  <div class="controls">
+      <button type="button" data-kmwc-call="picker: open(); scrollToValue('item-40')">Jump to item 40</button>
+      <button type="button" data-kmwc-clear="picker-log">Clear log</button>
+  </div>
+  <div class="log-panel" id="picker-log" data-kmwc-event-log="picker: change, open, close"></div>
+  ```
 - **Resize frame:** a container-responsive demo goes in a `.resize-frame` — a dashed box
   the reader drags narrower or wider by its bottom-right handle, so the component reacts
   to *its* box while the window stays the same. It starts at

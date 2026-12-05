@@ -1,4 +1,4 @@
-import { test, expect, loadFixture, getRecordedEvents } from './fixtures';
+import { test, expect, loadFixture, getRecordedEvents, expectPageErrors } from './fixtures';
 import { FONT_LINK_LOAD_EVENT } from '../../src/examples/constants.js';
 
 // The examples kit's page tools on test/*.html fixture pages. The built examples site has no
@@ -79,6 +79,76 @@ test.describe('examples kit on fixture pages', () => {
     await expect(page.locator('#cv-gap')).toHaveValue('24');
     expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--cv-gap'))).toBe('24px');
     await expect(page.locator('#cv-gap-value')).toHaveText('24px');
+    await page.evaluate(() => (window as any).fixture.controlsPersistence.clear());
+  });
+
+  test('demo wiring: a call button waits for the element and each awaited step; its result shows; the log lists the events', async ({ page }) => {
+    await loadFixture(page, 'demo-wiring');
+    // Clicked before kmwc-probe is defined; open() resolves on a later task — scrollToIndex() throws if it ran first.
+    await page.locator('#dw-jump').click();
+    await expect(page.locator('#dw-log .log-line')).toHaveCount(2);
+    expect(await page.evaluate(() => (document.getElementById('probe') as any).calls)).toEqual(['open', 'scrollToIndex:55']);
+    await expect(page.locator('#dw-log .log-line').nth(0)).toContainText('open');
+    await expect(page.locator('#dw-log .log-line').nth(1)).toContainText('"index": 55');
+
+    await page.locator('#dw-read').click();
+    await expect(page.locator('#dw-output')).toHaveText(JSON.stringify(['a', { b: 1 }], null, 2));
+    await page.locator('#dw-set').click();
+    await expect.poll(() => page.evaluate(() => (document.getElementById('probe') as any).note)).toBe('set by a call');
+
+    await page.locator('#dw-clear').click();
+    await expect(page.locator('#dw-log .log-line')).toHaveCount(0);
+
+    // Markup added later works without a remount (one document listener).
+    await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', `<button type="button" id="dw-late" data-kmwc-call="probe: scrollToIndex(3)">late</button>`));
+    await page.locator('#dw-late').click();
+    await expect(page.locator('#dw-log .log-line')).toHaveCount(1);
+  });
+
+  test('demo wiring: a call that names no method fails loudly with the attribute text', async ({ page, pageErrors }) => {
+    await loadFixture(page, 'demo-wiring');
+    await page.locator('#dw-broken').click();
+    await expectPageErrors(pageErrors, [/data-kmwc-call="probe: noSuchMethod\(\)" — #probe has no method noSuchMethod\(\)/]);
+  });
+
+  test('demo wiring: controls set the attributes at once, on change, and again after a reload (persistence)', async ({ page }) => {
+    await loadFixture(page, 'demo-wiring');
+    const probe = page.locator('#probe');
+    // The start state applies without a change: unchecked → the unchecked value / removed; text and the checked radio set.
+    await expect(probe).toHaveAttribute('multiple', 'false');
+    await expect(probe).not.toHaveAttribute('disabled');
+    await expect(probe).not.toHaveAttribute('display-mode');
+    await expect(probe).toHaveAttribute('label', 'Start');
+    await expect(probe).toHaveAttribute('size', 'small');
+
+    await page.locator('#dw-multiple').check();
+    await expect(probe).toHaveAttribute('multiple', 'true');
+    await page.locator('#dw-disabled').check();
+    await expect(probe).toHaveAttribute('disabled', '');
+    await page.locator('#dw-mode').selectOption('chips');
+    await expect(probe).toHaveAttribute('display-mode', 'chips');
+    await page.locator('#dw-label').fill('');
+    await expect(probe).not.toHaveAttribute('label');
+    await page.locator('#dw-size-large').check();
+    await expect(probe).toHaveAttribute('size', 'large');
+
+    // The other way: the element changes the attribute itself (a component reflecting a click) — the controls follow.
+    await probe.evaluate((element) => {
+      element.setAttribute('multiple', 'false');
+      element.toggleAttribute('disabled', false);
+      element.setAttribute('display-mode', 'count');
+      element.setAttribute('size', 'small');
+    });
+    await expect(page.locator('#dw-multiple')).not.toBeChecked();
+    await expect(page.locator('#dw-disabled')).not.toBeChecked();
+    await expect(page.locator('#dw-mode')).toHaveValue('count');
+    await expect(page.locator('#dw-size-small')).toBeChecked();
+    await page.locator('#dw-multiple').check();
+    await expect(probe).toHaveAttribute('multiple', 'true');
+
+    await loadFixture(page, 'demo-wiring');
+    await expect(probe).toHaveAttribute('multiple', 'true');
+    await expect(probe).toHaveAttribute('display-mode', 'count'); // persistence saves every control on a change, the followed one too
     await page.evaluate(() => (window as any).fixture.controlsPersistence.clear());
   });
 

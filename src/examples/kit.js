@@ -10,6 +10,7 @@ import { attachStackedTables } from './table-stack.js';
 import { attachWidthReadouts } from './resize-frame.js';
 import { attachCssVariableControls } from './css-variables.js';
 import { attachValueReadouts } from './value-readout.js';
+import { attachDemoWiring } from './demo-wiring.js';
 import { INDEX_PAGE_CLASSES } from './constants.js';
 
 /**
@@ -34,6 +35,7 @@ export function mountExamplesKit() {
   attachWidthReadouts();
   attachCssVariableControls();
   attachValueReadouts();
+  attachDemoWiring();
   mountThemeSwitch();
   mountPageFooter();
 }

@@ -11,6 +11,7 @@ import { CHAPTER_NAV_CLASSES, COPY_LINK_CLASSES, DEMO_CLASSES, INDEX_PAGE_CLASSE
 import { appendLogLine } from '../src/examples/log-line.js';
 import { renderValueText } from '../src/examples/value-readout.js';
 import { renderCssVariablesText } from '../src/examples/css-variables.js';
+import { parseCallSpec } from '../src/examples/demo-wiring.js';
 import { searchChapters, hasMatchingField, renderHighlightedText } from '../src/examples/chapter-search.js';
 import { getMovedIndex } from '../src/examples/spotlight.js';
 import { renderFooterHtml } from '../src/examples/spotlight-render.js';
@@ -203,6 +204,22 @@ test('kit: a value readout shows JSON, spells out undefined and survives a cycle
   const cyclic = {};
   cyclic.self = cyclic;
   assert.equal(renderValueText(cyclic), '[object Object]');
+});
+
+test('kit: data-kmwc-call steps — calls and assignments in order, literal arguments, mistakes named', () => {
+  assert.deepEqual(parseCallSpec("picker: open(); scrollToIndex(55)"), {
+    targetId: 'picker',
+    steps: [{ kind: 'call', name: 'open', args: [] }, { kind: 'call', name: 'scrollToIndex', args: [55] }],
+  });
+  // Single quotes inside a double-quoted attribute; a ';' or ',' inside a string or object stays put.
+  assert.deepEqual(parseCallSpec(`grid : select('a;b', { "rows": [1, 2] }, true, null) ; label = 'it\\'s'`).steps, [
+    { kind: 'call', name: 'select', args: ['a;b', { rows: [1, 2] }, true, null] },
+    { kind: 'set', name: 'label', value: "it's" },
+  ]);
+  assert.throws(() => parseCallSpec('open()'), /data-kmwc-call="open\(\)" — expected "<element id>: …"/);
+  assert.throws(() => parseCallSpec('picker: open'), /"open" is neither method\(args\) nor property = value/);
+  assert.throws(() => parseCallSpec('picker: scrollToIndex(count)'), /arguments must be literals/);
+  assert.throws(() => parseCallSpec('picker:  '), /no steps after the colon/);
 });
 
 test('kit: the CSS-variables readout lists what the controls set, one block per target, units included', () => {

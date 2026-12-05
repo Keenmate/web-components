@@ -1,0 +1,102 @@
+<meta name="kmwc:title" content="Building blocks">
+<meta name="kmwc:subtitle" content="The standard demo layouts, wired with markup only — copy a block, change the ids and the tag.">
+
+<!-- The catalogue every component's example pages copy from (devkit docs/examples.md →
+     "Building blocks"). Each block is a <kmwc-demo>: the live markup IS the snippet. The wiring
+     attributes (data-kmwc-attribute, -call, -event-log, -clear, -value-readout) replace the page
+     scripts each repo used to write. -->
+
+<div class="card">
+    <h2>BB01 · Controls above a demo</h2>
+    <p>A <code>.controls</code> row drives the component's attributes: <code>data-kmwc-attribute="&lt;id&gt;:&lt;attribute&gt;"</code>
+        on a text field, checkbox, select or radio. A checkbox sets a boolean attribute (or its <code>value</code>; unchecked,
+        <code>data-kmwc-unchecked</code>'s value instead of none), an empty field removes the attribute, and when the component
+        changes the attribute itself — click it — the control follows. Controls persistence remembers the row across reloads.</p>
+    <kmwc-demo>
+        <div class="controls">
+            <label>label <input type="text" id="bb-controls-label" value="Driven by the row" data-kmwc-attribute="bb-controls:label"></label>
+            <label><input type="checkbox" id="bb-controls-active" data-kmwc-attribute="bb-controls:active"> <code>active</code></label>
+            <select id="bb-controls-locale" aria-label="locale" data-kmwc-attribute="bb-controls:locale">
+                <option value="">page locale</option>
+                <option value="cs-CZ">cs-CZ</option>
+                <option value="de-DE">de-DE</option>
+            </select>
+        </div>
+        <web-playground id="bb-controls"></web-playground>
+    </kmwc-demo>
+</div>
+
+<div class="card">
+    <h2>BB02 · Actions under a component</h2>
+    <p>Buttons that call the component: <code>data-kmwc-call="&lt;id&gt;: method(args); property = value"</code>. The steps
+        run in order and each is awaited, so <code>open(); scrollToIndex(55)</code> scrolls after the list is open. Arguments
+        are literals (numbers, <code>true</code> / <code>false</code> / <code>null</code>, quoted strings, JSON).
+        <code>data-kmwc-call-output="&lt;id&gt;"</code> shows the last result. A row under a component keeps its distance
+        from it.</p>
+    <kmwc-demo>
+        <web-playground id="bb-actions" label="Call me"></web-playground>
+        <div class="controls">
+            <button type="button" data-kmwc-call="bb-actions: toggleAttribute('active')" data-kmwc-call-output="bb-actions-result"><code>toggleAttribute('active')</code></button>
+            <button type="button" data-kmwc-call="bb-actions: label = 'Set by a button'"><code>label = …</code></button>
+        </div>
+        <div class="output">
+            <div class="output-label">Result:</div>
+            <pre id="bb-actions-result">(press the first button)</pre>
+        </div>
+    </kmwc-demo>
+</div>
+
+<div class="card">
+    <h2>BB03 · A demo with its event log</h2>
+    <p>A <code>.log-panel</code> with <code>data-kmwc-event-log="&lt;id&gt;: change, open"</code> gets a line per event —
+        its name and <code>detail</code>. <code>data-kmwc-clear="&lt;log id&gt;"</code> empties it.</p>
+    <kmwc-demo>
+        <web-playground id="bb-log-subject" label="Click to log"></web-playground>
+        <div class="log-panel" id="bb-log" data-kmwc-event-log="bb-log-subject: change"></div>
+        <div class="controls">
+            <button type="button" data-kmwc-clear="bb-log">Clear log</button>
+        </div>
+    </kmwc-demo>
+</div>
+
+<div class="card">
+    <h2>BB04 · A value read-out</h2>
+    <p>A <code>&lt;pre data-kmwc-value-readout="&lt;id&gt;"&gt;</code> shows a property (<code>data-kmwc-property</code>,
+        default <code>value</code>) as JSON, refreshed on the component's events (<code>data-kmwc-event</code>, default
+        <code>change</code>).</p>
+    <kmwc-demo>
+        <web-playground id="bb-readout-subject" label="Click me"></web-playground>
+        <div class="output">
+            <div class="output-label">toggleCount:</div>
+            <pre data-kmwc-value-readout="bb-readout-subject" data-kmwc-property="toggleCount"></pre>
+        </div>
+    </kmwc-demo>
+</div>
+
+<div class="card">
+    <h2>BB05 · A whole demo section</h2>
+    <p>The blocks together — controls, the component, actions, a read-out and the log — is what most sections of a
+        component's example page are. Copy it, rename the ids, swap the tag and the attributes.</p>
+    <kmwc-demo>
+        <div class="controls">
+            <label>label <input type="text" id="bb-full-label" value="The whole section" data-kmwc-attribute="bb-full:label"></label>
+            <label><input type="checkbox" id="bb-full-active" data-kmwc-attribute="bb-full:active"> <code>active</code></label>
+        </div>
+        <web-playground id="bb-full"></web-playground>
+        <div class="controls">
+            <button type="button" data-kmwc-call="bb-full: toggleAttribute('active')"><code>toggleAttribute('active')</code></button>
+            <button type="button" data-kmwc-clear="bb-full-log">Clear log</button>
+        </div>
+        <div class="output">
+            <div class="output-label">isActive:</div>
+            <pre data-kmwc-value-readout="bb-full" data-kmwc-property="isActive"></pre>
+        </div>
+        <div class="log-panel" id="bb-full-log" data-kmwc-event-log="bb-full: change"></div>
+    </kmwc-demo>
+</div>
+
+<script type="module">
+    import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples';
+
+    attachControlsPersistence('blocks');
+</script>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Demo wiring fixture</title>
+</head>
+<body>
+    <!-- Bare fixture (no kit injected): the module is mounted by hand. kmwc-probe is defined late,
+         and its open() resolves on a later task — a call button has to wait for both. -->
+    <kmwc-probe id="probe"></kmwc-probe>
+
+    <div class="controls">
+        <label><input type="checkbox" id="dw-multiple" value="true" data-kmwc-attribute="probe:multiple" data-kmwc-unchecked="false"> multiple</label>
+        <label><input type="checkbox" id="dw-disabled" data-kmwc-attribute="probe:disabled"> disabled</label>
+        <select id="dw-mode" data-kmwc-attribute="probe:display-mode">
+            <option value="">default</option>
+            <option value="chips">chips</option>
+            <option value="count">count</option>
+        </select>
+    </div>
+    <input id="dw-label" value="Start" data-kmwc-attribute="probe:label">
+    <label><input type="radio" name="dw-size" id="dw-size-small" value="small" checked data-kmwc-attribute="probe:size"> small</label>
+    <label><input type="radio" name="dw-size" id="dw-size-large" value="large" data-kmwc-attribute="probe:size"> large</label>
+
+    <button type="button" id="dw-jump" data-kmwc-call="probe: open(); scrollToIndex(55)">open() + scrollToIndex(55)</button>
+    <button type="button" id="dw-read" data-kmwc-call="probe: getSelected()" data-kmwc-call-output="dw-output">getSelected()</button>
+    <button type="button" id="dw-set" data-kmwc-call="probe: note = 'set by a call'">note = …</button>
+    <button type="button" id="dw-broken" data-kmwc-call="probe: noSuchMethod()">broken</button>
+    <pre id="dw-output"></pre>
+
+    <div class="log-panel" id="dw-log" data-kmwc-event-log="probe: open, scroll-to"></div>
+    <button type="button" id="dw-clear" data-kmwc-clear="dw-log">Clear log</button>
+
+    <script type="module">
+        import { attachControlsPersistence, attachDemoWiring } from '@keenmate/web-components-devkit/examples';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        class ProbeElement extends HTMLElement {
+            calls = [];
+            isOpen = false;
+
+            async open() {
+                await new Promise((resolve) => setTimeout(resolve, 30));
+                this.isOpen = true;
+                this.calls.push('open');
+                this.dispatchEvent(new CustomEvent('open', { detail: { isOpen: true } }));
+            }
+
+            scrollToIndex(index) {
+                if (!this.isOpen) throw new Error('scrollToIndex before open() finished');
+                this.calls.push(`scrollToIndex:${index}`);
+                this.dispatchEvent(new CustomEvent('scroll-to', { detail: { index } }));
+                return index;
+            }
+
+            getSelected() {
+                return ['a', { b: 1 }];
+            }
+        }
+
+        attachDemoWiring();
+        // As a page does: persistence last, so its replayed events reach the controls.
+        ensureFixtureHooks().controlsPersistence = attachControlsPersistence('demo-wiring-fixture');
+        markFixtureReady();
+        setTimeout(() => customElements.define('kmwc-probe', ProbeElement), 50);
+    </script>
+</body>
+</html>

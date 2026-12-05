@@ -721,6 +721,10 @@ Legend: ✅ asserted · ⚠ partial / weak · 👟 runs only (would pass if brok
 |---|---|---|---|---|
 | KIT-READOUT-1 | Value readout shows the property as JSON, at first and after each event | ✅ | medium | DK:906-912; KF:174-179; KT:185-192 (undefined, cycle) |
 | KIT-READOUT-2 | Custom `data-kmwc-property` / multiple `data-kmwc-event`s; missing source skipped | ⚠ | low | KF uses one source. Multi-event and missing-source paths are not asserted |
+| KIT-WIRE-1 | `data-kmwc-call` runs its steps in order on the element, each awaited, after the element is defined; `property = value`; the result into `data-kmwc-call-output`; markup added later works | ✅ | high | kit-fixtures "demo wiring: a call button waits…" (mutation: no await → fails); kit.test parseCallSpec |
+| KIT-WIRE-2 | A call naming no method / a malformed step is a page error naming the attribute | ✅ | medium | kit-fixtures "a call that names no method…"; kit.test parseCallSpec throws |
+| KIT-WIRE-3 | `data-kmwc-attribute` sets the attribute at once (checkbox / unchecked value / select / text / radio), on change, after a persistence reload, and follows the element's own changes | ✅ | high | kit-fixtures "controls set the attributes…" (mutation: no initial apply → fails) |
+| KIT-WIRE-4 | `data-kmwc-event-log` logs the named events with detail; `data-kmwc-clear` empties | ✅ | medium | kit-fixtures "demo wiring: a call button…"; devkit.spec "building blocks…" (dev + built) |
 | KIT-CSSVAR-1 | CSS-variable controls set, show, list and reset variables; font link loads | ✅ | medium | DK:883-902; KF:115-172; KT:194-203 |
 | KIT-RESIZE-1 | Resize frame + width readout follows the box, narrow tone below threshold | ✅ | low | DK:862-881, 914-921 |
 | KIT-STACK-1 | Reference tables stack on a phone with `data-label`s and explicit ARIA table roles, including late rows | ✅ | medium | DK:441-474 |

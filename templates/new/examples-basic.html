@@ -8,15 +8,17 @@
 
 <div class="card">
     <h2>BU01 · Label &amp; active state</h2>
-    <p>Every input is reactive through attribute and property alike. Click the component to toggle it — it fires <code>change</code>.</p>
+    <p>Every input is reactive through attribute and property alike. Click the component to toggle it — it fires <code>change</code>.
+        The switches set its attributes and follow them back, the log lists its events — markup only
+        (<code>data-kmwc-attribute</code>, <code>data-kmwc-event-log</code>), no page script.</p>
     <div class="controls">
-        <label>label <input type="text" id="bu-label" value="Hello from {{TAG}}"></label>
-        <label><input type="checkbox" id="bu-active"> <code>active</code></label>
+        <label>label <input type="text" id="bu-label" value="Hello from {{TAG}}" data-kmwc-attribute="ex-basic:label"></label>
+        <label><input type="checkbox" id="bu-active" data-kmwc-attribute="ex-basic:active"> <code>active</code></label>
     </div>
     <kmwc-demo>
         <{{TAG}} id="ex-basic"></{{TAG}}>
     </kmwc-demo>
-    <div class="log-panel" id="bu-log">Click the component…</div>
+    <div class="log-panel" id="bu-log" data-kmwc-event-log="ex-basic: change"></div>
 </div>
 
 <div class="card">
@@ -43,15 +45,6 @@
 
 <script type="module">
     import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples';
-
-    const example = document.getElementById('ex-basic');
-    const log = document.getElementById('bu-log');
-    document.getElementById('bu-label').addEventListener('input', (event) => example.setAttribute('label', event.target.value));
-    document.getElementById('bu-active').addEventListener('change', (event) => example.toggleAttribute('active', event.target.checked));
-    example.addEventListener('change', (event) => {
-        log.textContent = `change → isActive: ${event.detail.isActive}`;
-        document.getElementById('bu-active').checked = event.detail.isActive;
-    });
 
     attachControlsPersistence('basic');
 </script>

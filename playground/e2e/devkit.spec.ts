@@ -191,7 +191,7 @@ test.describe('examples kit', () => {
     await expect(input).toBeFocused();
     await expect(page.locator('.kmwc-spotlight__home-heading').first()).toHaveText('Basic Usage · this page');
     // Every section of every page (a new page or section changes this number).
-    await expect(items).toHaveCount(51);
+    await expect(items).toHaveCount(56);
     const lastIndex = String((await items.count()) - 1);
     expect(await page.evaluate(() => document.body.style.overflow)).toBe('hidden'); // body scroll locked
 
@@ -345,7 +345,7 @@ test.describe('examples kit', () => {
     const listbox = dialog.getByRole('listbox');
     await expect(input).toHaveAttribute('aria-controls', (await listbox.getAttribute('id'))!);
     const options = listbox.getByRole('option');
-    await expect(options).toHaveCount(51);
+    await expect(options).toHaveCount(56);
 
     // The input names the active row, and only that row is selected — the class alone says nothing to a screen reader.
     const expectActiveRow = async (index: number) => {
@@ -358,11 +358,11 @@ test.describe('examples kit', () => {
     await page.keyboard.press('ArrowDown');
     await expectActiveRow(1);
     await page.keyboard.press('End');
-    await expectActiveRow(50);
+    await expectActiveRow((await options.count()) - 1);
     await expect(options.nth(50)).toBeInViewport(); // the list scrolls to the active row
 
     const liveRegion = dialog.locator('[aria-live="polite"]');
-    await expect(liveRegion).toHaveText('51 chapters');
+    await expect(liveRegion).toHaveText('56 chapters');
     await input.fill('summary');
     await expect(liveRegion).toHaveText('1 chapters');
     await input.fill('no such chapter');
@@ -530,6 +530,33 @@ test.describe('examples kit', () => {
     expect(hrefs).toEqual(['#twin-chapter', '#twin-chapter-2', '#kept-id']);
   });
 
+  test('building blocks: the kit wires controls, call buttons, logs and clears on a real page (no page script)', async ({ page }) => {
+    await page.goto('/examples-blocks.html');
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    const controlsSubject = page.locator('#bb-controls');
+    await expect(controlsSubject).toHaveAttribute('label', 'Driven by the row');
+    await page.locator('#bb-controls-active').check();
+    await expect(controlsSubject).toHaveAttribute('active', '');
+    // The component toggles itself: the checkbox follows the reflected attribute.
+    await controlsSubject.click();
+    await expect(controlsSubject).not.toHaveAttribute('active');
+    await expect(page.locator('#bb-controls-active')).not.toBeChecked();
+
+    await page.locator('#bb-actions + .controls button').nth(0).click();
+    await expect(page.locator('#bb-actions-result')).toHaveText('true');
+    await expect(page.locator('#bb-actions')).toHaveAttribute('active', '');
+    await page.locator('#bb-actions + .controls button').nth(1).click();
+    await expect(page.locator('#bb-actions .pg__label')).toHaveText('Set by a button'); // a property: the component re-renders
+
+    await page.locator('#bb-log-subject').click();
+    await expect(page.locator('#bb-log .log-line')).toHaveCount(1);
+    await expect(page.locator('#bb-log .log-line')).toContainText('"isActive": true');
+    await page.getByRole('button', { name: 'Clear log' }).first().click();
+    await expect(page.locator('#bb-log .log-line')).toHaveCount(0);
+    await page.evaluate(() => localStorage.clear());
+  });
+
   test('a .controls row under a component keeps its distance; after a paragraph the spacing is the paragraph\'s', async ({ page }) => {
     await page.addInitScript(() => {
       document.addEventListener('DOMContentLoaded', () => {
@@ -660,13 +687,13 @@ test.describe('examples kit', () => {
   test('index page renders from the registry, with cross-page nav', async ({ page }) => {
     await page.goto('/index.html');
     await expect(page.locator('.kmwc-index__header h1')).toHaveText('Web Playground');
-    await expect(page.locator('.kmwc-index__card')).toHaveCount(7);
+    await expect(page.locator('.kmwc-index__card')).toHaveCount(8);
     await expect(page.locator('.kmwc-index__version')).toHaveText(/^v0\.1\.0/);
     // Footer: the devkit that built the page, next to the Keenmate / GitHub links.
     const devkitLink = page.locator('.kmwc-index__footer .kmwc-index__devkit');
     await expect(devkitLink).toHaveText(`web-components-devkit v${DEVKIT_VERSION}`);
     await expect(devkitLink).toHaveAttribute('href', 'https://github.com/keenmate/web-components');
-    await expect(page.locator('.kmwc-chapter-nav__item')).toHaveCount(7);
+    await expect(page.locator('.kmwc-chapter-nav__item')).toHaveCount(8);
     await expect(page.locator('.kmwc-copy-link')).toHaveCount(0);
     // The index keeps its own footer; the kit's page footer is for the other pages.
     await expect(page.locator('.kmwc-page-footer')).toHaveCount(0);

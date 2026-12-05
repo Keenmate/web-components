@@ -42,7 +42,12 @@ locally — every local fork is how they drifted apart.
   `data-kmwc-narrow-below`) — no page `ResizeObserver` or frame CSS. An input that drives
   a CSS variable carries `data-kmwc-css-variable` (+ `-unit`, `-target`; `<output for>`,
   `data-kmwc-css-variables-readout`, `-reset`) and a `<pre>` that shows a component's value
-  carries `data-kmwc-value-readout="<id>"` — no `setProperty` / `JSON.stringify` wiring. Page colours come from the kit's `--kmwc-*`
+  carries `data-kmwc-value-readout="<id>"` — no `setProperty` / `JSON.stringify` wiring. Buttons
+  that call a component (`data-kmwc-call="<id>: open(); scrollToIndex(55)"`), controls that set its
+  attributes (`data-kmwc-attribute="<id>:<attribute>"`), event logs
+  (`data-kmwc-event-log="<id>: change, open"`) and clear buttons (`data-kmwc-clear`) are markup too —
+  no page script for them (devkit `docs/examples.md` → "Demo wiring"; the layouts to copy are the
+  devkit playground's `examples-blocks.html`). Page colours come from the kit's `--kmwc-*`
   tokens or `light-dark()` — a literal doesn't follow dark mode (doctor warns, in linked
   stylesheets too); CSS a script hands a component (`customStyles`, `getCustomStylesCallback`)
   takes the component's `--<prefix>-*` tokens or `light-dark()`. Monospace text is

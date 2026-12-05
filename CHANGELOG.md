@@ -6,6 +6,19 @@ The 1.0.0 cycle: `/publish release` promotes this section to `1.0.0`.
 
 ### Added
 
+- **Demo wiring — building blocks for example pages, as markup.** Example pages wired the same
+  things by hand in every repo (about 430 button click handlers, 340 event listeners and 160
+  control-to-attribute handlers across 8 components). The kit now does it from attributes:
+  `data-kmwc-call="picker: open(); scrollToIndex(55)"` on a button calls the component (steps in
+  order, each awaited; `property = value` too; `data-kmwc-call-output` shows the result),
+  `data-kmwc-attribute="picker:display-mode"` on a control sets that attribute at once and on every
+  change and follows it back when the component changes it (`data-kmwc-unchecked` for
+  `multiple="false"`-style attributes), `data-kmwc-event-log="picker: change, open"` on a
+  `.log-panel` logs the events with their `detail`, `data-kmwc-clear` empties an element. A
+  mistake is a page error naming the attribute (check-pages and the e2e guard report it). The
+  playground's new "Building blocks" page (BB01–BB05) is the catalogue to copy from; the scaffold's
+  BU01 uses the attributes instead of its page script; `docs/examples.md` → "Demo wiring", the
+  CLAUDE.md block names them. `attachDemoWiring()` / `parseCallSpec()` in `/examples`.
 - **GitHub Releases from the release notes.** `kmwc sync` writes `.github/workflows/release.yml` in
   every repo that publishes a package (none of the component repos had a GitHub Release, only
   tags). Pushing a version tag after `npm publish` creates the release: named `<package> vX.Y.Z`,

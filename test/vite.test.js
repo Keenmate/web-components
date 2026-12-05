@@ -386,7 +386,7 @@ test('chapter index: headings → code, title, page, link (coded by code, uncode
   const { chapters: playgroundChapters, failedPages } = generateChapterIndex(config, getExamplePages(config));
   assert.deepEqual(failedPages, []);
   assert.ok(!playgroundChapters.some((chapter) => chapter.pageHref === 'index.html'));
-  assert.deepEqual([...new Set(playgroundChapters.map((chapter) => chapter.pageTitle))], ['Basic Usage', 'Devkit kit', 'Form controls', 'Localization', 'Tables', 'Theming', 'Widgets']);
+  assert.deepEqual([...new Set(playgroundChapters.map((chapter) => chapter.pageTitle))], ['Basic Usage', 'Building blocks', 'Devkit kit', 'Form controls', 'Localization', 'Tables', 'Theming', 'Widgets']);
   assert.ok(playgroundChapters.some((chapter) => chapter.code === null && chapter.title === 'Summary'));
 
   // A page that doesn't compose (a missing partial) leaves the index and is named, with the reason.

@@ -4,7 +4,7 @@ import { test, expect } from './fixtures';
 // Behaviour is asserted on the test/ fixture pages; here every page loads and the component renders.
 // Uncaught page errors fail the test through the base test.
 // (The scaffold's spec, `kmwc new`; the playground adds the kit pages that host no component.)
-const PAGES = ['examples-basic', 'examples-localization', 'examples-devkit', 'examples-forms', 'examples-tables', 'examples-theming', 'examples-widgets'];
+const PAGES = ['examples-basic', 'examples-localization', 'examples-blocks', 'examples-devkit', 'examples-forms', 'examples-tables', 'examples-theming', 'examples-widgets'];
 const PAGES_WITHOUT_COMPONENT = ['examples-forms', 'examples-tables'];
 
 test('the hub links every example page', async ({ page }) => {

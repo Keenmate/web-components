@@ -80,7 +80,7 @@ export function attachControlsPersistence(pageId: string, root?: ParentNode): { 
 
 export function renderExamplesIndex(indexConfig: ExamplesIndexConfig): HTMLElement;
 
-/** Mount every kit part again after rendering sections late: copy links, chapter nav and links, spotlight, version badges, demo copy buttons, stacked tables, width readouts, CSS-variable controls, value readouts, theme switch, footer. */
+/** Mount every kit part again after rendering sections late: copy links, chapter nav and links, spotlight, version badges, demo copy buttons, stacked tables, width readouts, CSS-variable controls, value readouts, demo wiring, theme switch, footer. */
 export function mountExamplesKit(): void;
 export function mountChapterNav(navConfig?: ChapterNavConfig): { unmount(): void } | null;
 
@@ -117,6 +117,10 @@ export function renderCssVariablesText(controls?: Element[]): string;
 export function attachValueReadouts(root?: ParentNode): void;
 /** A value as a readout shows it: pretty-printed JSON, `undefined` spelled out, else its text. */
 export function renderValueText(value: unknown): string;
+/** Wire `data-kmwc-call` buttons (call a component's methods), `data-kmwc-attribute` controls (set one of its attributes), `data-kmwc-event-log` panels (log its events) and `data-kmwc-clear` buttons. Idempotent; mounted automatically. */
+export function attachDemoWiring(root?: ParentNode): void;
+/** `data-kmwc-call`'s text → the target id and its steps; throws on a step that isn't `method(literals)` or `property = literal`. */
+export function parseCallSpec(text: string): { targetId: string; steps: Array<{ kind: 'call'; name: string; args: unknown[] } | { kind: 'set'; name: string; value: unknown }> };
 export function getVersionLabel(pageConfig?: KmwcPageConfig): string;
 
 /** Append the footer (Keenmate | GitHub | devkit version) to an example page; none on the index. */
