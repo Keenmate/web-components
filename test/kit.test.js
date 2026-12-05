@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { DEVKIT_ROOT } from '../src/devkit-root.js';
 import { PLAYGROUND_ROOT, withWorkingDirectory } from './fixtures.js';
-import { CHAPTER_NAV_CLASSES, COPY_LINK_CLASSES, DEMO_CLASSES, INDEX_PAGE_CLASSES, LOG_LINE_CLASSES, LOG_LINE_VARIANT_CLASSES, SPOTLIGHT_CLASSES, THEME_SWITCH_CLASSES } from '../src/examples/constants.js';
+import { CHAPTER_NAV_CLASSES, COPY_LINK_CLASSES, CSS_VARIABLE_ATTRIBUTES, DEMO_CLASSES, DEMO_WIRING_ATTRIBUTES, NARROW_BELOW_ATTRIBUTE, VALUE_READOUT_ATTRIBUTES, WIDTH_READOUT_ATTRIBUTE, INDEX_PAGE_CLASSES, LOG_LINE_CLASSES, LOG_LINE_VARIANT_CLASSES, SPOTLIGHT_CLASSES, THEME_SWITCH_CLASSES } from '../src/examples/constants.js';
 import { appendLogLine } from '../src/examples/log-line.js';
 import { renderValueText } from '../src/examples/value-readout.js';
 import { renderCssVariablesText } from '../src/examples/css-variables.js';
@@ -220,6 +220,30 @@ test('kit: data-kmwc-call steps — calls and assignments in order, literal argu
   assert.throws(() => parseCallSpec('picker: open'), /"open" is neither method\(args\) nor property = value/);
   assert.throws(() => parseCallSpec('picker: scrollToIndex(count)'), /arguments must be literals/);
   assert.throws(() => parseCallSpec('picker:  '), /no steps after the colon/);
+});
+
+test('docs/blocks.md: every block uses attributes the kit knows, calls that parse, and ids it defines', () => {
+  const knownAttributes = new Set([
+    ...Object.values(DEMO_WIRING_ATTRIBUTES),
+    ...Object.values(CSS_VARIABLE_ATTRIBUTES),
+    ...Object.values(VALUE_READOUT_ATTRIBUTES),
+    WIDTH_READOUT_ATTRIBUTE,
+    NARROW_BELOW_ATTRIBUTE,
+  ]);
+  const blocks = [...readFileSync(join(DEVKIT_ROOT, 'docs', 'blocks.md'), 'utf8').matchAll(/```html\n([\s\S]*?)```/g)].map((match) => match[1]);
+  assert.ok(blocks.length >= 8, 'the eight blocks');
+  for (const block of blocks) {
+    const definedIds = new Set([...block.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]));
+    for (const [, attributeName, value = ''] of block.matchAll(/\b(data-kmwc-[a-z-]+)(?:="([^"]*)")?/g)) {
+      assert.ok(knownAttributes.has(attributeName), `${attributeName} is not a kit attribute (renamed?)`);
+      const referencedId =
+        attributeName === DEMO_WIRING_ATTRIBUTES.call ? parseCallSpec(value).targetId
+        : [DEMO_WIRING_ATTRIBUTES.attribute, DEMO_WIRING_ATTRIBUTES.eventLog].includes(attributeName) ? value.split(':')[0].trim()
+        : [DEMO_WIRING_ATTRIBUTES.clear, DEMO_WIRING_ATTRIBUTES.callOutput, VALUE_READOUT_ATTRIBUTES.source, WIDTH_READOUT_ATTRIBUTE].includes(attributeName) ? value
+        : null;
+      if (referencedId) assert.ok(definedIds.has(referencedId), `${attributeName}="${value}" names #${referencedId}, which the block doesn't define`);
+    }
+  }
 });
 
 test('kit: the CSS-variables readout lists what the controls set, one block per target, units included', () => {

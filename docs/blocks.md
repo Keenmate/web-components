@@ -1,0 +1,184 @@
+# Building blocks — demo templates for example pages
+
+The standard layouts of a component's example page, as markup to copy. Every section of an
+`examples-*.html` page is one of these, or a few of them stacked: copy the block, rename the ids,
+swap the tag and the attributes, keep the structure. The wiring is the kit's (`data-kmwc-*`
+attributes, [examples.md → Demo wiring](examples.md#what-the-kit-does-on-a-page)), so none of them
+needs a page script.
+
+Each block's live, tested version is a section of the devkit playground's
+[`examples-blocks.html`](https://github.com/keenmate/web-components/blob/prod/playground/examples-blocks.html)
+(BB01–BB05) or the page named under it. A pattern a second component needs that isn't here
+belongs in this list — say so in the devkit, don't invent a local variant.
+
+Names below use a multiselect (`#picker`); every id is the page's to choose, unique per page.
+
+| Block | Use it for |
+|---|---|
+| [1. A section](#1-a-section) | the frame every example sits in |
+| [2. Controls above a demo](#2-controls-above-a-demo) | switches that set the component's attributes |
+| [3. Actions under a component](#3-actions-under-a-component) | buttons that call its methods |
+| [4. A demo with its event log](#4-a-demo-with-its-event-log) | showing what it fires |
+| [5. A value read-out](#5-a-value-read-out) | showing what it holds |
+| [6. A whole demo section](#6-a-whole-demo-section) | 2–5 together — most sections |
+| [7. Theming controls](#7-theming-controls) | CSS variables the reader can change |
+| [8. A container-responsive demo](#8-a-container-responsive-demo) | a component that reacts to its own width |
+
+## 1. A section
+
+```html
+<div class="card">
+    <h2>BU04 · Selection limits</h2>
+    <p>What the reader should try, in one or two sentences — the attributes as <code>code</code>.</p>
+    <kmwc-demo>
+        <web-multiselect id="picker" max-selected-count="3"></web-multiselect>
+    </kmwc-demo>
+</div>
+```
+
+- The `<h2>` starts with the page code and the next free number (`BU04 · …`); never renumber
+  (rulebook `example-pages.md`).
+- `<kmwc-demo>` shows its markup live **and** as the code block below it — never copy a demo into
+  a `.code-block` by hand. A `<script type="module" data-kmwc-show>` inside it runs and is shown.
+
+## 2. Controls above a demo
+
+```html
+<kmwc-demo>
+    <div class="controls">
+        <label><input type="checkbox" id="picker-multiple" value="true" data-kmwc-unchecked="false"
+            data-kmwc-attribute="picker:multiple"> <code>multiple</code></label>
+        <label><input type="checkbox" id="picker-disabled" data-kmwc-attribute="picker:disabled"> <code>disabled</code></label>
+        <select id="picker-mode" aria-label="display-mode" data-kmwc-attribute="picker:display-mode">
+            <option value="">default</option>
+            <option value="chips">chips</option>
+            <option value="count">count</option>
+        </select>
+        <label>placeholder <input type="text" id="picker-placeholder" value="Pick some" data-kmwc-attribute="picker:placeholder"></label>
+    </div>
+    <web-multiselect id="picker"></web-multiselect>
+</kmwc-demo>
+```
+
+- A checkbox without `value` sets a boolean attribute (`disabled=""`) and removes it unchecked.
+  For an attribute that takes `"true"` / `"false"` text, give it `value="true"` and
+  `data-kmwc-unchecked="false"`.
+- An empty field or the empty `<option>` removes the attribute — the component's default shows.
+- The control follows the attribute back when the component changes it (a click that toggles it).
+- Every control has an `id`: controls persistence (`attachControlsPersistence('<page>')` in the
+  page script) remembers the row across reloads.
+
+## 3. Actions under a component
+
+```html
+<kmwc-demo>
+    <web-multiselect id="picker" value='["item-25"]'></web-multiselect>
+    <div class="controls">
+        <button type="button" data-kmwc-call="picker: open(); scrollToValue('item-40')"><code>open()</code> + <code>scrollToValue('item-40')</code></button>
+        <button type="button" data-kmwc-call="picker: clear()"><code>clear()</code></button>
+        <button type="button" data-kmwc-call="picker: getSelected()" data-kmwc-call-output="picker-result"><code>getSelected()</code></button>
+    </div>
+    <div class="output">
+        <div class="output-label">Result:</div>
+        <pre id="picker-result">(press getSelected())</pre>
+    </div>
+</kmwc-demo>
+```
+
+- Steps run in order, each awaited: `open()` has finished before the scroll.
+- `property = value` sets a property: `data-kmwc-call="picker: value = ['item-3']"`.
+- Arguments are literals — numbers, `true` / `false` / `null`, `'single'` or `"double"` quoted
+  strings, JSON arrays and objects. A computed argument is a page script's job.
+- The label names the call (`<code>open()</code>`), so the reader knows what the button does.
+
+## 4. A demo with its event log
+
+```html
+<kmwc-demo>
+    <web-multiselect id="picker"></web-multiselect>
+    <div class="log-panel" id="picker-log" data-kmwc-event-log="picker: change, open, close"></div>
+    <div class="controls">
+        <button type="button" data-kmwc-clear="picker-log">Clear log</button>
+    </div>
+</kmwc-demo>
+```
+
+- One line per event: its name and its `detail` as JSON. `.log-panel--dark` for a console look.
+- A line the page writes itself (a computed summary) goes through `appendLogLine()` from
+  `@keenmate/web-components-devkit/examples` — never an `innerHTML` template.
+
+## 5. A value read-out
+
+```html
+<kmwc-demo>
+    <web-multiselect id="picker"></web-multiselect>
+    <div class="output">
+        <div class="output-label">selectedValue:</div>
+        <pre data-kmwc-value-readout="picker" data-kmwc-property="selectedValue" data-kmwc-event="change"></pre>
+    </div>
+</kmwc-demo>
+```
+
+- Shows the property (default `value`) as JSON, at first and after each named event (default
+  `change`). Something derived (a summary of two properties) stays a page script.
+
+## 6. A whole demo section
+
+```html
+<div class="card">
+    <h2>BU05 · Picking and reading back</h2>
+    <p>Switch the mode, pick a few, jump — the read-out and the log follow.</p>
+    <kmwc-demo>
+        <div class="controls">
+            <label><input type="checkbox" id="bu05-multiple" value="true" data-kmwc-unchecked="false"
+                data-kmwc-attribute="bu05-picker:multiple"> <code>multiple</code></label>
+        </div>
+        <web-multiselect id="bu05-picker"></web-multiselect>
+        <div class="controls">
+            <button type="button" data-kmwc-call="bu05-picker: open(); scrollToIndex(40)"><code>open()</code> + <code>scrollToIndex(40)</code></button>
+            <button type="button" data-kmwc-clear="bu05-log">Clear log</button>
+        </div>
+        <div class="output">
+            <div class="output-label">value:</div>
+            <pre data-kmwc-value-readout="bu05-picker"></pre>
+        </div>
+        <div class="log-panel" id="bu05-log" data-kmwc-event-log="bu05-picker: change"></div>
+    </kmwc-demo>
+</div>
+```
+
+The order is always: controls → the component → actions → read-out → log.
+
+## 7. Theming controls
+
+```html
+<kmwc-demo>
+    <div class="controls">
+        <label>gap <input type="range" id="picker-gap" min="0" max="24" value="4"
+            data-kmwc-css-variable="--ms-chip-gap" data-kmwc-css-unit="px" data-kmwc-css-target="#picker"></label>
+        <output for="picker-gap"></output>
+        <label>accent <input type="color" id="picker-accent" value="#3b82f6" data-kmwc-css-start-is-default
+            data-kmwc-css-variable="--ms-accent-color" data-kmwc-css-target="#picker"></label>
+    </div>
+    <web-multiselect id="picker"></web-multiselect>
+    <pre class="log-panel" data-kmwc-css-variables-readout></pre>
+    <button type="button" class="btn-secondary" data-kmwc-css-variables-reset>Reset</button>
+</kmwc-demo>
+```
+
+- Live in the playground's `examples-widgets.html` (WG04 · CSS-variable sliders and readout).
+- The read-out lists what the controls set as CSS — the reader copies it into their stylesheet.
+
+## 8. A container-responsive demo
+
+```html
+<kmwc-demo>
+    <div class="width-readout" data-kmwc-width-readout="picker" data-kmwc-narrow-below="360">picker box: <strong>—</strong></div>
+    <div class="resize-frame" style="--kmwc-resize-frame-width: 640px">
+        <web-multiselect id="picker"></web-multiselect>
+    </div>
+</kmwc-demo>
+```
+
+- The reader drags the frame's corner; the component reacts to *its* box while the window stays.
+- Live in the playground's `examples-widgets.html` (WG11 · A resize frame and its width readout).

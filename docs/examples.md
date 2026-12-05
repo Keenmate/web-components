@@ -151,8 +151,8 @@ request), so pages load no highlighter; its colours are kit tokens
   each of its `data-kmwc-event`s (space-separated, default `change`). A readout that shows
   something derived (a summary object, two properties) stays the page's own script.
 - **Demo wiring** — what a page used to write a script for, as attributes (each value starts with
-  the target element's id and a colon). The playground's
-  [Building blocks](../playground/examples-blocks.html) page shows each one as a copyable block.
+  the target element's id and a colon). [blocks.md](blocks.md) has the layouts built from them, as
+  templates to copy.
   - `data-kmwc-call="picker: open(); scrollToIndex(55)"` on a button runs the steps in order on
     the element, each awaited — `method(args)` or `property = value`, arguments as literals
     (numbers, `true` / `false` / `null`, quoted strings, JSON). `data-kmwc-call-output="<id>"`

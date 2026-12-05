@@ -118,6 +118,8 @@ table is stale. Prefixes mirror the reserved-prefix table in the rulebook's
   `/examples` API
 - 🛠 [CLI](docs/cli.md) — `kmwc sync`, `doctor`, `check-pages`, `check-vars`,
   `check-release`, `social-image`, `new`; scaffolding and migrating a component
+- 🧱 [Building blocks](docs/blocks.md) — the demo templates every example page copies: a section,
+  controls, actions, event log, read-out, theming controls, a resize frame
 - 📚 [Examples kit](docs/examples.md) — fragment pages, `<kmwc-include>`, `<kmwc-demo>`,
   link previews, everything the kit adds to a page
 - 🎨 [Theming](docs/theming.md) — tokens over the `--base-*` taxonomy, repo colours, dark mode

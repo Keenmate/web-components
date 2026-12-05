@@ -15,8 +15,11 @@ The 1.0.0 cycle: `/publish release` promotes this section to `1.0.0`.
   change and follows it back when the component changes it (`data-kmwc-unchecked` for
   `multiple="false"`-style attributes), `data-kmwc-event-log="picker: change, open"` on a
   `.log-panel` logs the events with their `detail`, `data-kmwc-clear` empties an element. A
-  mistake is a page error naming the attribute (check-pages and the e2e guard report it). The
-  playground's new "Building blocks" page (BB01–BB05) is the catalogue to copy from; the scaffold's
+  mistake is a page error naming the attribute (check-pages and the e2e guard report it).
+  `docs/blocks.md` (in the package) is the list of demo templates every example page copies — a
+  section, controls above, actions under, event log, read-out, theming controls, a resize frame;
+  a unit test checks each block's attributes, calls and ids against the kit. The playground's
+  new "Building blocks" page (BB01–BB05) is their live version; the scaffold's
   BU01 uses the attributes instead of its page script; `docs/examples.md` → "Demo wiring", the
   CLAUDE.md block names them. `attachDemoWiring()` / `parseCallSpec()` in `/examples`.
 - **GitHub Releases from the release notes.** `kmwc sync` writes `.github/workflows/release.yml` in

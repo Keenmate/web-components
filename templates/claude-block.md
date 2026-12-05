@@ -43,8 +43,10 @@ locally — every local fork is how they drifted apart.
   that call a component (`data-kmwc-call="<id>: open(); scrollToIndex(55)"`), controls that set its
   attributes (`data-kmwc-attribute="<id>:<attribute>"`), event logs
   (`data-kmwc-event-log="<id>: change, open"`) and clear buttons (`data-kmwc-clear`) are markup too —
-  no page script for them (devkit `docs/examples.md` → "Demo wiring"; the layouts to copy are the
-  devkit playground's `examples-blocks.html`). Page colours come from the kit's `--kmwc-*`
+  no page script for them. **Build a demo section from the templates** in
+  `node_modules/@keenmate/web-components-devkit/docs/blocks.md` (a section, controls above, actions
+  under, event log, read-out, theming controls, a resize frame) — copy, rename the ids, keep the
+  structure. Page colours come from the kit's `--kmwc-*`
   tokens or `light-dark()` — a literal doesn't follow dark mode (doctor warns, in linked
   stylesheets too); CSS a script hands a component (`customStyles`, `getCustomStylesCallback`)
   takes the component's `--<prefix>-*` tokens or `light-dark()`. Monospace text is
