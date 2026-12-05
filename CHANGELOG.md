@@ -15,6 +15,9 @@ The 1.0.0 cycle: `/publish release` promotes this section to `1.0.0`.
   tag pushed before the workflow existed is released by hand: Actions → "GitHub Release" → Run
   workflow, with the tag. Nothing is built or published in CI. A private repo gets no workflow;
   `kmwc.sync.skippedFiles` opts out. Doctor's generated-files check reports a missing or edited one.
+  The `/publish` report (the scaffold's, the rulebook's canonical text) ends with "Pushing the tag
+  `vX.Y.Z` will create the GitHub Release, if the repo has a GitHub Actions workflow for it" — a
+  component's `/publish` without that line fails C-PC-12 until it is copied in.
 - **Doctor warns when a component's core range is behind** — the warning the devkit range already
   had. `@keenmate/web-components-core` is read from `peerDependencies`, else `dependencies` (the
   range consumers install against), and a range that starts below core's newest published version
