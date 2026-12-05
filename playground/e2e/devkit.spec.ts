@@ -191,7 +191,7 @@ test.describe('examples kit', () => {
     await expect(input).toBeFocused();
     await expect(page.locator('.kmwc-spotlight__home-heading').first()).toHaveText('Basic Usage · this page');
     // Every section of every page (a new page or section changes this number).
-    await expect(items).toHaveCount(56);
+    await expect(items).toHaveCount(57);
     const lastIndex = String((await items.count()) - 1);
     expect(await page.evaluate(() => document.body.style.overflow)).toBe('hidden'); // body scroll locked
 
@@ -345,7 +345,7 @@ test.describe('examples kit', () => {
     const listbox = dialog.getByRole('listbox');
     await expect(input).toHaveAttribute('aria-controls', (await listbox.getAttribute('id'))!);
     const options = listbox.getByRole('option');
-    await expect(options).toHaveCount(56);
+    await expect(options).toHaveCount(57);
 
     // The input names the active row, and only that row is selected — the class alone says nothing to a screen reader.
     const expectActiveRow = async (index: number) => {
@@ -362,7 +362,7 @@ test.describe('examples kit', () => {
     await expect(options.nth(50)).toBeInViewport(); // the list scrolls to the active row
 
     const liveRegion = dialog.locator('[aria-live="polite"]');
-    await expect(liveRegion).toHaveText('56 chapters');
+    await expect(liveRegion).toHaveText('57 chapters');
     await input.fill('summary');
     await expect(liveRegion).toHaveText('1 chapters');
     await input.fill('no such chapter');

@@ -98,6 +98,7 @@
   "devDependencies": {
     "@custom-elements-manifest/analyzer": "^0.11.0",
     "@keenmate/web-components-devkit": "file:..",
+    "@keenmate/web-multiselect": "3.0.0-rc04",
     "@playwright/test": "^1.65.0",
     "custom-element-jet-brains-integration": "^1.7.0",
     "custom-element-vs-code-integration": "^1.5.0",

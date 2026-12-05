@@ -95,7 +95,76 @@
     </kmwc-demo>
 </div>
 
+<div class="card">
+    <h2>BB06 · A real component: web-multiselect's scrolling demo</h2>
+    <p>
+        The blocks on a real page section — web-multiselect's BU10, rebuilt from <code>docs/blocks.md</code>:
+        controls above, each picker with its actions under it, the log below. Only the demo's own logic (the
+        generated options, the <code>beforeScrollCallback</code>) is a script. Here on the published
+        <code>3.0.0-rc04</code>, which still reveals the selected option after a jump (an <code>open</code>
+        line follows the <code>api</code> one, and the list goes back to Item 25); web-multiselect fixed that
+        on 2026-12-05.
+    </p>
+    <p>
+        The dropdown scrolls an option into view on its own: a keyboard move (<code>keyboard</code>),
+        a navigate-mode match (<code>search</code>), the selected option of a single-select on open
+        (<code>open</code>) and the <code>scrollTo*()</code> methods (<code>api</code>). Only the list
+        moves, never the page. <code>beforeScrollCallback</code> runs first: return <code>false</code>
+        to skip the scroll, <code>{ block, behavior }</code> to change it, or nothing for the defaults.
+        Open a picker, arrow down, try the buttons — the log shows each call.
+    </p>
+
+    <kmwc-demo>
+        <div class="controls">
+            <label><input type="checkbox" id="bs-skip-keyboard"> skip <code>keyboard</code> scrolls</label>
+            <label><input type="checkbox" id="bs-center-api" checked> centre <code>api</code> jumps</label>
+        </div>
+        <div class="field-row">
+            <div class="field-grow">
+                <label for="ex-before-scroll">60 options (Item 25 selected)</label>
+                <web-multiselect id="ex-before-scroll" multiple="false" value='["item-25"]'
+                    value-member="value" display-value-member="label"></web-multiselect>
+                <div class="controls">
+                    <button type="button" data-kmwc-call="ex-before-scroll: open(); scrollToValue('item-40')"><code>open()</code> + <code>scrollToValue('item-40')</code></button>
+                    <button type="button" data-kmwc-call="ex-before-scroll: open(); scrollToIndex(55)"><code>open()</code> + <code>scrollToIndex(55)</code></button>
+                </div>
+            </div>
+            <div class="field-grow">
+                <label for="ex-before-scroll-virtual">Virtual scroll, 500 options (Item 25 selected)</label>
+                <web-multiselect id="ex-before-scroll-virtual" multiple="false" value='["item-25"]'
+                    enable-virtual-scroll="true" value-member="value" display-value-member="label"></web-multiselect>
+                <div class="controls">
+                    <button type="button" data-kmwc-call="ex-before-scroll-virtual: open(); scrollToValue('item-400')"><code>open()</code> + <code>scrollToValue('item-400')</code></button>
+                    <button type="button" data-kmwc-call="ex-before-scroll-virtual: open(); scrollToIndex(250)"><code>open()</code> + <code>scrollToIndex(250)</code></button>
+                    <button type="button" data-kmwc-call="ex-before-scroll-virtual: open(); scrollToIndex(499)"><code>open()</code> + <code>scrollToIndex(499)</code> (last)</button>
+                </div>
+            </div>
+        </div>
+        <div class="log-panel" id="bs-log" data-empty="(open a picker, try the buttons)"></div>
+        <div class="controls">
+            <button type="button" data-kmwc-clear="bs-log">Clear log</button>
+        </div>
+        <script type="module" data-kmwc-show>
+            import { appendLogLine } from '@keenmate/web-components-devkit/examples';
+
+            const log = document.getElementById('bs-log');
+            const lengths = { 'ex-before-scroll': 60, 'ex-before-scroll-virtual': 500 };
+
+            for (const [id, length] of Object.entries(lengths)) {
+                const el = document.getElementById(id);
+                el.options = Array.from({ length }, (_, i) => ({ value: `item-${i}`, label: `Item ${i}` }));
+                el.beforeScrollCallback = ({ source, option, options }) => {
+                    appendLogLine(log, { name: source, detail: `${id} → ${option?.label} (default block: ${options.block})` });
+                    if (source === 'keyboard' && document.getElementById('bs-skip-keyboard').checked) return false;
+                    if (source === 'api' && document.getElementById('bs-center-api').checked) return { block: 'center' };
+                };
+            }
+        </script>
+    </kmwc-demo>
+</div>
+
 <script type="module">
+    import '@keenmate/web-multiselect';
     import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples';
 
     attachControlsPersistence('blocks');
