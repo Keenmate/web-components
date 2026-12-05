@@ -157,8 +157,9 @@ major. After every step: `npm test`, `npm run test:e2e`, `cd playground && npx k
   exit code 2 for a usage error (pure-admin-cli: 0 / 1 only); each command parses only its own
   flags (pure-admin-cli parses every defined flag everywhere); did-you-mean covers flags too and
   names a match only when it is the one name ≤ 1 edit away; `group` and `examples` per command.
-  Left open: command modules still export `run` (the plain-verb rename) and the version in each
-  command's first line — both change every command's output / tests for little gain; decide.
+  Dropped (user, 2026-12-05): the plain-verb rename of each command module's `run` (the routing
+  table in kmwc.js already names every command) and the version in each command's first line
+  (noise in every doctor run; `kmwc --version` prints it).
 - Not done on purpose: doctor checks keep writing their own message and fix hint (a finding is
   data, like a validation result — a verdict/renderer split would double every check for no
   behaviour); tests stay grouped by area (config, sync, cli, checks, doctor, commands, vite, kit,
