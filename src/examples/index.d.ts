@@ -77,7 +77,6 @@ export interface LogLineSpec {
 }
 
 export function attachControlsPersistence(pageId: string, root?: ParentNode): { clear(): void };
-export function getControlsStorageKey(pageId: string, storagePrefix?: string): string;
 
 export function renderExamplesIndex(indexConfig: ExamplesIndexConfig): HTMLElement;
 
@@ -140,65 +139,19 @@ export function findSectionByHash(hash: string, sections: Section[]): Section | 
 export function getPageConfig(): KmwcPageConfig;
 export function attachDomReadyHandler(handler: () => void): void;
 
-export const CHAPTER_NAV_CLASSES: Record<string, string>;
-/** The chapter nav's texts: its title on a page and on the index, and the link back. */
-export const CHAPTER_NAV_LABELS: { pageTitle: string; crossPageTitle: string; backLink: string };
-/** The page config's `mode`: the dev server or a built site. */
-export const PAGE_MODES: { dev: 'dev'; build: 'build' };
-export const SPOTLIGHT_CLASSES: Record<string, string>;
-export const SPOTLIGHT_RESULTS_ID: string;
-export const SPOTLIGHT_ITEM_ID_PREFIX: string;
-export const SPOTLIGHT_OPEN_KEY: string;
-export const SPOTLIGHT_PAGE_STEP: number;
-export const SPOTLIGHT_FULLSCREEN_MEDIA: string;
-export const SCROLL_LOCK_STATE_KEY: string;
-export const SCROLL_LOCK_BODY_PROPERTIES: string[];
-export const SCROLL_LOCK_ROOT_PROPERTIES: string[];
 /** `TH07 · Title` → group 1 is the section code. */
 export const CHAPTER_CODE_PATTERN: RegExp;
-export const COPY_LINK_CLASSES: Record<string, string>;
 export const INDEX_PAGE_CLASSES: Record<string, string>;
 export const PAGE_FOOTER_CLASSES: { root: string; devkit: string };
 export const LOG_LINE_CLASSES: { root: string; time: string; name: string };
 export const LOG_LINE_VARIANT_CLASSES: Record<'info' | 'success' | 'warning' | 'danger', string>;
-export const RESIZE_FRAME_CLASSES: { frame: string; readout: string; readoutNarrow: string };
-export const WIDTH_READOUT_ATTRIBUTE: string;
-export const NARROW_BELOW_ATTRIBUTE: string;
-export const CSS_VARIABLE_ATTRIBUTES: { variable: string; unit: string; target: string; startIsDefault: string; readout: string; reset: string; fontLink: string; fontLinkLoad: string };
-export const FONT_LINK_ELEMENT_ID: string;
 /** `document` event after a font link loads: `detail: { url: string; fontFamily: string }`. */
 export const FONT_LINK_LOAD_EVENT: 'kmwc-font-link-load';
-export const VALUE_READOUT_ATTRIBUTES: { source: string; property: string; events: string };
-export const THEME_SWITCH_CLASSES: Record<string, string>;
-export const DEMO_CLASSES: Record<string, string>;
 export const THEMES: Theme[];
 export const DEFAULT_THEME: Theme;
-/** id of the chapter-nav panel (the toggle's `aria-controls`). */
-export const CHAPTER_NAV_PANEL_ID: string;
-/** Where sections live, and what counts as one (one `<h2>` each = one chapter). */
-export const SECTION_CONTAINER_SELECTOR: string;
-export const SECTION_SELECTOR: string;
-export const STACKED_TABLE_SELECTOR: string;
-/** The cell attribute that carries a stacked cell's column name. */
-export const STACKED_TABLE_LABEL_ATTRIBUTE: string;
-/** The page's polite live region (role="status", visually hidden) the kit announces through, and what a copy button announces. */
-export const LIVE_REGION_CLASS: string;
-export const COPY_ANNOUNCEMENTS: { copied: string; failed: string };
-export const COPYABLE_CODE_SELECTOR: string;
-export const STACKED_TABLE_ROLES: Record<string, string>;
-/** Heading children left out of a chapter label (badges, the copy-link button). */
-export const HEADING_CHIP_SELECTOR: string;
-export const VERSION_BADGE_ATTRIBUTE: string;
-export const VERSION_BADGE_SELECTOR: string;
-export const DEFAULT_INDEX_HREF: string;
-/** `window` property names: the injected page config, and the index page's cross-page nav list. */
-export const PAGE_CONFIG_GLOBAL: '__KMWC__';
-export const CHAPTER_NAV_ITEMS_GLOBAL: 'CHAPTER_NAV_ITEMS';
 /** `data-<THEME_ATTRIBUTE>` on `<html>`, and the localStorage key of the saved choice. */
 export const THEME_ATTRIBUTE: string;
 export const THEME_STORAGE_KEY: string;
-export const ACTIVE_CHAPTER_OFFSET_PX: number;
-export const COPY_FEEDBACK_DURATION_MS: number;
 
 declare global {
   interface Window {

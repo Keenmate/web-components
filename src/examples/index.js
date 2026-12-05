@@ -5,7 +5,7 @@
  * only for the opt-in bits (controls persistence, index page) or to drive a
  * helper manually.
  */
-export { attachControlsPersistence, getControlsStorageKey } from './controls-persistence.js';
+export { attachControlsPersistence } from './controls-persistence.js';
 export { renderExamplesIndex } from './index-page.js';
 export { mountExamplesKit } from './kit.js';
 export { mountChapterNav } from './chapter-nav.js';
@@ -27,4 +27,18 @@ export { mountThemeSwitch, setTheme, getSavedTheme } from './theme-switch.js';
 export { ensureSectionAnchors, generateSlug, getHeadingLabel, getChapterCode, mapToCodeKey, findSectionByHash } from './sections.js';
 export { getPageConfig } from './page-config.js';
 export { attachDomReadyHandler } from './dom.js';
-export * from './constants.js';
+// The constants a page or another site reads: the classes a hand-built index, footer or log panel
+// uses, the theme names and storage, the chapter-code pattern, the font-link event. The kit's own
+// classes, selectors and ids stay internal.
+export {
+  CHAPTER_CODE_PATTERN,
+  INDEX_PAGE_CLASSES,
+  PAGE_FOOTER_CLASSES,
+  LOG_LINE_CLASSES,
+  LOG_LINE_VARIANT_CLASSES,
+  FONT_LINK_LOAD_EVENT,
+  THEMES,
+  DEFAULT_THEME,
+  THEME_ATTRIBUTE,
+  THEME_STORAGE_KEY,
+} from './constants.js';

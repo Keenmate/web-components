@@ -33,6 +33,13 @@ The 1.0.0 cycle: `/publish release` promotes this section to `1.0.0`.
   rewrites every `light-dark()` into `--lightningcss-light` / `-dark` variables, which resolve
   where a token is defined (`:root`, `:host`) rather than where it's used: on the examples site a
   `data-theme="dark"` section on a light page kept the light colours.
+- **`/examples` exports only the constants a page reads (BREAKING).** `export * from
+  './constants.js'` exported every class, selector, id and key the kit uses; a scan of every Keenmate
+  repo found 38 of them, and `getControlsStorageKey`, used nowhere outside the devkit. The entry now
+  exports `INDEX_PAGE_CLASSES`, `PAGE_FOOTER_CLASSES`, `LOG_LINE_CLASSES`, `LOG_LINE_VARIANT_CLASSES`,
+  `THEMES`, `DEFAULT_THEME`, `THEME_ATTRIBUTE`, `THEME_STORAGE_KEY`, `CHAPTER_CODE_PATTERN` and
+  `FONT_LINK_LOAD_EVENT`; the kit's own classes, selectors and ids (`SPOTLIGHT_CLASSES`,
+  `SECTION_SELECTOR`, `PAGE_CONFIG_GLOBAL`, …) are internal, so the kit can change them in a minor.
 - **`kmwc new` depends on core's `latest`, not its `rc`.** Without a sibling core checkout the
   scaffold asked npm for `@keenmate/web-components-core@rc`. Since core 1.0.0 that tag can be
   behind `latest`, or point at the next major's pre-release. It now asks for `latest`, and offline

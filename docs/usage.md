@@ -280,4 +280,6 @@ drive a part by hand. Types: `src/examples/index.d.ts`.
 | `searchChapters(chapters, query)`, `hasMatchingField(fields, needle)`, `renderHighlightedText(text, needle)` | the spotlight's search (core's standard search: accents and case ignored) |
 | `ensureSectionAnchors()`, `generateSlug()`, `getHeadingLabel()`, `getChapterCode()`, `mapToCodeKey()`, `findSectionByHash()` | the one section / slug algorithm the nav, copy-links and spotlight share |
 | `getPageConfig()`, `attachDomReadyHandler(handler)` | the injected page config (with defaults off the plugin); run once the DOM is parsed |
-| `*_CLASSES`, `*_SELECTOR`, `THEMES`, … | every class, selector and key the kit emits or reads |
+| `INDEX_PAGE_CLASSES`, `PAGE_FOOTER_CLASSES`, `LOG_LINE_CLASSES`, `LOG_LINE_VARIANT_CLASSES` | the classes a hand-built index, footer or log panel uses |
+| `THEMES`, `DEFAULT_THEME`, `THEME_ATTRIBUTE`, `THEME_STORAGE_KEY` | the theme names, `data-theme` and the saved choice's localStorage key |
+| `CHAPTER_CODE_PATTERN`, `FONT_LINK_LOAD_EVENT` | `TH07 · Title` → the code; the `document` event after a font link loads |
