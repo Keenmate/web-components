@@ -17,12 +17,15 @@ Names below use a multiselect (`#picker`); every id is the page's to choose, uni
 |---|---|
 | [1. A section](#1-a-section) | the frame every example sits in |
 | [2. Controls above a demo](#2-controls-above-a-demo) | switches that set the component's attributes |
-| [3. Actions under a component](#3-actions-under-a-component) | buttons that call its methods |
+| [3. Actions for a component](#3-actions-for-a-component) | buttons that call its methods |
 | [4. A demo with its event log](#4-a-demo-with-its-event-log) | showing what it fires |
 | [5. A value read-out](#5-a-value-read-out) | showing what it holds |
 | [6. A whole demo section](#6-a-whole-demo-section) | 2–5 together — most sections |
 | [7. Theming controls](#7-theming-controls) | CSS variables the reader can change |
 | [8. A container-responsive demo](#8-a-container-responsive-demo) | a component that reacts to its own width |
+
+First, [which order](#which-order-does-the-component-open-over-the-page): a component that opens a
+dropdown comes last, under everything the reader presses or watches.
 
 ## 1. A section
 
@@ -68,11 +71,51 @@ Names below use a multiselect (`#picker`); every id is the page's to choose, uni
 - Every control has an `id`: controls persistence (`attachControlsPersistence('<page>')` in the
   page script) remembers the row across reloads.
 
-## 3. Actions under a component
+## Which order: does the component open over the page?
+
+A component that **opens over what's below it** — a dropdown, a picker, a menu, a popover —
+covers anything placed under it the moment it opens, and the buttons that open it are usually the
+ones that get covered. For it, everything the reader presses or watches goes **above**, and the
+component comes **last**, with free space under it:
+
+controls → actions → read-out → log → **the component**
+
+A component that **stays in its box** — a grid, a tree, an editor, a player — reads top-down:
+
+controls → **the component** → actions → read-out → log
+
+The blocks below show the dropdown order (a multiselect); for an in-box component, move the
+component up to right after the controls.
+
+Two dropdown components side by side: one `.field-row field-row--align-end` with a `.field-grow`
+column each — its actions, its label, the component last. `--align-end` lines the components up
+even when one column's buttons wrap to a second row:
+
+```html
+<div class="field-row field-row--align-end">
+    <div class="field-grow">
+        <div class="controls">
+            <button type="button" data-kmwc-call="picker: open(); scrollToIndex(55)"><code>open()</code> + <code>scrollToIndex(55)</code></button>
+        </div>
+        <label for="picker">60 options</label>
+        <web-multiselect id="picker"></web-multiselect>
+    </div>
+    <div class="field-grow">
+        <div class="controls">
+            <button type="button" data-kmwc-call="picker-virtual: open(); scrollToIndex(250)"><code>open()</code> + <code>scrollToIndex(250)</code></button>
+            <button type="button" data-kmwc-call="picker-virtual: open(); scrollToIndex(499)"><code>open()</code> + <code>scrollToIndex(499)</code> (last)</button>
+        </div>
+        <label for="picker-virtual">500 options, virtual scroll</label>
+        <web-multiselect id="picker-virtual" enable-virtual-scroll="true"></web-multiselect>
+    </div>
+</div>
+``` The playground has both: BB02–BB05 (an in-box component)
+and BB06 (a multiselect).
+
+## 3. Actions for a component
 
 ```html
 <kmwc-demo>
-    <web-multiselect id="picker" value='["item-25"]'></web-multiselect>
     <div class="controls">
         <button type="button" data-kmwc-call="picker: open(); scrollToValue('item-40')"><code>open()</code> + <code>scrollToValue('item-40')</code></button>
         <button type="button" data-kmwc-call="picker: clear()"><code>clear()</code></button>
@@ -82,6 +125,7 @@ Names below use a multiselect (`#picker`); every id is the page's to choose, uni
         <div class="output-label">Result:</div>
         <pre id="picker-result">(press getSelected())</pre>
     </div>
+    <web-multiselect id="picker" value='["item-25"]'></web-multiselect>
 </kmwc-demo>
 ```
 
@@ -90,16 +134,17 @@ Names below use a multiselect (`#picker`); every id is the page's to choose, uni
 - Arguments are literals — numbers, `true` / `false` / `null`, `'single'` or `"double"` quoted
   strings, JSON arrays and objects. A computed argument is a page script's job.
 - The label names the call (`<code>open()</code>`), so the reader knows what the button does.
+- In-box component: the actions row goes right under it (`.controls` keeps its distance).
 
 ## 4. A demo with its event log
 
 ```html
 <kmwc-demo>
-    <web-multiselect id="picker"></web-multiselect>
     <div class="log-panel" id="picker-log" data-empty="(nothing yet)" data-kmwc-event-log="picker: change, open, close"></div>
     <div class="controls">
         <button type="button" data-kmwc-clear="picker-log">Clear log</button>
     </div>
+    <web-multiselect id="picker"></web-multiselect>
 </kmwc-demo>
 ```
 
@@ -107,16 +152,17 @@ Names below use a multiselect (`#picker`); every id is the page's to choose, uni
   `.log-panel--dark` for a console look.
 - A line the page writes itself (a computed summary) goes through `appendLogLine()` from
   `@keenmate/web-components-devkit/examples` — never an `innerHTML` template.
+- In-box component: the log goes under it.
 
 ## 5. A value read-out
 
 ```html
 <kmwc-demo>
-    <web-multiselect id="picker"></web-multiselect>
     <div class="output">
         <div class="output-label">selectedValue:</div>
         <pre data-kmwc-value-readout="picker" data-kmwc-property="selectedValue" data-kmwc-event="change"></pre>
     </div>
+    <web-multiselect id="picker"></web-multiselect>
 </kmwc-demo>
 ```
 
@@ -134,7 +180,6 @@ Names below use a multiselect (`#picker`); every id is the page's to choose, uni
             <label><input type="checkbox" id="bu05-multiple" value="true" data-kmwc-unchecked="false"
                 data-kmwc-attribute="bu05-picker:multiple"> <code>multiple</code></label>
         </div>
-        <web-multiselect id="bu05-picker"></web-multiselect>
         <div class="controls">
             <button type="button" data-kmwc-call="bu05-picker: open(); scrollToIndex(40)"><code>open()</code> + <code>scrollToIndex(40)</code></button>
             <button type="button" data-kmwc-clear="bu05-log">Clear log</button>
@@ -144,11 +189,13 @@ Names below use a multiselect (`#picker`); every id is the page's to choose, uni
             <pre data-kmwc-value-readout="bu05-picker"></pre>
         </div>
         <div class="log-panel" id="bu05-log" data-empty="(nothing yet)" data-kmwc-event-log="bu05-picker: change"></div>
+        <web-multiselect id="bu05-picker"></web-multiselect>
     </kmwc-demo>
 </div>
 ```
 
-The order is always: controls → the component → actions → read-out → log.
+A dropdown component, so it comes last: when it opens, the buttons, the read-out and the log stay
+in view. For an in-box component the order is controls → component → actions → read-out → log.
 
 ## 7. Theming controls
 

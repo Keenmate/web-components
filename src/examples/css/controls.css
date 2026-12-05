@@ -60,10 +60,10 @@
         align-items: center;
     }
 
-    /* A row under something — buttons below a component or a field — keeps its distance from it.
-       The margins collapse with the sibling's, so a row after a paragraph or heading is unchanged;
-       only a sibling without a bottom margin (a component, a field) gains the space. */
-    * + .controls {
+    /* A row under something — buttons below a component, columns below a log — keeps its distance
+       from it. The margins collapse with the sibling's, so a row after a paragraph or heading is
+       unchanged; only a sibling without a bottom margin (a component, a log panel) gains the space. */
+    * + :is(.controls, .field-row) {
         margin-top: 0.75rem;
     }
 
@@ -203,6 +203,12 @@
 
     .field-grow {
         flex: 1;
+    }
+
+    /* Columns that end with their component (a picker under its buttons): the bottoms line up, so
+       the components sit level even when one column's buttons wrap to a second row. */
+    .field-row--align-end {
+        align-items: flex-end;
     }
 
     /* ==========================================================================

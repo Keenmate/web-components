@@ -84,8 +84,12 @@ The 1.0.0 cycle: `/publish release` promotes this section to `1.0.0`.
 
 - **A `.controls` row under a component no longer touches it.** The row only had a bottom margin
   (it was meant to sit above a demo), so buttons placed under a picker sat flush against it
-  (web-multiselect BU10). A row that follows another element now keeps 0.75rem from it; the
-  margins collapse with a paragraph's or heading's, so rows after text keep their spacing.
+  (web-multiselect BU10). A row — or a `.field-row` of columns — that follows another element now
+  keeps 0.75rem from it; the margins collapse with a paragraph's or heading's, so rows after text
+  keep their spacing. New `.field-row--align-end`: columns that end with their component line it up
+  even when one column's buttons wrap to a second row (two pickers side by side, buttons above).
+  `docs/blocks.md` adds the rule it came from: a component that opens a dropdown comes last, under
+  everything the reader presses or watches.
 
 ### Internal
 

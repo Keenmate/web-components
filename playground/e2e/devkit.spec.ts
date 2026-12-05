@@ -577,6 +577,27 @@ test.describe('examples kit', () => {
     expect(await getGap('#row-text', '#row-under-text'), 'margins collapse: no extra space after a paragraph').toBeCloseTo(paragraphMargin, 0);
   });
 
+  test('columns under a log keep their distance; with --align-end their components sit level whatever wraps above them', async ({ page }) => {
+    await page.addInitScript(() => {
+      document.addEventListener('DOMContentLoaded', () => {
+        const buttons = (count: number) => Array.from({ length: count }, (_, index) => `<button type="button">A long action label ${index}</button>`).join('');
+        document.querySelector('.container')!.insertAdjacentHTML(
+          'beforeend',
+          // Inside a demo area, as in a <kmwc-demo> preview: the log panel has no margin of its own there.
+          '<div class="card"><div class="demo-area"><div class="log-panel" id="cols-log" data-empty="(nothing yet)"></div>' +
+            `<div class="field-row field-row--align-end" id="cols" style="width: 640px"><div class="field-grow"><div class="controls">${buttons(1)}</div><web-playground id="cols-left"></web-playground></div>` +
+            `<div class="field-grow"><div class="controls">${buttons(4)}</div><web-playground id="cols-right"></web-playground></div></div></div></div>`
+        );
+      });
+    });
+    await page.goto('/examples-basic.html');
+    const getBox = (selector: string) => page.locator(selector).evaluate((element) => element.getBoundingClientRect().toJSON());
+    expect((await getBox('#cols')).top - (await getBox('#cols-log')).bottom).toBeGreaterThanOrEqual(11);
+    const [left, right] = [await getBox('#cols-left'), await getBox('#cols-right')];
+    expect(right.top, 'the right column wraps its buttons to more rows').toBeGreaterThan(left.top - 1);
+    expect(right.bottom).toBeCloseTo(left.bottom, 0);
+  });
+
   test('controls persistence writes checkbox: / value: ids and still restores the pre-rc20 chk: / val: ones', async ({ page }) => {
     const storageKey = 'web-playground:examples:controls:basic';
     await page.goto('/examples-basic.html');
