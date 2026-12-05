@@ -495,6 +495,12 @@ test('vite: plugins are added after the examples plugin; overrides and getOverri
 
   const examplesBuild = await getViteConfig({ command: 'build', mode: 'examples' });
   assert.equal(examplesBuild.base, './', 'the examples site works from any sub-path');
+  // Below these targets Vite 8's CSS minifier rewrites light-dark() into variables resolved at :root /
+  // :host, and a dark section or dark page keeps light tokens (the built e2e "data-theme" spec bites).
+  const libraryBuild = await getViteConfig({ command: 'build', mode: 'production' });
+  for (const [label, buildConfig] of [['examples', examplesBuild], ['library', libraryBuild]]) {
+    assert.deepEqual(buildConfig.build.cssTarget, ['chrome123', 'edge123', 'firefox128', 'safari18'], `the ${label} build keeps light-dark()`);
+  }
 });
 
 test('vite: with library: false a plain build refuses to run, the examples build still runs', async () => {

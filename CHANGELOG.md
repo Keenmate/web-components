@@ -22,6 +22,17 @@ The 1.0.0 cycle: `/publish release` promotes this section to `1.0.0`.
 
 ### Changed
 
+- **Vite 8 (BREAKING).** The settled Vite range is `^8.4.1` (was `^7.3.8`): the `vite` peer, the
+  range `kmwc new` writes, and the one `kmwc doctor` holds a repo to (C-TE-15) — a repo on Vite 7
+  now fails `deps` until it runs `npm i -D vite@^8.4.1`. Vite 8 bundles with Rolldown and minifies
+  CSS with Lightning CSS; a component's library build keeps its exports, UMD wrapper and
+  `dist/style.css` (checked on web-multiselect: same exports, its e2e green). Vite 8 no longer
+  installs esbuild, so the `npm approve-scripts esbuild` step is gone from `kmwc new`'s "Next:".
+- **Built CSS targets the first browsers with `light-dark()`** — Chrome / Edge 123, Firefox 128,
+  Safari 18 (`build.cssTarget`, library and examples builds). Without it, Vite 8's CSS minifier
+  rewrites every `light-dark()` into `--lightningcss-light` / `-dark` variables, which resolve
+  where a token is defined (`:root`, `:host`) rather than where it's used: on the examples site a
+  `data-theme="dark"` section on a light page kept the light colours.
 - **`kmwc new` depends on core's `latest`, not its `rc`.** Without a sibling core checkout the
   scaffold asked npm for `@keenmate/web-components-core@rc`. Since core 1.0.0 that tag can be
   behind `latest`, or point at the next major's pre-release. It now asks for `latest`, and offline

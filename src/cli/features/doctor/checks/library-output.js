@@ -34,7 +34,7 @@ function getPackageDistTargets(packageJson) {
 }
 
 /**
- * package.json targets the library build won't produce (Vite 7 names the CSS after the
+ * package.json targets the library build won't produce (Vite 6+ names the CSS after the
  * package unless kmwc.library.cssFileName says otherwise).
  */
 export function getLibraryOutputMismatches(packageJson, library) {

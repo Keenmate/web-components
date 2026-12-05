@@ -141,8 +141,7 @@ node src/cli/kmwc.js doctor --root ../web-<x>   # read-only check of a sibling
 
 Before finishing a change to the kit or a template: `npm test`, `npm run
 test:e2e`, `npm run check:contract` and the playground doctor must pass, and a new kit feature gets a
-spec in `playground/e2e/devkit.spec.ts`. `esbuild`'s postinstall may need
-`npm approve-scripts esbuild` after a fresh install.
+spec in `playground/e2e/devkit.spec.ts`.
 
 **Releasing:** `/publish rc|release|patch|minor|major` (`.claude/commands/publish.md`)
 prepares a release — version, CHANGELOG, gates, package check, commit — and

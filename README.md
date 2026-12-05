@@ -126,7 +126,7 @@ table is stale. Prefixes mirror the reserved-prefix table in the rulebook's
 ## Install
 
 ```
-npm i -D @keenmate/web-components-devkit vite@^7.3.8
+npm i -D @keenmate/web-components-devkit vite@^8.4.1
 ```
 
 The test and build tools (`vite`, `vitest`, `happy-dom`, `jsdom`, `@playwright/test`) and

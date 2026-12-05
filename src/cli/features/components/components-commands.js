@@ -27,7 +27,7 @@ function renderNextSteps(result) {
   const nextSteps = [
     // A prefix the rulebook already reserves for this package needs no reservation.
     result.isRulebookPrefix ? null : `Reserve the prefix "${result.prefix}" in BlissFramework guidelines/web-components/base-variables.md (and component-intake.md).`,
-    `cd ${relative(process.cwd(), result.targetPath) || '.'} && npm install && npm approve-scripts esbuild   # Vite's bundler needs its install script (allowScripts, like every repo)`,
+    `cd ${relative(process.cwd(), result.targetPath) || '.'} && npm install`,
     'npm run build        # check:vars + CEM analyze + typecheck + vite — commit the generated custom-elements.json & co.',
     `npm run dev          # http://localhost:${result.devPort}`,
     'Give it colours: an `accent` pair in the devkit components.json (one per repo), then npx kmwc social-image — commit social.png',

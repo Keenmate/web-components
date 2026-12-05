@@ -148,7 +148,7 @@ test('doctor e2e: config and dependencies', () => {
     const { errors } = checkRepo(repo);
     assert.ok(findLine(errors, /^\[config\] package\.json has no "kmwc" section/));
     assert.ok(findLine(errors, /^\[dependencies\] @keenmate\/web-components-devkit is not a devDependency/));
-    assert.ok(findLine(errors, /^\[dependencies\] vite \^5\.4\.0 — the devkit settles \^7\.\d+\.\d+ \(rulebook C-TE-15\)/));
+    assert.ok(findLine(errors, /^\[dependencies\] vite \^5\.4\.0 — the devkit settles \^8\.\d+\.\d+ \(rulebook C-TE-15\)/));
   });
   withRepo({ kmwc: { title: '', tagline: '', prefix: '', ports: {}, examples: {} } }, (repo) => {
     const { warnings } = checkRepo(repo);

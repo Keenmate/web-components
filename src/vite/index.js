@@ -22,7 +22,7 @@ import { getKmwcConfig } from '../managers/config-manager.js';
 import { getDevkitPackageJson } from '../providers/devkit-provider.js';
 import { generateBuildDefines, getLibraryOutputFileName } from '../mappers/config-mappers.js';
 import { DEVKIT_ROOT } from '../devkit-root.js';
-import { DEV_SERVER_HOST, DEV_SERVER_ROOT_PATH, FIXTURE_PAGE_CONTRACT, NON_PAGE_HTML_FILES } from '../constants.js';
+import { CSS_BUILD_TARGETS, DEV_SERVER_HOST, DEV_SERVER_ROOT_PATH, FIXTURE_PAGE_CONTRACT, NON_PAGE_HTML_FILES } from '../constants.js';
 import { loadPeerModule } from '../providers/peer-modules-provider.js';
 import { isAbsoluteUrl, mapToPathWithoutLeadingSlash, mapToPosixPath, mapToUrlWithoutTrailingSlash } from '../helpers/url.js';
 import { PAGE_CONFIG_GLOBAL, PAGE_MODES } from '../examples/constants.js';
@@ -270,9 +270,11 @@ export function defineComponentConfig(presetConfig = {}) {
         ? {
             outDir: config.examples.outDir,
             emptyOutDir: true,
+            cssTarget: CSS_BUILD_TARGETS,
             rollupOptions: { input: getExamplePages(config) },
           }
         : {
+            cssTarget: CSS_BUILD_TARGETS,
             sourcemap: library.shouldEmitSourcemap,
             lib: {
               entry: resolve(config.root, library.entry),

@@ -21,7 +21,7 @@ Every field is optional. Defaults are derived from the package.
     "entry": "src/index.ts",                     // default
     "globalName": "MultiSelect",                 // UMD global
     "fileName": "multiselect",                   // → dist/multiselect.js + .umd.js
-    "cssFileName": "style",                      // default; keeps dist/style.css on Vite 7
+    "cssFileName": "style",                      // default; keeps dist/style.css (Vite 6+ names it after the package)
     "shouldEmitTypes": true,                     // rolled-up .d.ts (typesPluginConfig to tune)
     "shouldEmitSourcemap": false,
     "external": []
@@ -247,6 +247,11 @@ The devkit's `package.json` is the one place the test and build tool versions ar
 no lower than the devkit's — and the same `engines.node`; `kmwc doctor` reports anything else
 under `deps` (rulebook `testing.md` → "Tool versions", C-TE-15), in workspace packages too. A new
 major is a devkit release first, then a bump in each repo. `kmwc new` writes the current ranges.
+
+Built CSS (the library and the examples site) targets Chrome / Edge 123, Firefox 128 and Safari 18
+(`build.cssTarget`): the first browsers with `light-dark()`. Below them Vite 8's CSS minifier rewrites
+`light-dark()` into variables that resolve where a token is defined, so a `data-theme="dark"`
+section would keep light tokens.
 
 Unit tests: happy-dom is the default environment, jsdom per file where happy-dom lacks the API
 (`attachInternals`, adopted stylesheets, strict CSS values) — rulebook `testing.md` → "Unit tests".

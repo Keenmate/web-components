@@ -100,7 +100,7 @@ export function mapKmwcConfig(packageJson, { root, registryEntry = null, ruleboo
       fileName: library.fileName || id,
       formats: library.formats || ['es', 'umd'],
       // Vite 6+ names lib CSS after the package; keep the historical `style.css`
-      // so consumers importing `dist/style.css` don't break on the Vite 7 move.
+      // so consumers importing `dist/style.css` don't break on the Vite 6+ default.
       cssFileName: library.cssFileName || 'style',
       shouldEmitTypes: library.shouldEmitTypes ?? true,
       typesPluginConfig: library.typesPluginConfig || {},

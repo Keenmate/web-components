@@ -97,6 +97,15 @@ export const MANIFEST_SCHEMA_URL = 'https://schemas.keenmate.dev/component-varia
 export const DEV_SERVER_HOST = '127.0.0.1';
 
 /**
+ * The browsers the built CSS is written for — the first ones with light-dark() (Chrome / Edge 123,
+ * Firefox 120, Safari 17.5), at the floor the components state. Vite 8's CSS minifier (Lightning
+ * CSS) lowers light-dark() for anything older into --lightningcss-light / -dark variables, which
+ * resolve where a token is defined (:root, :host) instead of where it's used: a data-theme="dark"
+ * section can no longer flip the tokens.
+ */
+export const CSS_BUILD_TARGETS = ['chrome123', 'edge123', 'firefox128', 'safari18'];
+
+/**
  * The dev server answers this path with `{ root }`, the checkout it serves. Playwright reuses any
  * server already on the port — another checkout's (a git worktree, a second clone) would be
  * tested in place of this one — so the e2e preset asks first (playwright/dev-server-check.js).

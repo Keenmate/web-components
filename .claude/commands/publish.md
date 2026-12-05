@@ -152,7 +152,7 @@ Run, in order — every one must pass:
 
 If anything fails, **stop and report**. Do not proceed to commit. The user fixes the regression (or decides to fixme the spec) before the publish flow can continue.
 
-If Playwright complains that chromium isn't installed, suggest `cd playground && npx playwright install chromium` and stop. If esbuild's postinstall was blocked after a fresh install, suggest `npm approve-scripts esbuild` and stop.
+If Playwright complains that chromium isn't installed, suggest `cd playground && npx playwright install chromium` and stop.
 
 ### 8. Build the package [per-repo]
 
