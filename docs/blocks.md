@@ -96,14 +96,15 @@ Names below use a multiselect (`#picker`); every id is the page's to choose, uni
 ```html
 <kmwc-demo>
     <web-multiselect id="picker"></web-multiselect>
-    <div class="log-panel" id="picker-log" data-kmwc-event-log="picker: change, open, close"></div>
+    <div class="log-panel" id="picker-log" data-empty="(nothing yet)" data-kmwc-event-log="picker: change, open, close"></div>
     <div class="controls">
         <button type="button" data-kmwc-clear="picker-log">Clear log</button>
     </div>
 </kmwc-demo>
 ```
 
-- One line per event: its name and its `detail` as JSON. `.log-panel--dark` for a console look.
+- One line per event: its name and its `detail` as JSON. `data-empty` is shown while it's empty;
+  `.log-panel--dark` for a console look.
 - A line the page writes itself (a computed summary) goes through `appendLogLine()` from
   `@keenmate/web-components-devkit/examples` — never an `innerHTML` template.
 
@@ -142,7 +143,7 @@ Names below use a multiselect (`#picker`); every id is the page's to choose, uni
             <div class="output-label">value:</div>
             <pre data-kmwc-value-readout="bu05-picker"></pre>
         </div>
-        <div class="log-panel" id="bu05-log" data-kmwc-event-log="bu05-picker: change"></div>
+        <div class="log-panel" id="bu05-log" data-empty="(nothing yet)" data-kmwc-event-log="bu05-picker: change"></div>
     </kmwc-demo>
 </div>
 ```

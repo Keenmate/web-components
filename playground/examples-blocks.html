@@ -52,7 +52,7 @@
         its name and <code>detail</code>. <code>data-kmwc-clear="&lt;log id&gt;"</code> empties it.</p>
     <kmwc-demo>
         <web-playground id="bb-log-subject" label="Click to log"></web-playground>
-        <div class="log-panel" id="bb-log" data-kmwc-event-log="bb-log-subject: change"></div>
+        <div class="log-panel" id="bb-log" data-empty="(click the component)" data-kmwc-event-log="bb-log-subject: change"></div>
         <div class="controls">
             <button type="button" data-kmwc-clear="bb-log">Clear log</button>
         </div>
@@ -91,7 +91,7 @@
             <div class="output-label">isActive:</div>
             <pre data-kmwc-value-readout="bb-full" data-kmwc-property="isActive"></pre>
         </div>
-        <div class="log-panel" id="bb-full-log" data-kmwc-event-log="bb-full: change"></div>
+        <div class="log-panel" id="bb-full-log" data-empty="(nothing yet)" data-kmwc-event-log="bb-full: change"></div>
     </kmwc-demo>
 </div>
 
