@@ -1,7 +1,7 @@
 /**
  * The platform's modifier key in specs. Core's `Mod` is ⌘ on Apple platforms and Ctrl elsewhere,
  * decided in the page: the page setting `window.components.os`, else Client Hints, then
- * `navigator.platform`, then the user agent (core environment.ts `getOS` / `detectOS`, 2aa5627).
+ * `navigator.platform`, then the user agent (core environment.ts `getOS` / `detectOS`, da94380).
  * Playwright's WebKit keeps a Mac user agent on every host but reports the host in
  * `navigator.platform`, and Playwright's `ControlOrMeta` follows the host — so a spec asks the page,
  * in core's order.
