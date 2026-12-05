@@ -64,6 +64,13 @@ The 1.0.0 cycle: `/publish release` promotes this section to `1.0.0`.
   stay forced and only the kit flips. The switch never sets `window.components.theme` itself,
   because that would override every `theme-source` demo on the page.
 
+### Fixed
+
+- **A `.controls` row under a component no longer touches it.** The row only had a bottom margin
+  (it was meant to sit above a demo), so buttons placed under a picker sat flush against it
+  (web-multiselect BU10). A row that follows another element now keeps 0.75rem from it; the
+  margins collapse with a paragraph's or heading's, so rows after text keep their spacing.
+
 ### Internal
 
 - **Every command and flag is defined once** (`src/cli/command-definitions.js`, the shape of

@@ -748,6 +748,7 @@ Legend: ✅ asserted · ⚠ partial / weak · 👟 runs only (would pass if brok
 | KIT-CSS-11 | No example page wider than a phone (390px and 320px), long code breaks | ✅ | high | DK:645-702; DK:1121-1129 (`check-pages` at 320) |
 | KIT-CSS-12 | Kit chrome fixed (theme switch top right, nav tab right edge) and stays in place while scrolling | ⚠ | low | Positions are only checked relative to each other (DK:67) and under the sheet (DK:131). Nothing asserts that they stay visible after scrolling |
 | KIT-CSS-13 | Neutral fills keep their own text colour under a light primary | ✅ | low | DK:965-980 |
+| KIT-CSS-14 | A `.controls` row under a component or field keeps 0.75rem from it; after a paragraph / heading the margins collapse (spacing unchanged) | ✅ | medium | devkit.spec.ts "a .controls row under a component keeps its distance…" (mutation: margin-top 0 → gap 0, fails) |
 | KIT-MOTION-1 | Reduced motion: page scroll not smoothed (`scroll-behavior: auto`) | ❌ | low | base.css:244-246. No test |
 | KIT-MOTION-2 | Reduced motion: chapter nav opens without a transition | ❌ | low | chapter-nav.css:174-176. No test |
 | KIT-MOTION-3 | Reduced motion: index card doesn't lift | ✅ | low | DK:346-356 |

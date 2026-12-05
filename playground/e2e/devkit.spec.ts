@@ -530,6 +530,26 @@ test.describe('examples kit', () => {
     expect(hrefs).toEqual(['#twin-chapter', '#twin-chapter-2', '#kept-id']);
   });
 
+  test('a .controls row under a component keeps its distance; after a paragraph the spacing is the paragraph\'s', async ({ page }) => {
+    await page.addInitScript(() => {
+      document.addEventListener('DOMContentLoaded', () => {
+        document.querySelector('.container')!.insertAdjacentHTML(
+          'beforeend',
+          '<div class="card" id="row-spacing"><web-playground id="row-field"></web-playground><div class="controls" id="row-under-field"><button type="button">Jump</button></div>' +
+            '<p id="row-text">Text above a row.</p><div class="controls" id="row-under-text"><button type="button">Go</button></div></div>'
+        );
+      });
+    });
+    await page.goto('/examples-basic.html');
+    const getGap = (aboveSelector: string, rowSelector: string) =>
+      page.evaluate(([above, row]) => document.querySelector(row)!.getBoundingClientRect().top - document.querySelector(above)!.getBoundingClientRect().bottom, [aboveSelector, rowSelector]);
+    // BU10 in web-multiselect: the jump buttons sat flush against the picker.
+    expect(await getGap('#row-field', '#row-under-field')).toBeGreaterThanOrEqual(11);
+    const paragraphMargin = await page.locator('#row-text').evaluate((paragraph) => parseFloat(getComputedStyle(paragraph).marginBottom));
+    expect(paragraphMargin).toBeGreaterThan(12);
+    expect(await getGap('#row-text', '#row-under-text'), 'margins collapse: no extra space after a paragraph').toBeCloseTo(paragraphMargin, 0);
+  });
+
   test('controls persistence writes checkbox: / value: ids and still restores the pre-rc20 chk: / val: ones', async ({ page }) => {
     const storageKey = 'web-playground:examples:controls:basic';
     await page.goto('/examples-basic.html');

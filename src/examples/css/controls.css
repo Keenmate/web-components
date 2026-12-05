@@ -60,6 +60,13 @@
         align-items: center;
     }
 
+    /* A row under something — buttons below a component or a field — keeps its distance from it.
+       The margins collapse with the sibling's, so a row after a paragraph or heading is unchanged;
+       only a sibling without a bottom margin (a component, a field) gains the space. */
+    * + .controls {
+        margin-top: 0.75rem;
+    }
+
     .controls label,
     .toggle-label {
         display: inline-flex;
