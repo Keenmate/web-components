@@ -8,7 +8,8 @@ browser check, the release gate, the link-preview card, and the scaffolder.
 
 ```
 kmwc sync [--check]           regenerate Dockerfile, nginx.conf, Makefile, .dockerignore, the
-                              CLAUDE.md devkit block, .gitignore entries, missing standard scripts
+                              GitHub Release workflow, the CLAUDE.md devkit block, .gitignore
+                              entries, missing standard scripts
 kmwc doctor [--json]          devkit checks + package contents + the rulebook's *.checks.sh suites
                               (exit 1 on errors). --verbose lists passes, --no-rulebook skips the
                               suites, --no-pack skips the package-contents check, --offline the
@@ -44,6 +45,15 @@ make targets go in `Makefile.local`, which the generated Makefile includes at
 the end. Per-developer overrides (`DOCKER_RUNNER`, `IMAGE_PORT`) go in
 `.makefile.env`. `make publish` / `make publish-rc` run `kmwc check-release`
 and the e2e suite before building and publishing.
+
+A repo that publishes a package also gets `.github/workflows/release.yml`: pushing a version tag
+(`git push origin v1.2.0`, after `npm publish`) creates the GitHub Release, its text the version's
+`release-notes/<version>.md` (else its CHANGELOG section; neither fails the run), named
+`<package> v1.2.0`, a pre-release for `-rcN`, with a link to the version on npm. In a monorepo the
+notes come from the package whose `files` ships them (`packages/web-dropzone/release-notes/`). A tag
+pushed before the workflow existed: GitHub → Actions → "GitHub Release" → Run workflow, with the
+tag. Nothing is built or published there. A private repo (a showcase) gets no workflow;
+`kmwc.sync.skippedFiles: [".github/workflows/release.yml"]` opts out.
 `make image-build` / `image-run` build and run the examples site's container
 image; `make image-logs` follows its logs and `make image-push` pushes it to the
 registry in `IMAGE_NAME` (default `registry.keenmate.dev/<id>-examples:prod`; log

@@ -167,7 +167,7 @@ export default defineComponentConfig();
 ```
 
 ```
-npx kmwc sync      # Dockerfile, nginx.conf, Makefile, .dockerignore, CLAUDE.md block, scripts
+npx kmwc sync      # Dockerfile, nginx.conf, Makefile, .dockerignore, release workflow, CLAUDE.md block, scripts
 npx kmwc doctor    # the devkit's checks + the rulebook's *.checks.sh suites
 npm run dev        # the example site on kmwc.ports.dev, with the kit on every page
 ```
@@ -180,7 +180,7 @@ npm run dev        # the example site on kmwc.ports.dev, with the kit on every p
 | Examples helpers | `@keenmate/web-components-devkit/examples` → `attachControlsPersistence`, `renderExamplesIndex`, `appendLogLine` | `examples-controls-store.js`, 150 lines of inline index-page CSS |
 | Playwright preset | `@keenmate/web-components-devkit/playwright` → `definePlaywrightConfig()` | per-repo `playwright.config.ts` |
 | e2e base test + helpers | `/playwright` → `test` (page-error guard, console, fixed clock), `loadFixture`, recorders, contrast, `VIEWPORTS`; `/fixtures` → `markFixtureReady`, `attachEventRecorder` | 8 copies of `e2e/fixtures.ts`, 4 of the contrast maths, 4 page-side fixture kits |
-| Generated files | `kmwc sync` | hand-edited `Dockerfile`, `nginx.conf`, `Makefile`, `.dockerignore` |
+| Generated files | `kmwc sync` | hand-edited `Dockerfile`, `nginx.conf`, `Makefile`, `.dockerignore`; GitHub Releases by hand (none existed) |
 | Standard check | `kmwc doctor` (devkit checks + the rulebook's `*.checks.sh`) | — |
 | Manifest check | `kmwc check-vars` | 3 diverged `check-variable-manifest.mjs` |
 | Release gate | `kmwc check-release` (used by `make publish` / `publish-rc`) | — |

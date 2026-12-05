@@ -6,6 +6,15 @@ The 1.0.0 cycle: `/publish release` promotes this section to `1.0.0`.
 
 ### Added
 
+- **GitHub Releases from the release notes.** `kmwc sync` writes `.github/workflows/release.yml` in
+  every repo that publishes a package (none of the component repos had a GitHub Release, only
+  tags). Pushing a version tag after `npm publish` creates the release: named `<package> vX.Y.Z`,
+  its text `release-notes/<version>.md` (else the version's CHANGELOG section; with neither the run
+  fails and says so), a pre-release for `-rcN`, with a link to the version on npm. In a monorepo the
+  notes come from the package whose `files` ships them (`packages/web-dropzone/release-notes/`). A
+  tag pushed before the workflow existed is released by hand: Actions → "GitHub Release" → Run
+  workflow, with the tag. Nothing is built or published in CI. A private repo gets no workflow;
+  `kmwc.sync.skippedFiles` opts out. Doctor's generated-files check reports a missing or edited one.
 - **Doctor warns when a component's core range is behind** — the warning the devkit range already
   had. `@keenmate/web-components-core` is read from `peerDependencies`, else `dependencies` (the
   range consumers install against), and a range that starts below core's newest published version
