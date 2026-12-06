@@ -75,13 +75,23 @@
 
 <div class="card">
     <h2>BB05 · A whole demo section</h2>
-    <p>The blocks together — switches and buttons above the component, its read-out and log below — is what most
-        sections of a component's example page are. Copy it, rename the ids, swap the tag and the attributes.</p>
+    <p>The blocks together — a control panel and the buttons that call the component above it, its read-out and
+        log below — is what most sections of a component's example page are. The panel's common actions (Clear log,
+        Reset) sit in its top-end corner, <code>.control-actions</code>, like a pure-admin card's actions. Copy it,
+        rename the ids, swap the tag and the attributes.</p>
     <kmwc-demo>
-        <div class="controls">
-            <label>label <input type="text" id="bb-full-label" value="The whole section" data-kmwc-attribute="bb-full:label"></label>
-            <label><input type="checkbox" id="bb-full-active" data-kmwc-attribute="bb-full:active"> <code>active</code></label>
-            <button type="button" class="push-end" data-kmwc-clear="bb-full-log">Clear log</button>
+        <div class="control-row">
+            <div class="control-group">
+                <label for="bb-full-label"><code>label</code></label>
+                <input type="text" id="bb-full-label" value="The whole section" data-kmwc-attribute="bb-full:label">
+            </div>
+            <fieldset class="control-group">
+                <legend>State</legend>
+                <label><input type="checkbox" id="bb-full-active" data-kmwc-attribute="bb-full:active"> <code>active</code></label>
+            </fieldset>
+            <div class="control-actions">
+                <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="bb-full-log">Clear log</button>
+            </div>
         </div>
         <div class="controls">
             <button type="button" data-kmwc-call="bb-full: toggleAttribute('active')"><code>toggleAttribute('active')</code></button>
@@ -116,10 +126,15 @@
     </p>
 
     <kmwc-demo>
-        <div class="controls">
-            <label><input type="checkbox" id="bs-skip-keyboard"> skip <code>keyboard</code> scrolls</label>
-            <label><input type="checkbox" id="bs-center-api" checked> centre <code>api</code> jumps</label>
-            <button type="button" class="push-end" data-kmwc-clear="bs-log">Clear log</button>
+        <div class="control-row">
+            <fieldset class="control-group">
+                <legend><code>beforeScrollCallback</code></legend>
+                <label><input type="checkbox" id="bs-skip-keyboard"> skip <code>keyboard</code> scrolls</label>
+                <label><input type="checkbox" id="bs-center-api" checked> centre <code>api</code> jumps</label>
+            </fieldset>
+            <div class="control-actions">
+                <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="bs-log">Clear log</button>
+            </div>
         </div>
         <div class="field-row field-row--align-end">
             <div class="field-grow">

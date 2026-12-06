@@ -99,8 +99,12 @@ Many switches for one component: named columns instead of one long row.
             <label><input type="radio" name="sel-dir" id="sel-dir-ltr" value="ltr" checked data-kmwc-attribute="picker:dir"> ltr</label>
             <label><input type="radio" name="sel-dir" id="sel-dir-rtl" value="rtl" data-kmwc-attribute="picker:dir"> rtl</label>
         </fieldset>
+        <div class="control-actions">
+            <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="picker-log">Clear log</button>
+        </div>
     </div>
     <web-multiselect id="picker"></web-multiselect>
+    <div class="log-panel" id="picker-log" data-empty="(nothing yet)" data-kmwc-event-log="picker: change"></div>
 </kmwc-demo>
 ```
 
@@ -110,6 +114,11 @@ Many switches for one component: named columns instead of one long row.
 - Name the columns by what they change (selection, the field, the dropdown), not by type.
 - An attribute that is **on by default** gets `value="true" data-kmwc-unchecked="false"` and starts
   `checked`; one that is off by default just `value="true"`.
+- The panel's **common actions** — Clear log, Reset — go in a `.control-actions` as the row's last
+  item: they take its top-end corner, level with the headings (pure-admin's card actions). With a
+  title, the same `.control-actions` follows it in a `.controls-header`
+  (`<div class="controls-header"><h3>Settings</h3><div class="control-actions">…</div></div>`).
+  Buttons that call the component are not common actions: they stay in the row above it.
 - No background, like `.controls`; a frame comes from a `.demo-area` around the whole demo.
 - Live: the playground's BB07 (web-multiselect's selection & input mode).
 
@@ -181,7 +190,9 @@ multiselects (BB06).
 ```html
 <kmwc-demo>
     <div class="controls">
-        <button type="button" data-kmwc-clear="picker-log">Clear log</button>
+        <div class="control-actions">
+            <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="picker-log">Clear log</button>
+        </div>
     </div>
     <web-multiselect id="picker"></web-multiselect>
     <div class="log-panel" id="picker-log" data-empty="(nothing yet)" data-kmwc-event-log="picker: change, open, close"></div>
@@ -190,8 +201,8 @@ multiselects (BB06).
 
 - One line per event: its name and its `detail` as JSON. `data-empty` is shown while it's empty;
   `.log-panel--dark` for a console look.
-- "Clear log" is a button, so it goes above with the others (`.push-end` puts it at the end of a
-  row of switches).
+- "Clear log" is a common action: a `.control-actions` at the end of the row above the component
+  (the top-end corner of a control panel, block 2b).
 - A line the page writes itself (a computed summary) goes through `appendLogLine()` from
   `@keenmate/web-components-devkit/examples` — never an `innerHTML` template.
 
@@ -217,10 +228,15 @@ multiselects (BB06).
     <h2>BU05 · Picking and reading back</h2>
     <p>Switch the mode, pick a few, jump — the read-out and the log follow.</p>
     <kmwc-demo>
-        <div class="controls">
-            <label><input type="checkbox" id="bu05-multiple" value="true" data-kmwc-unchecked="false"
-                data-kmwc-attribute="bu05-picker:multiple"> <code>multiple</code></label>
-            <button type="button" class="push-end" data-kmwc-clear="bu05-log">Clear log</button>
+        <div class="control-row">
+            <fieldset class="control-group">
+                <legend>Selection</legend>
+                <label><input type="checkbox" id="bu05-multiple" value="true" data-kmwc-unchecked="false"
+                    data-kmwc-attribute="bu05-picker:multiple"> <code>multiple</code></label>
+            </fieldset>
+            <div class="control-actions">
+                <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="bu05-log">Clear log</button>
+            </div>
         </div>
         <div class="controls">
             <button type="button" data-kmwc-call="bu05-picker: open(); scrollToIndex(40)"><code>open()</code> + <code>scrollToIndex(40)</code></button>
@@ -235,7 +251,8 @@ multiselects (BB06).
 </div>
 ```
 
-Switches and buttons above, the component, then what it reports.
+The control panel (its common actions in the top-end corner), the buttons that call the component,
+the component, then what it reports. Live: the playground's BB05.
 
 ## 7. Theming controls
 
@@ -247,7 +264,9 @@ Switches and buttons above, the component, then what it reports.
         <output for="picker-gap"></output>
         <label>accent <input type="color" id="picker-accent" value="#3b82f6" data-kmwc-css-start-is-default
             data-kmwc-css-variable="--ms-accent-color" data-kmwc-css-target="#picker"></label>
-        <button type="button" class="btn-secondary push-end" data-kmwc-css-variables-reset>Reset</button>
+        <div class="control-actions">
+            <button type="button" class="btn-secondary btn-sm" data-kmwc-css-variables-reset>Reset</button>
+        </div>
     </div>
     <web-multiselect id="picker"></web-multiselect>
     <pre class="log-panel" data-kmwc-css-variables-readout></pre>

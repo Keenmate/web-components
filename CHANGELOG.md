@@ -26,8 +26,10 @@ The 1.0.0 cycle: `/publish release` promotes this section to `1.0.0`.
   each a `<legend>` over its checkboxes or radios: the headings sit on one line, the columns wrap to
   rows on a phone, a screen reader announces each group by its legend, and the switches keep the
   text size (only `.control-group > label` / `> legend` get the small heading style now — every
-  existing group has its label as a direct child). `docs/blocks.md` block 2b; the playground's BB07
-  is web-multiselect's BU01 rebuilt with it.
+  existing group has its label as a direct child). Its common actions (Clear log, Reset) go in a
+  `.control-actions` — the row's top-end corner, or after the title in a `.controls-header`, like
+  pure-admin's card actions. A `.log-panel` after a read-out or a component keeps 0.75rem from it.
+  `docs/blocks.md` block 2b; the playground's BB05 and BB07 (web-multiselect's BU01 rebuilt).
 - **GitHub Releases from the release notes.** `kmwc sync` writes `.github/workflows/release.yml` in
   every repo that publishes a package (none of the component repos had a GitHub Release, only
   tags). Pushing a version tag after `npm publish` creates the release: named `<package> vX.Y.Z`,

@@ -60,10 +60,11 @@
         align-items: center;
     }
 
-    /* A row under something — buttons below a component, columns below a log — keeps its distance
-       from it. The margins collapse with the sibling's, so a row after a paragraph or heading is
-       unchanged; only a sibling without a bottom margin (a component, a log panel) gains the space. */
-    * + :is(.controls, .field-row) {
+    /* A row or a log under something — buttons below a component, columns below a log, the log
+       below a read-out — keeps its distance from it. The margins collapse with the sibling's, so one
+       after a paragraph or heading is unchanged; only a sibling without a bottom margin (a component,
+       a log panel, a read-out) gains the space. */
+    * + :is(.controls, .field-row, .log-panel) {
         margin-top: 0.75rem;
     }
 
@@ -154,6 +155,17 @@
     .control-row:has(> fieldset.control-group) {
         align-items: flex-start;
         column-gap: 2rem;
+    }
+
+    /* A panel's common actions (Clear log, Reset) — pure-admin's .pa-card__actions: pinned to the
+       end. In a .controls-header after the title; as the last item of a .control-row or .controls
+       they take the panel's top-end corner, level with the column headings. */
+    .control-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+        margin-inline-start: auto;
     }
 
     fieldset.control-group {

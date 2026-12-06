@@ -554,6 +554,24 @@ test.describe('examples kit', () => {
     await expect(page.locator('#bb-log .log-line')).toContainText('"isActive": true');
     await page.getByRole('button', { name: 'Clear log' }).first().click();
     await expect(page.locator('#bb-log .log-line')).toHaveCount(0);
+
+    // BB05: the panel's common actions sit in its top-end corner, level with the column headings;
+    // the log keeps its distance from the read-out above it.
+    const actions = await page.locator('#bb-full-log').evaluate(() => {
+      const row = document.querySelector('.control-row:has(#bb-full-active)')!;
+      const box = (element: Element) => element.getBoundingClientRect();
+      const log = document.getElementById('bb-full-log')!;
+      return {
+        actionsRight: box(row.querySelector('.control-actions')!).right,
+        rowRight: box(row).right,
+        actionsTop: box(row.querySelector('.control-actions')!).top,
+        headingTop: box(row.querySelector('legend')!).top,
+        logGap: box(log).top - box(log.previousElementSibling!).bottom,
+      };
+    });
+    expect(actions.actionsRight).toBeCloseTo(actions.rowRight, 0);
+    expect(Math.abs(actions.actionsTop - actions.headingTop)).toBeLessThan(4);
+    expect(actions.logGap).toBeGreaterThanOrEqual(11);
     await page.evaluate(() => localStorage.clear());
   });
 

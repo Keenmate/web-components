@@ -173,7 +173,7 @@ request), so pages load no highlighter; its colours are kit tokens
   <div class="controls">
       <label><input type="checkbox" id="multiple" data-kmwc-attribute="picker:multiple" data-kmwc-unchecked="false" value="true"> multiple</label>
       <button type="button" data-kmwc-call="picker: open(); scrollToValue('item-40')">Jump to item 40</button>
-      <button type="button" class="push-end" data-kmwc-clear="picker-log">Clear log</button>
+      <div class="control-actions"><button type="button" class="btn-secondary btn-sm" data-kmwc-clear="picker-log">Clear log</button></div>
   </div>
   <web-multiselect id="picker"></web-multiselect>
   <div class="log-panel" id="picker-log" data-empty="(nothing yet)" data-kmwc-event-log="picker: change, open, close"></div>
