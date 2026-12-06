@@ -126,7 +126,8 @@
     }
 
     /* Control group — a label stacked over an input/select; rows of them wrap
-       via `.control-row`. */
+       via `.control-row`. A control panel's column is a <fieldset class="control-group">:
+       its <legend> is the column's heading, its checkboxes / radios keep the text size. */
     .control-row {
         display: flex;
         flex-wrap: wrap;
@@ -141,10 +142,45 @@
         gap: 0.25rem;
     }
 
-    .control-group label {
+    .control-group > label,
+    .control-group > legend {
         font-size: 0.75rem;
         color: var(--kmwc-text-color-2);
         font-weight: 500;
+    }
+
+    /* A row of control-panel columns: headings on one line (columns differ in length), more air
+       between the columns than between label-over-field groups. */
+    .control-row:has(> fieldset.control-group) {
+        align-items: flex-start;
+        column-gap: 2rem;
+    }
+
+    fieldset.control-group {
+        border: none;
+        margin: 0;
+        padding: 0;
+        min-width: 0;
+    }
+
+    /* A legend is laid out apart from the fieldset's flex column; float + full width put it in
+       line, as the group's first row (the gap below it comes from the flex gap). */
+    fieldset.control-group > legend {
+        float: left;
+        width: 100%;
+        padding: 0;
+        margin-bottom: 0.25rem;
+    }
+
+    /* The column's checkboxes and radios — a heading over a short list. */
+    .control-group > label:has(> input:is([type="checkbox"], [type="radio"])) {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: inherit;
+        font-weight: inherit;
+        color: inherit;
+        cursor: pointer;
     }
 
     /* Control panel — a theming page's settings card: `.controls-header` (title

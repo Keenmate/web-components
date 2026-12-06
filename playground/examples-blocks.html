@@ -162,6 +162,58 @@
     </kmwc-demo>
 </div>
 
+<div class="card">
+    <h2>BB07 · A control panel: web-multiselect's selection &amp; input mode</h2>
+    <p>
+        Many switches for one component, in named columns: a <code>.control-row</code> of
+        <code>&lt;fieldset class="control-group"&gt;</code>s, each a <code>&lt;legend&gt;</code> over its checkboxes or
+        radios. The columns wrap to rows on a narrow screen, a screen reader announces each group by its legend, and
+        every control sets the component's attribute itself (<code>data-kmwc-attribute</code>;
+        <code>data-kmwc-unchecked="false"</code> for an attribute that is on by default). web-multiselect's BU01,
+        rebuilt.
+    </p>
+    <kmwc-demo>
+        <div class="control-row">
+            <fieldset class="control-group">
+                <legend>Selection</legend>
+                <label><input type="checkbox" id="sel-multiple" value="true" data-kmwc-unchecked="false" checked data-kmwc-attribute="ex-selection:multiple"> <code>multiple</code></label>
+                <label><input type="checkbox" id="sel-close" value="true" data-kmwc-attribute="ex-selection:close-on-select"> <code>close-on-select</code></label>
+            </fieldset>
+            <fieldset class="control-group">
+                <legend>Field</legend>
+                <label><input type="checkbox" id="sel-clear" value="true" data-kmwc-attribute="ex-selection:show-clear"> <code>show-clear</code> (✕)</label>
+                <label><input type="checkbox" id="sel-counter" value="true" data-kmwc-attribute="ex-selection:show-counter"> <code>show-counter</code></label>
+                <label><input type="checkbox" id="sel-search" value="true" data-kmwc-unchecked="false" checked data-kmwc-attribute="ex-selection:enable-search"> <code>enable-search</code></label>
+            </fieldset>
+            <fieldset class="control-group">
+                <legend>Dropdown</legend>
+                <label title="Scrolling the page closes the open dropdown, like a native select."><input type="checkbox" id="sel-close-scroll" value="true" data-kmwc-unchecked="false" checked data-kmwc-attribute="ex-selection:close-on-scroll"> <code>close-on-scroll</code></label>
+            </fieldset>
+            <fieldset class="control-group">
+                <legend><code>dir</code></legend>
+                <label><input type="radio" name="sel-dir" id="sel-dir-ltr" value="ltr" checked data-kmwc-attribute="ex-selection:dir"> ltr</label>
+                <label><input type="radio" name="sel-dir" id="sel-dir-rtl" value="rtl" data-kmwc-attribute="ex-selection:dir"> rtl</label>
+            </fieldset>
+        </div>
+        <web-multiselect id="ex-selection" value-member="value" display-value-member="label"></web-multiselect>
+        <script type="module" data-kmwc-show>
+            // Not a top-level await: a built page bundles its module scripts, and waiting at the top would
+            // hold back the import that defines the element.
+            customElements.whenDefined('web-multiselect').then(() => {
+                const picker = document.getElementById('ex-selection');
+                picker.options = [
+                    { value: 'js', label: 'JavaScript' },
+                    { value: 'ts', label: 'TypeScript' },
+                    { value: 'py', label: 'Python' },
+                    { value: 'php', label: 'PHP', disabled: true },
+                    { value: 'rs', label: 'Rust' },
+                ];
+                picker.setSelected(['js', 'ts']);
+            });
+        </script>
+    </kmwc-demo>
+</div>
+
 <script type="module">
     import '@keenmate/web-multiselect';
     import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples';

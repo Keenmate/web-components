@@ -17,6 +17,7 @@ Names below use a multiselect (`#picker`); every id is the page's to choose, uni
 |---|---|
 | [1. A section](#1-a-section) | the frame every example sits in |
 | [2. Controls above a demo](#2-controls-above-a-demo) | switches that set the component's attributes |
+| [2b. A control panel](#2b-a-control-panel) | many switches, in named columns |
 | [3. Actions for a component](#3-actions-for-a-component) | buttons that call its methods |
 | [4. A demo with its event log](#4-a-demo-with-its-event-log) | showing what it fires |
 | [5. A value read-out](#5-a-value-read-out) | showing what it holds |
@@ -43,6 +44,9 @@ component, what they watch goes below.
   (rulebook `example-pages.md`).
 - `<kmwc-demo>` shows its markup live **and** as the code block below it — never copy a demo into
   a `.code-block` by hand. A `<script type="module" data-kmwc-show>` inside it runs and is shown.
+- A demo script never `await`s at its top level: a built page bundles its module scripts, and a
+  top-level `await customElements.whenDefined(…)` holds back the import that defines the element —
+  the page works on the dev server and stays blank when built. `whenDefined(…).then(…)` instead.
 
 ## 2. Controls above a demo
 
@@ -70,6 +74,44 @@ component, what they watch goes below.
 - The control follows the attribute back when the component changes it (a click that toggles it).
 - Every control has an `id`: controls persistence (`attachControlsPersistence('<page>')` in the
   page script) remembers the row across reloads.
+
+## 2b. A control panel
+
+Many switches for one component: named columns instead of one long row.
+
+```html
+<kmwc-demo>
+    <div class="control-row">
+        <fieldset class="control-group">
+            <legend>Selection</legend>
+            <label><input type="checkbox" id="sel-multiple" value="true" data-kmwc-unchecked="false" checked
+                data-kmwc-attribute="picker:multiple"> <code>multiple</code></label>
+            <label><input type="checkbox" id="sel-close" value="true" data-kmwc-attribute="picker:close-on-select"> <code>close-on-select</code></label>
+        </fieldset>
+        <fieldset class="control-group">
+            <legend>Field</legend>
+            <label><input type="checkbox" id="sel-clear" value="true" data-kmwc-attribute="picker:show-clear"> <code>show-clear</code></label>
+            <label><input type="checkbox" id="sel-search" value="true" data-kmwc-unchecked="false" checked
+                data-kmwc-attribute="picker:enable-search"> <code>enable-search</code></label>
+        </fieldset>
+        <fieldset class="control-group">
+            <legend><code>dir</code></legend>
+            <label><input type="radio" name="sel-dir" id="sel-dir-ltr" value="ltr" checked data-kmwc-attribute="picker:dir"> ltr</label>
+            <label><input type="radio" name="sel-dir" id="sel-dir-rtl" value="rtl" data-kmwc-attribute="picker:dir"> rtl</label>
+        </fieldset>
+    </div>
+    <web-multiselect id="picker"></web-multiselect>
+</kmwc-demo>
+```
+
+- A `<fieldset class="control-group">` per column, its `<legend>` the heading: the headings sit on
+  one line, the columns wrap to rows on a narrow screen, and a screen reader announces each group
+  by its legend (radios belong in one — `dir` above).
+- Name the columns by what they change (selection, the field, the dropdown), not by type.
+- An attribute that is **on by default** gets `value="true" data-kmwc-unchecked="false"` and starts
+  `checked`; one that is off by default just `value="true"`.
+- No background, like `.controls`; a frame comes from a `.demo-area` around the whole demo.
+- Live: the playground's BB07 (web-multiselect's selection & input mode).
 
 ## The order: press above, watch below
 

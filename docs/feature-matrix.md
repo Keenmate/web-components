@@ -754,6 +754,7 @@ Legend: ✅ asserted · ⚠ partial / weak · 👟 runs only (would pass if brok
 | KIT-CSS-13 | Neutral fills keep their own text colour under a light primary | ✅ | low | DK:965-980 |
 | KIT-CSS-14 | A `.controls` row under a component or field keeps 0.75rem from it; after a paragraph / heading the margins collapse (spacing unchanged) | ✅ | medium | devkit.spec.ts "a .controls row under a component keeps its distance…" (mutation: margin-top 0 → gap 0, fails) |
 | KIT-CSS-15 | A `.field-row` after a log keeps 0.75rem; `.field-row--align-end` puts its columns' last elements level whatever wraps above them | ✅ | medium | devkit.spec "columns under a log…" (mutations: no :is(.field-row) → gap fails; align-items stretch → level fails) |
+| KIT-CSS-16 | A control panel (`.control-row` of `fieldset.control-group` + `legend`): headings on one line, switches at text size, no fieldset border, columns wrap on a phone | ✅ | medium | devkit.spec "a control panel…" (dev + built; mutations: bottom-align → fails, inherited small size → fails) |
 | KIT-MOTION-1 | Reduced motion: page scroll not smoothed (`scroll-behavior: auto`) | ❌ | low | base.css:244-246. No test |
 | KIT-MOTION-2 | Reduced motion: chapter nav opens without a transition | ❌ | low | chapter-nav.css:174-176. No test |
 | KIT-MOTION-3 | Reduced motion: index card doesn't lift | ✅ | low | DK:346-356 |

@@ -191,7 +191,7 @@ test.describe('examples kit', () => {
     await expect(input).toBeFocused();
     await expect(page.locator('.kmwc-spotlight__home-heading').first()).toHaveText('Basic Usage · this page');
     // Every section of every page (a new page or section changes this number).
-    await expect(items).toHaveCount(57);
+    await expect(items).toHaveCount(58);
     const lastIndex = String((await items.count()) - 1);
     expect(await page.evaluate(() => document.body.style.overflow)).toBe('hidden'); // body scroll locked
 
@@ -345,7 +345,7 @@ test.describe('examples kit', () => {
     const listbox = dialog.getByRole('listbox');
     await expect(input).toHaveAttribute('aria-controls', (await listbox.getAttribute('id'))!);
     const options = listbox.getByRole('option');
-    await expect(options).toHaveCount(57);
+    await expect(options).toHaveCount(58);
 
     // The input names the active row, and only that row is selected — the class alone says nothing to a screen reader.
     const expectActiveRow = async (index: number) => {
@@ -359,10 +359,10 @@ test.describe('examples kit', () => {
     await expectActiveRow(1);
     await page.keyboard.press('End');
     await expectActiveRow((await options.count()) - 1);
-    await expect(options.nth(50)).toBeInViewport(); // the list scrolls to the active row
+    await expect(options.last()).toBeInViewport(); // the list scrolls to the active row
 
     const liveRegion = dialog.locator('[aria-live="polite"]');
-    await expect(liveRegion).toHaveText('57 chapters');
+    await expect(liveRegion).toHaveText('58 chapters');
     await input.fill('summary');
     await expect(liveRegion).toHaveText('1 chapters');
     await input.fill('no such chapter');
@@ -554,6 +554,35 @@ test.describe('examples kit', () => {
     await expect(page.locator('#bb-log .log-line')).toContainText('"isActive": true');
     await page.getByRole('button', { name: 'Clear log' }).first().click();
     await expect(page.locator('#bb-log .log-line')).toHaveCount(0);
+    await page.evaluate(() => localStorage.clear());
+  });
+
+  test('a control panel: fieldset columns with legends on one line, normal-size switches, wrapping on a phone, wired to the component', async ({ page }) => {
+    await page.goto('/examples-blocks.html');
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    const panel = page.locator('.control-row:has(#sel-multiple)');
+    const getStyles = () =>
+      panel.evaluate((row) => ({
+        legendTops: [...row.querySelectorAll('legend')].map((legend) => Math.round(legend.getBoundingClientRect().top)),
+        legendSize: parseFloat(getComputedStyle(row.querySelector('legend')!).fontSize),
+        switchSize: parseFloat(getComputedStyle(row.querySelector('fieldset > label')!).fontSize),
+        border: getComputedStyle(row.querySelector('fieldset')!).borderTopStyle,
+      }));
+    const desktop = await getStyles();
+    expect(new Set(desktop.legendTops).size, 'every heading on one line').toBe(1);
+    expect(desktop.switchSize, 'switches keep the text size; only the heading is small').toBeGreaterThan(desktop.legendSize);
+    expect(desktop.border).toBe('none');
+
+    const picker = page.locator('#ex-selection');
+    await expect(picker).toHaveAttribute('multiple', 'true');
+    await page.locator('#sel-multiple').uncheck();
+    await expect(picker).toHaveAttribute('multiple', 'false'); // on by default: unticked says so
+    await page.locator('#sel-dir-rtl').check();
+    await expect(picker).toHaveAttribute('dir', 'rtl');
+
+    await page.setViewportSize(VIEWPORTS.phonePortrait);
+    expect(new Set((await getStyles()).legendTops).size, 'the columns wrap to rows').toBeGreaterThan(1);
     await page.evaluate(() => localStorage.clear());
   });
 
