@@ -152,6 +152,23 @@ test.describe('examples kit on fixture pages', () => {
     await page.evaluate(() => (window as any).fixture.controlsPersistence.clear());
   });
 
+  test('demo wiring: Reset puts the panel controls back to their markup values, and the attributes follow; controls outside stay', async ({ page }) => {
+    await loadFixture(page, 'demo-wiring');
+    const probe = page.locator('#probe');
+    await page.locator('#dw-multiple').check();
+    await page.locator('#dw-disabled').check();
+    await page.locator('#dw-mode').selectOption('count');
+    await page.locator('#dw-label').fill('Changed');
+    await page.locator('#dw-reset').click();
+    await expect(page.locator('#dw-multiple')).not.toBeChecked();
+    await expect(page.locator('#dw-mode')).toHaveValue('');
+    await expect(probe).toHaveAttribute('multiple', 'false');
+    await expect(probe).not.toHaveAttribute('disabled');
+    await expect(probe).not.toHaveAttribute('display-mode');
+    await expect(page.locator('#dw-label'), 'outside the panel: not reset').toHaveValue('Changed');
+    await page.evaluate(() => (window as any).fixture.controlsPersistence.clear());
+  });
+
   test('test fixtures stay bare (no kit injected)', async ({ page }) => {
     await loadFixture(page, 'fixture');
     await expect(page.locator('#subject .pg__label')).toHaveText('fixture');

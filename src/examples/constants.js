@@ -182,7 +182,7 @@ export const VALUE_READOUT_ATTRIBUTES = {
 
 /**
  * Demo wiring (demo-wiring.js): a button calls a component's methods, a control sets one of its
- * attributes, a log panel lists its events, a button empties an element.
+ * attributes, a log panel lists its events, a button empties an element, a button resets a panel.
  */
 export const DEMO_WIRING_ATTRIBUTES = {
   call: 'data-kmwc-call',
@@ -191,6 +191,7 @@ export const DEMO_WIRING_ATTRIBUTES = {
   unchecked: 'data-kmwc-unchecked',
   eventLog: 'data-kmwc-event-log',
   clear: 'data-kmwc-clear',
+  reset: 'data-kmwc-reset',
 };
 
 /** <kmwc-demo> output (rendered at build time by page-composer.js) + the kit's copy button. */

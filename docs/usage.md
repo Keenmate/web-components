@@ -275,7 +275,7 @@ drive a part by hand. Types: `src/examples/index.d.ts`.
 | `attachDemoCopyButtons(root?)`, `attachStackedTables(root?)`, `renderVersionBadges(root?)` | Copy buttons, phone-stacked tables, version badges |
 | `attachCssVariableControls(root?)`, `renderCssVariablesText()` | the `data-kmwc-css-variable` controls, their readout, reset and font link (mounted automatically) |
 | `attachValueReadouts(root?)`, `renderValueText(value)` | `<pre data-kmwc-value-readout>` kept on an element's property (mounted automatically) |
-| `attachDemoWiring(root?)`, `parseCallSpec(text)` | `data-kmwc-call` buttons, `data-kmwc-attribute` controls, `data-kmwc-event-log` panels, `data-kmwc-clear` buttons (mounted automatically; call it for controls and logs added later — call and clear buttons work anywhere) |
+| `attachDemoWiring(root?)`, `parseCallSpec(text)` | `data-kmwc-call` buttons, `data-kmwc-attribute` controls, `data-kmwc-event-log` panels, `data-kmwc-clear` and `data-kmwc-reset` buttons (mounted automatically; call it for controls and logs added later — call and clear buttons work anywhere) |
 | `attachWidthReadouts(root?)` | keep every `.width-readout[data-kmwc-width-readout]` on the live width of what it measures (mounted automatically; call it for readouts added later) |
 | `setTheme(theme)`, `getSavedTheme()` | `light` \| `dark` \| `auto` on `<html data-theme>`, remembered |
 | `searchChapters(chapters, query)`, `hasMatchingField(fields, needle)`, `renderHighlightedText(text, needle)` | the spotlight's search (core's standard search: accents and case ignored) |

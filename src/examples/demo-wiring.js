@@ -27,6 +27,9 @@
  * - `data-kmwc-event-log`: a `.log-panel` gets a line per event (space- or comma-separated
  *   names) — the event's name and its `detail` (appendLogLine).
  * - `data-kmwc-clear`: on click, empties the element with that id (a log panel, a readout).
+ * - `data-kmwc-reset`: on click, puts every control in its `.control-panel` (or in the element
+ *   whose id it names) back to the value its markup started with and fires `input` / `change`, so
+ *   the attributes, CSS variables and saved values follow.
  *
  * Calls and clears are one document listener, so markup added later works without a remount;
  * attribute controls and logs attach in mountExamplesKit() (call attachDemoWiring() again for
@@ -42,6 +45,8 @@ const SET_STEP_PATTERN = /^([A-Za-z_$][\w$]*)\s*=\s*([\s\S]+)$/;
 const ATTRIBUTE_NAME_PATTERN = /^[A-Za-z][\w:.-]*$/;
 const EVENT_NAMES_SEPARATOR = /[\s,]+/;
 const CLOSING_BRACKETS = { '(': ')', '[': ']', '{': '}' };
+const CONTROL_PANEL_SELECTOR = '.control-panel';
+const FORM_CONTROL_SELECTOR = 'input, select, textarea';
 
 const attachedControls = new WeakSet();
 const attachedLogs = new WeakSet();
@@ -162,6 +167,29 @@ function handleWiringClick(event) {
   if (clearButton) {
     const targetId = clearButton.getAttribute(DEMO_WIRING_ATTRIBUTES.clear);
     getTarget(DEMO_WIRING_ATTRIBUTES.clear, targetId, targetId).replaceChildren();
+    return;
+  }
+  const resetButton = event.target.closest?.(`[${DEMO_WIRING_ATTRIBUTES.reset}]`);
+  if (resetButton) resetControls(getResetScope(resetButton));
+}
+
+/** The controls a reset button puts back: those of the element it names, else of its control panel. */
+function getResetScope(button) {
+  const scopeId = button.getAttribute(DEMO_WIRING_ATTRIBUTES.reset);
+  if (scopeId) return getTarget(DEMO_WIRING_ATTRIBUTES.reset, scopeId, scopeId);
+  const panel = button.closest(CONTROL_PANEL_SELECTOR);
+  if (!panel) throw new Error(`kmwc: ${DEMO_WIRING_ATTRIBUTES.reset} — the button is in no ${CONTROL_PANEL_SELECTOR}; name the element to reset`);
+  return panel;
+}
+
+/** Every control back to its markup value, announced as the reader's change would be. */
+function resetControls(scope) {
+  for (const control of scope.querySelectorAll(FORM_CONTROL_SELECTOR)) {
+    if (control.type === 'checkbox' || control.type === 'radio') control.checked = control.defaultChecked;
+    else if (control.localName === 'select') for (const option of control.options) option.selected = option.defaultSelected;
+    else control.value = control.defaultValue;
+    control.dispatchEvent(new Event('input', { bubbles: true }));
+    control.dispatchEvent(new Event('change', { bubbles: true }));
   }
 }
 

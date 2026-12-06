@@ -117,7 +117,7 @@ export function renderCssVariablesText(controls?: Element[]): string;
 export function attachValueReadouts(root?: ParentNode): void;
 /** A value as a readout shows it: pretty-printed JSON, `undefined` spelled out, else its text. */
 export function renderValueText(value: unknown): string;
-/** Wire `data-kmwc-call` buttons (call a component's methods), `data-kmwc-attribute` controls (set one of its attributes), `data-kmwc-event-log` panels (log its events) and `data-kmwc-clear` buttons. Idempotent; mounted automatically. */
+/** Wire `data-kmwc-call` buttons (call a component's methods), `data-kmwc-attribute` controls (set one of its attributes), `data-kmwc-event-log` panels (log its events), `data-kmwc-clear` buttons and `data-kmwc-reset` buttons (a control panel back to its markup values). Idempotent; mounted automatically. */
 export function attachDemoWiring(root?: ParentNode): void;
 /** `data-kmwc-call`'s text → the target id and its steps; throws on a step that isn't `method(literals)` or `property = literal`. */
 export function parseCallSpec(text: string): { targetId: string; steps: Array<{ kind: 'call'; name: string; args: unknown[] } | { kind: 'set'; name: string; value: unknown }> };

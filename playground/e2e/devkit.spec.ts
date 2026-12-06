@@ -555,23 +555,32 @@ test.describe('examples kit', () => {
     await page.getByRole('button', { name: 'Clear log' }).first().click();
     await expect(page.locator('#bb-log .log-line')).toHaveCount(0);
 
-    // BB05: the panel's common actions sit in its top-end corner, level with the column headings;
-    // the log keeps its distance from the read-out above it.
-    const actions = await page.locator('#bb-full-log').evaluate(() => {
-      const row = document.querySelector('.control-row:has(#bb-full-active)')!;
-      const box = (element: Element) => element.getBoundingClientRect();
+    // BB05: a control panel framed like a pure-admin card — header (title … actions at its end), the
+    // columns, footer (actions at its end); Reset puts the switches back; the log keeps its distance.
+    const panel = page.locator('.control-panel:has(#bb-full-active)');
+    const layout = await panel.evaluate((element) => {
+      const box = (selector: string) => element.querySelector(selector)!.getBoundingClientRect();
       const log = document.getElementById('bb-full-log')!;
       return {
-        actionsRight: box(row.querySelector('.control-actions')!).right,
-        rowRight: box(row).right,
-        actionsTop: box(row.querySelector('.control-actions')!).top,
-        headingTop: box(row.querySelector('legend')!).top,
-        logGap: box(log).top - box(log.previousElementSibling!).bottom,
+        headerActionsRight: box('.control-panel__header .control-actions').right,
+        footerActionsRight: box('.control-panel__footer .control-actions').right,
+        panelRight: element.getBoundingClientRect().right,
+        titleLeft: box('.control-panel__title').left,
+        titleSize: parseFloat(getComputedStyle(element.querySelector('.control-panel__title')!).fontSize),
+        panelLeft: element.getBoundingClientRect().left,
+        logGap: log.getBoundingClientRect().top - log.previousElementSibling!.getBoundingClientRect().bottom,
       };
     });
-    expect(actions.actionsRight).toBeCloseTo(actions.rowRight, 0);
-    expect(Math.abs(actions.actionsTop - actions.headingTop)).toBeLessThan(4);
-    expect(actions.logGap).toBeGreaterThanOrEqual(11);
+    expect(layout.headerActionsRight).toBeCloseTo(layout.panelRight, 0);
+    expect(layout.footerActionsRight).toBeCloseTo(layout.panelRight, 0);
+    expect(layout.titleLeft).toBeCloseTo(layout.panelLeft, 0);
+    expect(layout.titleSize, 'a label for the switches, not a section heading (.card h3)').toBeLessThan(16);
+    expect(layout.logGap).toBeGreaterThanOrEqual(11);
+    await page.locator('#bb-full-label').fill('Changed');
+    await expect(page.locator('#bb-full')).toHaveAttribute('label', 'Changed');
+    await panel.getByRole('button', { name: 'Reset' }).click();
+    await expect(page.locator('#bb-full-label')).toHaveValue('The whole section');
+    await expect(page.locator('#bb-full')).toHaveAttribute('label', 'The whole section');
     await page.evaluate(() => localStorage.clear());
   });
 

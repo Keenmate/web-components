@@ -76,21 +76,32 @@
 <div class="card">
     <h2>BB05 · A whole demo section</h2>
     <p>The blocks together — a control panel and the buttons that call the component above it, its read-out and
-        log below — is what most sections of a component's example page are. The panel's common actions (Clear log,
-        Reset) sit in its top-end corner, <code>.control-actions</code>, like a pure-admin card's actions. Copy it,
+        log below — is what most sections of a component's example page are. The panel is framed like a pure-admin
+        card: a header with its title and actions (Reset puts every switch back, <code>data-kmwc-reset</code>), the
+        columns, a footer with its actions (Clear log). Copy it,
         rename the ids, swap the tag and the attributes.</p>
     <kmwc-demo>
-        <div class="control-row">
-            <div class="control-group">
-                <label for="bb-full-label"><code>label</code></label>
-                <input type="text" id="bb-full-label" value="The whole section" data-kmwc-attribute="bb-full:label">
+        <div class="control-panel">
+            <div class="control-panel__header">
+                <h3 class="control-panel__title">Settings</h3>
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-kmwc-reset>Reset</button>
+                </div>
             </div>
-            <fieldset class="control-group">
-                <legend>State</legend>
-                <label><input type="checkbox" id="bb-full-active" data-kmwc-attribute="bb-full:active"> <code>active</code></label>
-            </fieldset>
-            <div class="control-actions">
-                <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="bb-full-log">Clear log</button>
+            <div class="control-row">
+                <div class="control-group">
+                    <label for="bb-full-label"><code>label</code></label>
+                    <input type="text" id="bb-full-label" value="The whole section" data-kmwc-attribute="bb-full:label">
+                </div>
+                <fieldset class="control-group">
+                    <legend>State</legend>
+                    <label><input type="checkbox" id="bb-full-active" data-kmwc-attribute="bb-full:active"> <code>active</code></label>
+                </fieldset>
+            </div>
+            <div class="control-panel__footer">
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="bb-full-log">Clear log</button>
+                </div>
             </div>
         </div>
         <div class="controls">
@@ -126,14 +137,21 @@
     </p>
 
     <kmwc-demo>
-        <div class="control-row">
-            <fieldset class="control-group">
-                <legend><code>beforeScrollCallback</code></legend>
+        <div class="control-panel">
+            <div class="control-panel__header">
+                <h3 class="control-panel__title"><code>beforeScrollCallback</code></h3>
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-kmwc-reset>Reset</button>
+                </div>
+            </div>
+            <div class="controls">
                 <label><input type="checkbox" id="bs-skip-keyboard"> skip <code>keyboard</code> scrolls</label>
                 <label><input type="checkbox" id="bs-center-api" checked> centre <code>api</code> jumps</label>
-            </fieldset>
-            <div class="control-actions">
-                <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="bs-log">Clear log</button>
+            </div>
+            <div class="control-panel__footer">
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="bs-log">Clear log</button>
+                </div>
             </div>
         </div>
         <div class="field-row field-row--align-end">
@@ -188,27 +206,35 @@
         rebuilt.
     </p>
     <kmwc-demo>
-        <div class="control-row">
-            <fieldset class="control-group">
-                <legend>Selection</legend>
-                <label><input type="checkbox" id="sel-multiple" value="true" data-kmwc-unchecked="false" checked data-kmwc-attribute="ex-selection:multiple"> <code>multiple</code></label>
-                <label><input type="checkbox" id="sel-close" value="true" data-kmwc-attribute="ex-selection:close-on-select"> <code>close-on-select</code></label>
-            </fieldset>
-            <fieldset class="control-group">
-                <legend>Field</legend>
-                <label><input type="checkbox" id="sel-clear" value="true" data-kmwc-attribute="ex-selection:show-clear"> <code>show-clear</code> (✕)</label>
-                <label><input type="checkbox" id="sel-counter" value="true" data-kmwc-attribute="ex-selection:show-counter"> <code>show-counter</code></label>
-                <label><input type="checkbox" id="sel-search" value="true" data-kmwc-unchecked="false" checked data-kmwc-attribute="ex-selection:enable-search"> <code>enable-search</code></label>
-            </fieldset>
-            <fieldset class="control-group">
-                <legend>Dropdown</legend>
-                <label title="Scrolling the page closes the open dropdown, like a native select."><input type="checkbox" id="sel-close-scroll" value="true" data-kmwc-unchecked="false" checked data-kmwc-attribute="ex-selection:close-on-scroll"> <code>close-on-scroll</code></label>
-            </fieldset>
-            <fieldset class="control-group">
-                <legend><code>dir</code></legend>
-                <label><input type="radio" name="sel-dir" id="sel-dir-ltr" value="ltr" checked data-kmwc-attribute="ex-selection:dir"> ltr</label>
-                <label><input type="radio" name="sel-dir" id="sel-dir-rtl" value="rtl" data-kmwc-attribute="ex-selection:dir"> rtl</label>
-            </fieldset>
+        <div class="control-panel">
+            <div class="control-panel__header">
+                <h3 class="control-panel__title">Selection &amp; input mode</h3>
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-kmwc-reset>Reset</button>
+                </div>
+            </div>
+            <div class="control-row">
+                <fieldset class="control-group">
+                    <legend>Selection</legend>
+                    <label><input type="checkbox" id="sel-multiple" value="true" data-kmwc-unchecked="false" checked data-kmwc-attribute="ex-selection:multiple"> <code>multiple</code></label>
+                    <label><input type="checkbox" id="sel-close" value="true" data-kmwc-attribute="ex-selection:close-on-select"> <code>close-on-select</code></label>
+                </fieldset>
+                <fieldset class="control-group">
+                    <legend>Field</legend>
+                    <label><input type="checkbox" id="sel-clear" value="true" data-kmwc-attribute="ex-selection:show-clear"> <code>show-clear</code> (✕)</label>
+                    <label><input type="checkbox" id="sel-counter" value="true" data-kmwc-attribute="ex-selection:show-counter"> <code>show-counter</code></label>
+                    <label><input type="checkbox" id="sel-search" value="true" data-kmwc-unchecked="false" checked data-kmwc-attribute="ex-selection:enable-search"> <code>enable-search</code></label>
+                </fieldset>
+                <fieldset class="control-group">
+                    <legend>Dropdown</legend>
+                    <label title="Scrolling the page closes the open dropdown, like a native select."><input type="checkbox" id="sel-close-scroll" value="true" data-kmwc-unchecked="false" checked data-kmwc-attribute="ex-selection:close-on-scroll"> <code>close-on-scroll</code></label>
+                </fieldset>
+                <fieldset class="control-group">
+                    <legend><code>dir</code></legend>
+                    <label><input type="radio" name="sel-dir" id="sel-dir-ltr" value="ltr" checked data-kmwc-attribute="ex-selection:dir"> ltr</label>
+                    <label><input type="radio" name="sel-dir" id="sel-dir-rtl" value="rtl" data-kmwc-attribute="ex-selection:dir"> rtl</label>
+                </fieldset>
+            </div>
         </div>
         <web-multiselect id="ex-selection" value-member="value" display-value-member="label"></web-multiselect>
         <script type="module" data-kmwc-show>

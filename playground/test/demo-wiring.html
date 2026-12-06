@@ -9,6 +9,11 @@
          and its open() resolves on a later task — a call button has to wait for both. -->
     <kmwc-probe id="probe"></kmwc-probe>
 
+    <div class="control-panel" id="dw-panel">
+    <div class="control-panel__header">
+        <h3 class="control-panel__title">Probe</h3>
+        <div class="control-actions"><button type="button" id="dw-reset" data-kmwc-reset>Reset</button></div>
+    </div>
     <div class="controls">
         <label><input type="checkbox" id="dw-multiple" value="true" data-kmwc-attribute="probe:multiple" data-kmwc-unchecked="false"> multiple</label>
         <label><input type="checkbox" id="dw-disabled" data-kmwc-attribute="probe:disabled"> disabled</label>
@@ -17,6 +22,7 @@
             <option value="chips">chips</option>
             <option value="count">count</option>
         </select>
+    </div>
     </div>
     <input id="dw-label" value="Start" data-kmwc-attribute="probe:label">
     <label><input type="radio" name="dw-size" id="dw-size-small" value="small" checked data-kmwc-attribute="probe:size"> small</label>

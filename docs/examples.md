@@ -164,6 +164,9 @@ request), so pages load no highlighter; its colours are kit tokens
     An empty value removes the attribute.
   - `data-kmwc-event-log="picker: change, open"` on a `.log-panel` logs each event with its
     `detail`; `data-kmwc-clear="<id>"` on a button empties that element.
+  - `data-kmwc-reset` on a button puts every control of its `.control-panel` (or of the element
+    whose id it names) back to its markup value and fires `input` / `change`, so the attributes,
+    CSS variables and saved values follow — the Reset in a control panel's header.
 
   A mistake (no such element or method, a step that isn't a call) is reported as a page error
   naming the attribute, so `kmwc check-pages` and the e2e guard catch it. What stays a page

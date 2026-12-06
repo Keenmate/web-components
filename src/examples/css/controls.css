@@ -157,9 +157,51 @@
         column-gap: 2rem;
     }
 
-    /* A panel's common actions (Clear log, Reset) — pure-admin's .pa-card__actions: pinned to the
-       end. In a .controls-header after the title; as the last item of a .control-row or .controls
-       they take the panel's top-end corner, level with the column headings. */
+    /* Control panel — the switches for one demo, framed like a pure-admin card without its fill:
+       an optional __header (a __title, then its .control-actions — Reset), the .control-row(s) of
+       columns, an optional __footer (.control-actions — Clear log). Hairlines, no background. */
+    .control-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+    }
+
+    .control-panel > .control-row {
+        margin-bottom: 0;
+    }
+
+    .control-panel__header,
+    .control-panel__footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 0.75rem;
+    }
+
+    .control-panel__header {
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid var(--kmwc-border-color);
+    }
+
+    .control-panel__footer {
+        padding-top: 0.5rem;
+        border-top: 1px solid var(--kmwc-border-color);
+    }
+
+    /* Beats `.card h3` (a section's sub-heading): a panel title is a label for the switches. */
+    .control-panel__header > .control-panel__title {
+        margin: 0;
+        padding: 0;
+        border: none;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--kmwc-text-color-1);
+    }
+
+    /* A panel's common actions (Reset, Clear log) — pure-admin's .pa-card__actions: pinned to the
+       end of a .control-panel__header / __footer (or a .controls-header after its title, or the
+       last item of a .control-row / .controls). */
     .control-actions {
         display: flex;
         flex-wrap: wrap;
