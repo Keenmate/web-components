@@ -17,7 +17,7 @@ The 1.0.0 cycle: `/publish release` promotes this section to `1.0.0`.
   `.log-panel` logs the events with their `detail`, `data-kmwc-clear` empties an element. A
   mistake is a page error naming the attribute (check-pages and the e2e guard report it).
   `docs/blocks.md` (in the package) is the list of demo templates every example page copies — a
-  section, controls above, actions under, event log, read-out, theming controls, a resize frame;
+  section, controls, actions, event log, read-out, theming controls, a resize frame;
   a unit test checks each block's attributes, calls and ids against the kit. The playground's
   new "Building blocks" page (BB01–BB05) is their live version; the scaffold's
   BU01 uses the attributes instead of its page script; `docs/examples.md` → "Demo wiring", the
@@ -88,8 +88,9 @@ The 1.0.0 cycle: `/publish release` promotes this section to `1.0.0`.
   keeps 0.75rem from it; the margins collapse with a paragraph's or heading's, so rows after text
   keep their spacing. New `.field-row--align-end`: columns that end with their component line it up
   even when one column's buttons wrap to a second row (two pickers side by side, buttons above).
-  `docs/blocks.md` adds the rule it came from: a component that opens a dropdown comes last, under
-  everything the reader presses or watches.
+  `docs/blocks.md` sets the order every demo follows: what the reader presses (switches, buttons)
+  goes above the component — a dropdown would cover anything under it — and what they watch (the
+  read-out, the log) below.
 
 ### Internal
 

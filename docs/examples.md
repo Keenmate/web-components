@@ -172,13 +172,11 @@ request), so pages load no highlighter; its colours are kit tokens
   ```html
   <div class="controls">
       <label><input type="checkbox" id="multiple" data-kmwc-attribute="picker:multiple" data-kmwc-unchecked="false" value="true"> multiple</label>
+      <button type="button" data-kmwc-call="picker: open(); scrollToValue('item-40')">Jump to item 40</button>
+      <button type="button" class="push-end" data-kmwc-clear="picker-log">Clear log</button>
   </div>
   <web-multiselect id="picker"></web-multiselect>
-  <div class="controls">
-      <button type="button" data-kmwc-call="picker: open(); scrollToValue('item-40')">Jump to item 40</button>
-      <button type="button" data-kmwc-clear="picker-log">Clear log</button>
-  </div>
-  <div class="log-panel" id="picker-log" data-kmwc-event-log="picker: change, open, close"></div>
+  <div class="log-panel" id="picker-log" data-empty="(nothing yet)" data-kmwc-event-log="picker: change, open, close"></div>
   ```
 - **Resize frame:** a container-responsive demo goes in a `.resize-frame` — a dashed box
   the reader drags narrower or wider by its bottom-right handle, so the component reacts

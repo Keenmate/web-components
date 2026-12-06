@@ -27,18 +27,18 @@
 </div>
 
 <div class="card">
-    <h2>BB02 · Actions under a component</h2>
+    <h2>BB02 · Actions for a component</h2>
     <p>Buttons that call the component: <code>data-kmwc-call="&lt;id&gt;: method(args); property = value"</code>. The steps
         run in order and each is awaited, so <code>open(); scrollToIndex(55)</code> scrolls after the list is open. Arguments
         are literals (numbers, <code>true</code> / <code>false</code> / <code>null</code>, quoted strings, JSON).
-        <code>data-kmwc-call-output="&lt;id&gt;"</code> shows the last result. A row under a component keeps its distance
-        from it.</p>
+        <code>data-kmwc-call-output="&lt;id&gt;"</code> shows the last result. Buttons go above the component, what it
+        reports below — a component that opens a dropdown would cover anything under it.</p>
     <kmwc-demo>
-        <web-playground id="bb-actions" label="Call me"></web-playground>
         <div class="controls">
             <button type="button" data-kmwc-call="bb-actions: toggleAttribute('active')" data-kmwc-call-output="bb-actions-result"><code>toggleAttribute('active')</code></button>
             <button type="button" data-kmwc-call="bb-actions: label = 'Set by a button'"><code>label = …</code></button>
         </div>
+        <web-playground id="bb-actions" label="Call me"></web-playground>
         <div class="output">
             <div class="output-label">Result:</div>
             <pre id="bb-actions-result">(press the first button)</pre>
@@ -51,11 +51,11 @@
     <p>A <code>.log-panel</code> with <code>data-kmwc-event-log="&lt;id&gt;: change, open"</code> gets a line per event —
         its name and <code>detail</code>. <code>data-kmwc-clear="&lt;log id&gt;"</code> empties it.</p>
     <kmwc-demo>
-        <web-playground id="bb-log-subject" label="Click to log"></web-playground>
-        <div class="log-panel" id="bb-log" data-empty="(click the component)" data-kmwc-event-log="bb-log-subject: change"></div>
         <div class="controls">
             <button type="button" data-kmwc-clear="bb-log">Clear log</button>
         </div>
+        <web-playground id="bb-log-subject" label="Click to log"></web-playground>
+        <div class="log-panel" id="bb-log" data-empty="(click the component)" data-kmwc-event-log="bb-log-subject: change"></div>
     </kmwc-demo>
 </div>
 
@@ -75,18 +75,18 @@
 
 <div class="card">
     <h2>BB05 · A whole demo section</h2>
-    <p>The blocks together — controls, the component, actions, a read-out and the log — is what most sections of a
-        component's example page are. Copy it, rename the ids, swap the tag and the attributes.</p>
+    <p>The blocks together — switches and buttons above the component, its read-out and log below — is what most
+        sections of a component's example page are. Copy it, rename the ids, swap the tag and the attributes.</p>
     <kmwc-demo>
         <div class="controls">
             <label>label <input type="text" id="bb-full-label" value="The whole section" data-kmwc-attribute="bb-full:label"></label>
             <label><input type="checkbox" id="bb-full-active" data-kmwc-attribute="bb-full:active"> <code>active</code></label>
+            <button type="button" class="push-end" data-kmwc-clear="bb-full-log">Clear log</button>
         </div>
-        <web-playground id="bb-full"></web-playground>
         <div class="controls">
             <button type="button" data-kmwc-call="bb-full: toggleAttribute('active')"><code>toggleAttribute('active')</code></button>
-            <button type="button" data-kmwc-clear="bb-full-log">Clear log</button>
         </div>
+        <web-playground id="bb-full"></web-playground>
         <div class="output">
             <div class="output-label">isActive:</div>
             <pre data-kmwc-value-readout="bb-full" data-kmwc-property="isActive"></pre>
@@ -99,8 +99,8 @@
     <h2>BB06 · A real component: web-multiselect's scrolling demo</h2>
     <p>
         The blocks on a real page section — web-multiselect's BU10, rebuilt from <code>docs/blocks.md</code>
-        in the dropdown order: the switches, the log and each picker's buttons above it, the pickers last —
-        an open dropdown covers nothing the reader is pressing or watching. Only the demo's own logic (the
+        — switches and each picker's buttons above it, the log below: an open dropdown never covers the buttons
+        that open it. Only the demo's own logic (the
         generated options, the <code>beforeScrollCallback</code>) is a script. Here on the published
         <code>3.0.0-rc04</code>, which still reveals the selected option after a jump (an <code>open</code>
         line follows the <code>api</code> one, and the list goes back to Item 25); web-multiselect fixed that
@@ -121,7 +121,6 @@
             <label><input type="checkbox" id="bs-center-api" checked> centre <code>api</code> jumps</label>
             <button type="button" class="push-end" data-kmwc-clear="bs-log">Clear log</button>
         </div>
-        <div class="log-panel" id="bs-log" data-empty="(open a picker, try the buttons)"></div>
         <div class="field-row field-row--align-end">
             <div class="field-grow">
                 <div class="controls">
@@ -143,6 +142,7 @@
                     enable-virtual-scroll="true" value-member="value" display-value-member="label"></web-multiselect>
             </div>
         </div>
+        <div class="log-panel" id="bs-log" data-empty="(open a picker, try the buttons)"></div>
         <script type="module" data-kmwc-show>
             import { appendLogLine } from '@keenmate/web-components-devkit/examples';
 

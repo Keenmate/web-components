@@ -543,10 +543,10 @@ test.describe('examples kit', () => {
     await expect(controlsSubject).not.toHaveAttribute('active');
     await expect(page.locator('#bb-controls-active')).not.toBeChecked();
 
-    await page.locator('#bb-actions + .controls button').nth(0).click();
+    await page.locator('[data-kmwc-call^="bb-actions:"]').nth(0).click();
     await expect(page.locator('#bb-actions-result')).toHaveText('true');
     await expect(page.locator('#bb-actions')).toHaveAttribute('active', '');
-    await page.locator('#bb-actions + .controls button').nth(1).click();
+    await page.locator('[data-kmwc-call^="bb-actions:"]').nth(1).click();
     await expect(page.locator('#bb-actions .pg__label')).toHaveText('Set by a button'); // a property: the component re-renders
 
     await page.locator('#bb-log-subject').click();
