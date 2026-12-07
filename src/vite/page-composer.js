@@ -218,7 +218,9 @@ function renderCodeTabs(codeParts, demoId, highlightCode) {
 /**
  * Turn every <kmwc-demo> into live markup + the code that produced it.
  * Attributes: `preview-class` (default "demo-area"), `markup-hidden` (show
- * only the scripts' code), `code-hidden` (live only — rarely what you want).
+ * only the scripts' code), `code-hidden` (live only — rarely what you want),
+ * `controls-shown` (a Controls tab with the top-level control panels / rows, which
+ * are otherwise left out of the code — for a page about the controls themselves).
  *
  * One left-to-right scan: whichever starts first — a comment or a demo — is consumed
  * whole. A demo inside a comment is never expanded; a comment inside a demo stays in its
@@ -256,7 +258,11 @@ function renderDemo(attributeText, innerHtml, highlightCode, demoId) {
     const label = shownScripts.length > 1 ? `${DEMO_CODE_TAB_LABELS.script} ${index + 1}` : DEMO_CODE_TAB_LABELS.script;
     codeParts.push({ label, language: 'js', text: mapToDedentedText(script.body) });
   });
-  if (isMarkupShown && controlsHtml.trim()) codeParts.push({ label: DEMO_CODE_TAB_LABELS.controls, language: 'html', text: mapToDedentedText(controlsHtml) });
+  // The controls are the page's own switches — a reader copies the component, not them. A page whose
+  // subject they are (the devkit's building blocks) opts in with `controls-shown`.
+  if (isMarkupShown && 'controlsShown' in attributes && controlsHtml.trim()) {
+    codeParts.push({ label: DEMO_CODE_TAB_LABELS.controls, language: 'html', text: mapToDedentedText(controlsHtml) });
+  }
 
   const previewClass = attributes.previewClass ?? 'demo-area';
   const scriptsHtml = shownScripts.map((script) => `<script${script.attributeText}>${script.body}</script>`).join('\n');

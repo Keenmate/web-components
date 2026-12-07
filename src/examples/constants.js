@@ -213,9 +213,9 @@ export const DEMO_CLASSES = {
   copyButtonCopied: 'kmwc-demo__copy--copied',
 };
 
-/** The tabs a demo's code is split into (page-composer.js): the component markup, each shown script, the controls. */
+/** The tabs a demo's code is split into (page-composer.js): the component markup, each shown script, the controls (`controls-shown` only). */
 export const DEMO_CODE_TAB_LABELS = { markup: 'HTML', script: 'JS', controls: 'Controls' };
-/** A demo's top-level elements with one of these classes go to the Controls tab (blocks.md 2, 2b). */
+/** A demo's top-level elements with one of these classes are its controls (blocks.md 2, 2b): not in the HTML tab. */
 export const DEMO_CONTROL_CLASS_NAMES = ['control-panel', 'controls'];
 /** The Hide code / Show code toggle, and where the choice is kept — one for every demo of every page. */
 export const DEMO_CODE_TOGGLE_LABELS = { hide: 'Hide code', show: 'Show code' };

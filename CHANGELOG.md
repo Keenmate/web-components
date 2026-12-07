@@ -26,8 +26,10 @@
 - **Demo code is tabbed.** A `<kmwc-demo>`'s code was one block per part, the markup first — with a
   control panel above the component that was a 60-line block under every demo. It's now one panel at a
   time under a tab bar: **HTML** (the component and its wrappers, without the top-level controls),
-  **JS** (each shown script; `JS 1`, `JS 2` for several), **Controls** (the top-level `.control-panel`s
-  and `.controls` rows). Arrow keys, Home and End move between tabs (the ARIA tabs pattern).
+  **JS** (each shown script; `JS 1`, `JS 2` for several). The top-level `.control-panel`s and `.controls`
+  rows — the page's own switches, which a reader doesn't copy — stay live but out of the code;
+  `<kmwc-demo controls-shown>` adds them as a **Controls** tab where they are the subject (the
+  playground's Building blocks page). Arrow keys, Home and End move between tabs (the ARIA tabs pattern).
   **Hide code** on the bar collapses the code of every demo on every page and is remembered
   (`kmwc:examples:demo-code-hidden`), for pages under development; a tab of a hidden demo shows its code.
   `attachDemoCodeTabs()` is exported and mounted by the kit.

@@ -163,7 +163,7 @@ test('composer: demo code is tabbed — HTML (the component), JS (each script), 
     ['<div class="field-row"><div class="controls">kept: not top level</div><web-x id="a"></web-x></div>', '<div class="output"><pre></pre></div>'].join('\n')
   );
 
-  const html = renderDemos(`<kmwc-demo>
+  const html = renderDemos(`<kmwc-demo controls-shown>
         <div class="controls" title="a > b"><button>x</button></div>
         <web-x id="a"></web-x>
         <script type="module" data-kmwc-show>one();</script>
@@ -177,6 +177,11 @@ test('composer: demo code is tabbed — HTML (the component), JS (each script), 
   assert.equal((html.match(/kmwc-demo__code-toggle/g) || []).length, 2, 'a Hide code toggle per demo');
   assert.ok(!/<kmwc-demo code-hidden>/.test(html));
   assert.ok(!renderDemos('<kmwc-demo code-hidden><web-x></web-x></kmwc-demo>').includes('role="tab"'), 'code-hidden: no tabs');
+  // Without controls-shown the controls are live but not in the code: the reader copies the component.
+  const defaultHtml = renderDemos('<kmwc-demo><div class="control-panel"><input id="c"></div>\n<web-x id="a"></web-x></kmwc-demo>');
+  assert.deepEqual([...defaultHtml.matchAll(/role="tab"[^>]*>([^<]+)</g)].map((match) => match[1]), ['HTML']);
+  assert.ok(defaultHtml.includes('<div class="control-panel"><input id="c"></div>'), 'still live');
+  assert.ok(!defaultHtml.includes('&lt;div class=&quot;control-panel'), 'not shown as code');
 });
 
 test('composer: a comment inside a demo stays in it; a commented-out demo is ignored; an unexpanded demo throws', () => {

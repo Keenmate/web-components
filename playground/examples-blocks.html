@@ -12,7 +12,7 @@
         on a text field, checkbox, select or radio. A checkbox sets a boolean attribute (or its <code>value</code>; unchecked,
         <code>data-kmwc-unchecked</code>'s value instead of none), an empty field removes the attribute, and when the component
         changes the attribute itself — click it — the control follows. Controls persistence remembers the row across reloads.</p>
-    <kmwc-demo>
+    <kmwc-demo controls-shown>
         <div class="controls">
             <label>label <input type="text" id="bb-controls-label" value="Driven by the row" data-kmwc-attribute="bb-controls:label"></label>
             <label><input type="checkbox" id="bb-controls-active" data-kmwc-attribute="bb-controls:active"> <code>active</code></label>
@@ -33,7 +33,7 @@
         are literals (numbers, <code>true</code> / <code>false</code> / <code>null</code>, quoted strings, JSON).
         <code>data-kmwc-call-output="&lt;id&gt;"</code> shows the last result. Buttons go above the component, what it
         reports below — a component that opens a dropdown would cover anything under it.</p>
-    <kmwc-demo>
+    <kmwc-demo controls-shown>
         <div class="controls">
             <button type="button" data-kmwc-call="bb-actions: toggleAttribute('active')" data-kmwc-call-output="bb-actions-result"><code>toggleAttribute('active')</code></button>
             <button type="button" data-kmwc-call="bb-actions: label = 'Set by a button'"><code>label = …</code></button>
@@ -51,7 +51,7 @@
     <p>A <code>&lt;pre data-kmwc-value-readout="&lt;id&gt;"&gt;</code> shows a property (<code>data-kmwc-property</code>,
         default <code>value</code>) as JSON, refreshed on the component's events (<code>data-kmwc-event</code>, default
         <code>change</code>).</p>
-    <kmwc-demo>
+    <kmwc-demo controls-shown>
         <web-playground id="bb-readout-subject" label="Click me"></web-playground>
         <div class="output">
             <div class="output-label">toggleCount:</div>
@@ -68,7 +68,7 @@
         columns, a footer with its actions (Clear log, <code>data-kmwc-clear="&lt;log id&gt;"</code>). The log is a
         <code>.log-panel</code> with <code>data-kmwc-event-log="&lt;id&gt;: change, open"</code>: a line per event, its
         name and <code>detail</code>. Copy it, rename the ids, swap the tag and the attributes.</p>
-    <kmwc-demo>
+    <kmwc-demo controls-shown>
         <div class="control-panel">
             <div class="control-panel__header">
                 <h3 class="control-panel__title">Settings</h3>
@@ -124,7 +124,7 @@
         Open a picker, arrow down, try the buttons — the log shows each call.
     </p>
 
-    <kmwc-demo>
+    <kmwc-demo controls-shown>
         <div class="control-panel">
             <div class="control-panel__header">
                 <h3 class="control-panel__title"><code>beforeScrollCallback</code></h3>
@@ -193,7 +193,7 @@
         <code>data-kmwc-unchecked="false"</code> for an attribute that is on by default). web-multiselect's BU01,
         rebuilt.
     </p>
-    <kmwc-demo>
+    <kmwc-demo controls-shown>
         <div class="control-panel">
             <div class="control-panel__header">
                 <h3 class="control-panel__title">Selection &amp; input mode</h3>
