@@ -70,7 +70,9 @@ component, what they watch goes below.
 - A checkbox without `value` sets a boolean attribute (`disabled=""`) and removes it unchecked.
   For an attribute that takes `"true"` / `"false"` text, give it `value="true"` and
   `data-kmwc-unchecked="false"`.
-- An empty field or the empty `<option>` removes the attribute — the component's default shows.
+- An empty field, the empty `<option>` or a radio with `value=""` removes the attribute — the
+  component's default shows (an "Auto" radio).
+- One control for several components: `data-kmwc-attribute="picker-a, picker-b:presentation"`.
 - The control follows the attribute back when the component changes it (a click that toggles it).
 - Every control has an `id`: controls persistence (`attachControlsPersistence('<page>')` in the
   page script) remembers the row across reloads.
@@ -194,7 +196,29 @@ multiselects (BB05).
 - Steps run in order, each awaited: `open()` has finished before the scroll.
 - `property = value` sets a property: `data-kmwc-call="picker: value = ['item-3']"`.
 - Arguments are literals — numbers, `true` / `false` / `null`, `'single'` or `"double"` quoted
-  strings, JSON arrays and objects. A computed argument is a page script's job.
+  strings, JSON arrays and objects — or `#<id>`: that control's value at the click (a checkbox:
+  `true` / `false`; a radio: its group's checked value; a number or range: a number; else the
+  text). Something computed beyond that is a page script's job.
+- `data-kmwc-call-output` naming a `.log-panel` adds a line per click — the call as it ran and
+  its result — instead of replacing a `<pre>`:
+
+```html
+<kmwc-demo>
+    <div class="controls">
+        <label>block <select id="picker-block"><option>nearest</option><option>center</option><option>start</option></select></label>
+        <label><input type="checkbox" id="picker-highlight" checked> <code>shouldHighlight</code></label>
+    </div>
+    <div class="controls">
+        <button type="button" data-kmwc-call='picker: open(); scrollToValue("item-40", { "block": #picker-block, "shouldHighlight": #picker-highlight })'
+            data-kmwc-call-output="picker-calls"><code>scrollToValue('item-40', …)</code></button>
+        <button type="button" data-kmwc-call='picker: open(); scrollToIndex(55, { "block": #picker-block })'
+            data-kmwc-call-output="picker-calls"><code>scrollToIndex(55, …)</code></button>
+    </div>
+    <web-multiselect id="picker"></web-multiselect>
+    <div class="log-panel" id="picker-calls" data-empty="Calls and their results show here"></div>
+</kmwc-demo>
+```
+
 - The label names the call (`<code>open()</code>`), so the reader knows what the button does.
 
 ## 4. A value read-out

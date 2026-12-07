@@ -111,6 +111,53 @@ test.describe('examples kit on fixture pages', () => {
     await expectPageErrors(pageErrors, [/data-kmwc-call="probe: noSuchMethod\(\)" — #probe has no method noSuchMethod\(\)/]);
   });
 
+  test('demo wiring: #id arguments read the controls at the click; a log-panel output gets the call and its result; a missing control is named', async ({ page, pageErrors }) => {
+    await loadFixture(page, 'demo-wiring');
+    const getCalls = () => page.evaluate(() => (document.getElementById('probe') as any).calls.filter((call: string) => call.startsWith('reveal')));
+    await page.locator('#dw-reveal').click();
+    await expect(page.locator('#dw-call-log .log-line')).toHaveCount(1);
+    expect(await getCalls()).toEqual(['reveal:7:{"block":"start","shouldHighlight":true,"speed":"slow"}']);
+    await expect(page.locator('#dw-call-log .log-line')).toContainText('reveal(7, {"block":"start","shouldHighlight":true,"speed":"slow"})');
+    await expect(page.locator('#dw-call-log .log-line')).toContainText('true');
+
+    // Changed controls are read at the next click: a number, a select, an unchecked box, the radio group's checked one.
+    await page.locator('#dw-index').fill('42');
+    await page.locator('#dw-block').selectOption('center');
+    await page.locator('#dw-highlight').uncheck();
+    await page.locator('#dw-speed-fast').check();
+    await page.locator('#dw-reveal').click();
+    await expect(page.locator('#dw-call-log .log-line')).toHaveCount(2);
+    expect((await getCalls())[1]).toBe('reveal:42:{"block":"center","shouldHighlight":false,"speed":"fast"}');
+
+    await page.locator('#dw-reveal-broken').click();
+    await expectPageErrors(pageErrors, [/data-kmwc-call="probe: reveal\(#dw-missing\)" — no element with id "dw-missing"/]);
+    await page.evaluate(() => (window as any).fixture.controlsPersistence.clear());
+  });
+
+  test('demo wiring: one control sets several targets, and follows each; an empty radio removes the attribute', async ({ page }) => {
+    await loadFixture(page, 'demo-wiring');
+    const [probe, probeTwo] = [page.locator('#probe'), page.locator('#probe-2')];
+    await page.locator('#dw-compact').check();
+    await expect(probe).toHaveAttribute('compact', '');
+    await expect(probeTwo).toHaveAttribute('compact', '');
+    await page.locator('#dw-compact').uncheck();
+    await expect(probe).not.toHaveAttribute('compact');
+    await expect(probeTwo).not.toHaveAttribute('compact');
+    await probeTwo.evaluate((element) => element.toggleAttribute('compact', true));
+    await expect(page.locator('#dw-compact')).toBeChecked();
+
+    await expect(probe).not.toHaveAttribute('data-theme');
+    await page.locator('#dw-theme-dark').check();
+    await expect(probe).toHaveAttribute('data-theme', 'dark');
+    await page.locator('#dw-theme-auto').check();
+    await expect(probe).not.toHaveAttribute('data-theme');
+    await probe.evaluate((element) => element.setAttribute('data-theme', 'dark'));
+    await expect(page.locator('#dw-theme-dark')).toBeChecked();
+    await probe.evaluate((element) => element.removeAttribute('data-theme'));
+    await expect(page.locator('#dw-theme-auto')).toBeChecked();
+    await page.evaluate(() => (window as any).fixture.controlsPersistence.clear());
+  });
+
   test('demo wiring: controls set the attributes at once, on change, and again after a reload (persistence)', async ({ page }) => {
     await loadFixture(page, 'demo-wiring');
     const probe = page.locator('#probe');

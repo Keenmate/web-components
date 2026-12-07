@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.0.0-rc23] - 2026-12-07
+
+### Added
+
+- **Demo wiring — call arguments from controls.** A `data-kmwc-call` argument can be `#<id>`:
+  that control's value at the click (a checkbox: `true` / `false`; a radio: its group's checked
+  value; a number or range: a number; else the text), at any depth —
+  `scrollToValue('7212', { "block": #scroll-block, "shouldHighlight": #scroll-highlight })`.
+  The scroll-to demos (web-multiselect BU06 / TR16 / VS01, web-treeview, web-grid) picked their
+  `block` and highlight in a script for each button; now that is markup. A missing control is a
+  page error naming the attribute.
+- **Demo wiring — a call log.** `data-kmwc-call-output` naming a `.log-panel` adds a line per
+  click — the call as it ran (`scrollToIndex(55, {"block":"center"})`) and its result — instead of
+  replacing the output's text.
+- **Demo wiring — one control, several components.** `data-kmwc-attribute="kb-off, kb-on:presentation"`
+  sets the attribute on each and follows each (web-multiselect's preview toggles, its cascading
+  selects).
+
+### Changed
+
+- **A radio with `value=""` removes the attribute** (it set an empty one), as an empty text field or
+  `<option>` already did, and it is the checked radio while the attribute is absent — an "Auto"
+  radio next to "Light" / "Dark".
+
 ## [1.0.0-rc22] - 2026-12-07 [PUBLISHED]
 
 ### Added

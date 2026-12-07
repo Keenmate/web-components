@@ -13,17 +13,20 @@
  * - `data-kmwc-call`: on click, the steps run in order on the target, each awaited (`open()`
  *   resolves before `scrollToIndex()` runs): `method(args)` calls a method, `property = value`
  *   sets a property. Arguments are literals — numbers, `true` / `false` / `null`, strings in
- *   single or double quotes, JSON arrays and objects. `data-kmwc-call-output="<id>"` shows the
- *   last step's result there, as a value readout does. A mistake (no such element or method, a
- *   step that isn't a call) throws with the attribute's text, so check-pages and the e2e guard
- *   report it.
+ *   single or double quotes, JSON arrays and objects — or `#<id>`, the value of that control at
+ *   the click (a checkbox: checked; a radio: its group's checked value; a number / range: a
+ *   number; else its text): `scrollToValue('7212', { "block": #scroll-block })`.
+ *   `data-kmwc-call-output="<id>"` shows the last step's result there, as a value readout does;
+ *   a `.log-panel` gets a line instead (the call and its result). A mistake (no such element,
+ *   control or method, a step that isn't a call) throws with the attribute's text, so
+ *   check-pages and the e2e guard report it.
  * - `data-kmwc-attribute`: an input / select / textarea sets the attribute on the target at
  *   once and on every `input` / `change` — the ones attachControlsPersistence replays too. A
  *   checkbox sets it to its `value` attribute (none: empty, a boolean attribute) when checked;
  *   unchecked it removes it, or sets `data-kmwc-unchecked`'s value (`multiple="false"`). A
- *   radio sets its value when it's the checked one; an empty text / select value removes it.
- *   Both ways: when the element changes the attribute itself (a component reflecting a click),
- *   the control follows.
+ *   radio sets its value when it's the checked one; an empty value (text, select, radio)
+ *   removes it. Several targets: `"<id>, <id>:<attribute>"`. Both ways: when the element
+ *   changes the attribute itself (a component reflecting a click), the control follows.
  * - `data-kmwc-event-log`: a `.log-panel` gets a line per event (space- or comma-separated
  *   names) — the event's name and its `detail` (appendLogLine).
  * - `data-kmwc-clear`: on click, empties the element with that id (a log panel, a readout).
@@ -45,6 +48,11 @@ const SET_STEP_PATTERN = /^([A-Za-z_$][\w$]*)\s*=\s*([\s\S]+)$/;
 const ATTRIBUTE_NAME_PATTERN = /^[A-Za-z][\w:.-]*$/;
 const EVENT_NAMES_SEPARATOR = /[\s,]+/;
 const CLOSING_BRACKETS = { '(': ')', '[': ']', '{': '}' };
+const CONTROL_REFERENCE_PATTERN = /^#([A-Za-z][\w-]*)/;
+/** The parsed form of a `#<id>` argument: an object with this one key, resolved at the click. */
+export const CONTROL_REFERENCE_KEY = '#control';
+const TARGET_IDS_SEPARATOR = /\s*,\s*/;
+const LOG_PANEL_CLASS = 'log-panel';
 const CONTROL_PANEL_SELECTOR = '.control-panel';
 const FORM_CONTROL_SELECTOR = 'input, select, textarea';
 
@@ -83,11 +91,17 @@ function splitOutsideQuotes(text, separator) {
   return parts.map((part) => part.trim()).filter(Boolean);
 }
 
-/** JS-style literals → JSON text: single-quoted strings become JSON strings; the rest is kept. */
+/** JS-style literals → JSON text: single-quoted strings become JSON strings, `#id` a control reference; the rest is kept. */
 function mapToJsonText(literalText) {
   let jsonText = '';
   for (let index = 0; index < literalText.length; index++) {
     const character = literalText[index];
+    const referenceMatch = character === '#' ? literalText.slice(index).match(CONTROL_REFERENCE_PATTERN) : null;
+    if (referenceMatch) {
+      jsonText += JSON.stringify({ [CONTROL_REFERENCE_KEY]: referenceMatch[1] });
+      index += referenceMatch[0].length - 1;
+      continue;
+    }
     if (character !== "'" && character !== '"') {
       jsonText += character;
       continue;
@@ -132,6 +146,32 @@ function getTarget(attributeName, text, targetId) {
   return target;
 }
 
+const isControlReference = (value) =>
+  value !== null && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 1 && CONTROL_REFERENCE_KEY in value;
+
+/** A control's value as a call argument: checked for a checkbox, the group's checked value for a radio, a number for number / range. */
+function getControlArgumentValue(control) {
+  if (control.type === 'checkbox') return control.checked;
+  if (control.type === 'radio') {
+    const scope = control.form ?? control.ownerDocument;
+    const checkedRadio = [...scope.querySelectorAll('input[type="radio"]')].find((radio) => radio.name === control.name && radio.checked);
+    return checkedRadio?.value ?? null;
+  }
+  if (control.type === 'number' || control.type === 'range') return Number.isNaN(control.valueAsNumber) ? null : control.valueAsNumber;
+  return control.value;
+}
+
+/** Every `#id` in a step's arguments → that control's value now. */
+function resolveControlReferences(value, text) {
+  if (isControlReference(value)) return getControlArgumentValue(getTarget(DEMO_WIRING_ATTRIBUTES.call, text, value[CONTROL_REFERENCE_KEY]));
+  if (Array.isArray(value)) return value.map((item) => resolveControlReferences(item, text));
+  if (value !== null && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, resolveControlReferences(item, text)]));
+  return value;
+}
+
+/** A call step as a log line names it: `scrollToValue("7212", {"block":"center"})`. */
+const renderCallText = (name, args) => `${name}(${args.map((argument) => JSON.stringify(argument)).join(', ')})`;
+
 /** Wait until a custom element's class is defined (its methods exist); a native element is ready. */
 const whenDefined = (element) => (element.localName.includes('-') ? customElements.whenDefined(element.localName) : Promise.resolve());
 
@@ -142,17 +182,25 @@ async function runCallButton(button) {
   const target = getTarget(DEMO_WIRING_ATTRIBUTES.call, text, targetId);
   await whenDefined(target);
   let result;
+  let lastStepText = '';
   for (const step of steps) {
     if (step.kind === 'set') {
-      target[step.name] = step.value;
-      result = step.value;
+      const value = resolveControlReferences(step.value, text);
+      target[step.name] = value;
+      result = value;
+      lastStepText = `${step.name} = ${JSON.stringify(value)}`;
       continue;
     }
     if (typeof target[step.name] !== 'function') throw new Error(`kmwc: ${DEMO_WIRING_ATTRIBUTES.call}="${text}" — #${targetId} has no method ${step.name}()`);
-    result = await target[step.name](...step.args);
+    const args = resolveControlReferences(step.args, text);
+    result = await target[step.name](...args);
+    lastStepText = renderCallText(step.name, args);
   }
   const outputId = button.getAttribute(DEMO_WIRING_ATTRIBUTES.callOutput);
-  if (outputId) getTarget(DEMO_WIRING_ATTRIBUTES.callOutput, outputId, outputId).textContent = renderValueText(result);
+  if (!outputId) return;
+  const output = getTarget(DEMO_WIRING_ATTRIBUTES.callOutput, outputId, outputId);
+  if (output.classList.contains(LOG_PANEL_CLASS)) appendLogLine(output, { name: lastStepText, detail: result });
+  else output.textContent = renderValueText(result);
 }
 
 /** The one document listener for call and clear buttons (markup added later included). */
@@ -196,7 +244,7 @@ function resetControls(scope) {
 /** What a control sets: a string, null (remove the attribute), or undefined (leave it — an unchecked radio). */
 function getControlAttributeValue(control) {
   if (control.type === 'checkbox') return control.checked ? (control.getAttribute('value') ?? '') : control.getAttribute(DEMO_WIRING_ATTRIBUTES.unchecked);
-  if (control.type === 'radio') return control.checked ? control.value : undefined;
+  if (control.type === 'radio' && !control.checked) return undefined;
   return control.value === '' ? null : control.value;
 }
 
@@ -204,7 +252,7 @@ function getControlAttributeValue(control) {
 function syncControlFromAttribute(control, target, attributeName) {
   const value = target.getAttribute(attributeName);
   if (control.type === 'checkbox') control.checked = value !== null && value !== control.getAttribute(DEMO_WIRING_ATTRIBUTES.unchecked);
-  else if (control.type === 'radio') control.checked = value === control.value;
+  else if (control.type === 'radio') control.checked = (value ?? '') === control.value;
   else if (control.value !== (value ?? '')) control.value = value ?? '';
 }
 
@@ -238,19 +286,21 @@ function reportMistakes(callback) {
   }
 }
 
-/** An attribute control: set the attribute now and on every input / change; follow it when the element changes it. */
+/** An attribute control: set the attribute on each target now and on every input / change; follow it when a target changes it. */
 function attachAttributeControl(control) {
   const text = control.getAttribute(DEMO_WIRING_ATTRIBUTES.attribute);
   const { targetId, rest: attributeName } = parseTargetSpec(DEMO_WIRING_ATTRIBUTES.attribute, text);
   if (!ATTRIBUTE_NAME_PATTERN.test(attributeName)) throw new Error(`kmwc: ${DEMO_WIRING_ATTRIBUTES.attribute}="${text}" — "${attributeName}" is not an attribute name`);
-  const target = document.getElementById(targetId);
-  if (!target) return;
+  const targets = targetId.split(TARGET_IDS_SEPARATOR).map((id) => document.getElementById(id));
+  if (targets.includes(null)) return;
   attachedControls.add(control);
-  const handleControlChange = () => applyAttributeControl(control, target, attributeName);
+  const handleControlChange = () => targets.forEach((target) => applyAttributeControl(control, target, attributeName));
   control.addEventListener('input', handleControlChange);
   control.addEventListener('change', handleControlChange);
   handleControlChange();
-  new MutationObserver(() => syncControlFromAttribute(control, target, attributeName)).observe(target, { attributes: true, attributeFilter: [attributeName] });
+  for (const target of targets) {
+    new MutationObserver(() => syncControlFromAttribute(control, target, attributeName)).observe(target, { attributes: true, attributeFilter: [attributeName] });
+  }
 }
 
 /** An event log: a line per named event of the target. */

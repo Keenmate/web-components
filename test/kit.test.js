@@ -11,7 +11,7 @@ import { CHAPTER_NAV_CLASSES, COPY_LINK_CLASSES, CSS_VARIABLE_ATTRIBUTES, DEMO_C
 import { appendLogLine } from '../src/examples/log-line.js';
 import { renderValueText } from '../src/examples/value-readout.js';
 import { renderCssVariablesText } from '../src/examples/css-variables.js';
-import { parseCallSpec } from '../src/examples/demo-wiring.js';
+import { CONTROL_REFERENCE_KEY, parseCallSpec } from '../src/examples/demo-wiring.js';
 import { searchChapters, hasMatchingField, renderHighlightedText } from '../src/examples/chapter-search.js';
 import { getMovedIndex } from '../src/examples/spotlight.js';
 import { renderFooterHtml } from '../src/examples/spotlight-render.js';
@@ -220,6 +220,12 @@ test('kit: data-kmwc-call steps — calls and assignments in order, literal argu
   assert.throws(() => parseCallSpec('picker: open'), /"open" is neither method\(args\) nor property = value/);
   assert.throws(() => parseCallSpec('picker: scrollToIndex(count)'), /arguments must be literals/);
   assert.throws(() => parseCallSpec('picker:  '), /no steps after the colon/);
+  // #id: a control's value at the click — kept as a reference, at any depth; a '#' inside a string stays text.
+  assert.deepEqual(parseCallSpec(`tree: scrollToValue('#7212', { "block": #tree-block, "shouldHighlight": #tree-highlight }); size = #tree-size`).steps, [
+    { kind: 'call', name: 'scrollToValue', args: ['#7212', { block: { [CONTROL_REFERENCE_KEY]: 'tree-block' }, shouldHighlight: { [CONTROL_REFERENCE_KEY]: 'tree-highlight' } }] },
+    { kind: 'set', name: 'size', value: { [CONTROL_REFERENCE_KEY]: 'tree-size' } },
+  ]);
+  assert.throws(() => parseCallSpec('picker: scrollToIndex(#)'), /arguments must be literals/);
 });
 
 test('docs/blocks.md: every block uses attributes the kit knows, calls that parse, and ids it defines', () => {
@@ -234,11 +240,17 @@ test('docs/blocks.md: every block uses attributes the kit knows, calls that pars
   assert.ok(blocks.length >= 8, 'the eight blocks');
   for (const block of blocks) {
     const definedIds = new Set([...block.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]));
-    for (const [, attributeName, value = ''] of block.matchAll(/\b(data-kmwc-[a-z-]+)(?:="([^"]*)")?/g)) {
+    for (const [, attributeName, doubleQuotedValue, singleQuotedValue] of block.matchAll(/\b(data-kmwc-[a-z-]+)(?:="([^"]*)"|='([^']*)')?/g)) {
+      const value = doubleQuotedValue ?? singleQuotedValue ?? '';
       assert.ok(knownAttributes.has(attributeName), `${attributeName} is not a kit attribute (renamed?)`);
+      if (attributeName === DEMO_WIRING_ATTRIBUTES.call) {
+        for (const [, controlId] of JSON.stringify(parseCallSpec(value).steps).matchAll(/"#control":"([^"]+)"/g)) {
+          assert.ok(definedIds.has(controlId), `${attributeName}='${value}' reads #${controlId}, which the block doesn't define`);
+        }
+      }
       const referencedId =
         attributeName === DEMO_WIRING_ATTRIBUTES.call ? parseCallSpec(value).targetId
-        : [DEMO_WIRING_ATTRIBUTES.attribute, DEMO_WIRING_ATTRIBUTES.eventLog].includes(attributeName) ? value.split(':')[0].trim()
+        : [DEMO_WIRING_ATTRIBUTES.attribute, DEMO_WIRING_ATTRIBUTES.eventLog].includes(attributeName) ? value.split(':')[0].split(',')[0].trim()
         : [DEMO_WIRING_ATTRIBUTES.clear, DEMO_WIRING_ATTRIBUTES.callOutput, VALUE_READOUT_ATTRIBUTES.source, WIDTH_READOUT_ATTRIBUTE].includes(attributeName) ? value
         : null;
       if (referencedId) assert.ok(definedIds.has(referencedId), `${attributeName}="${value}" names #${referencedId}, which the block doesn't define`);

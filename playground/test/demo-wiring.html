@@ -8,6 +8,7 @@
     <!-- Bare fixture (no kit injected): the module is mounted by hand. kmwc-probe is defined late,
          and its open() resolves on a later task — a call button has to wait for both. -->
     <kmwc-probe id="probe"></kmwc-probe>
+    <kmwc-probe id="probe-2"></kmwc-probe>
 
     <div class="control-panel" id="dw-panel">
     <div class="control-panel__header">
@@ -33,6 +34,22 @@
     <button type="button" id="dw-set" data-kmwc-call="probe: note = 'set by a call'">note = …</button>
     <button type="button" id="dw-broken" data-kmwc-call="probe: noSuchMethod()">broken</button>
     <pre id="dw-output"></pre>
+
+    <!-- #id arguments: the control's value at the click; a .log-panel output gets the call and its result. -->
+    <input type="number" id="dw-index" value="7">
+    <select id="dw-block"><option value="start">start</option><option value="center">center</option></select>
+    <label><input type="checkbox" id="dw-highlight" checked> highlight</label>
+    <label><input type="radio" name="dw-speed" id="dw-speed-slow" value="slow" checked> slow</label>
+    <label><input type="radio" name="dw-speed" id="dw-speed-fast" value="fast"> fast</label>
+    <button type="button" id="dw-reveal" data-kmwc-call='probe: open(); reveal(#dw-index, { "block": #dw-block, "shouldHighlight": #dw-highlight, "speed": #dw-speed-slow })'
+        data-kmwc-call-output="dw-call-log">reveal</button>
+    <button type="button" id="dw-reveal-broken" data-kmwc-call="probe: reveal(#dw-missing)">reveal broken</button>
+    <div class="log-panel" id="dw-call-log"></div>
+
+    <!-- One control, several targets; a radio with an empty value removes the attribute. -->
+    <label><input type="checkbox" id="dw-compact" data-kmwc-attribute="probe, probe-2:compact"> compact (both)</label>
+    <label><input type="radio" name="dw-theme" id="dw-theme-auto" value="" checked data-kmwc-attribute="probe:data-theme"> auto</label>
+    <label><input type="radio" name="dw-theme" id="dw-theme-dark" value="dark" data-kmwc-attribute="probe:data-theme"> dark</label>
 
     <div class="log-panel" id="dw-log" data-kmwc-event-log="probe: open, scroll-to"></div>
     <button type="button" id="dw-clear" data-kmwc-clear="dw-log">Clear log</button>
@@ -61,6 +78,11 @@
 
             getSelected() {
                 return ['a', { b: 1 }];
+            }
+
+            reveal(index, revealOptions) {
+                this.calls.push(`reveal:${index}:${JSON.stringify(revealOptions)}`);
+                return revealOptions?.shouldHighlight ?? false;
             }
         }
 

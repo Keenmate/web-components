@@ -155,13 +155,16 @@ request), so pages load no highlighter; its colours are kit tokens
   templates to copy.
   - `data-kmwc-call="picker: open(); scrollToIndex(55)"` on a button runs the steps in order on
     the element, each awaited — `method(args)` or `property = value`, arguments as literals
-    (numbers, `true` / `false` / `null`, quoted strings, JSON). `data-kmwc-call-output="<id>"`
-    shows the last result there.
+    (numbers, `true` / `false` / `null`, quoted strings, JSON) or `#<id>`, a control's value at
+    the click (`scrollToValue('7212', { "block": #scroll-block })`).
+    `data-kmwc-call-output="<id>"` shows the last result there; a `.log-panel` gets a line per
+    click instead (the call as it ran, and its result).
   - `data-kmwc-attribute="picker:display-mode"` on an input / select / checkbox / radio sets that
     attribute at once and on every change (the ones controls persistence replays too), and
     follows it back when the component changes it. A checkbox sets a boolean attribute, or its
     `value`; unchecked it removes it, or sets `data-kmwc-unchecked`'s value (`multiple="false"`).
-    An empty value removes the attribute.
+    An empty value removes the attribute (a radio's too). Several ids before the colon
+    (`"picker-a, picker-b:presentation"`) set it on each.
   - `data-kmwc-event-log="picker: change, open"` on a `.log-panel` logs each event with its
     `detail`; `data-kmwc-clear="<id>"` on a button empties that element.
   - `data-kmwc-reset` on a button puts every control of its `.control-panel` (or of the element
