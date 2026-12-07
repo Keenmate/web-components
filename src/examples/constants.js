@@ -173,6 +173,12 @@ export const FONT_LINK_ELEMENT_ID = 'kmwc-font-link';
 /** Dispatched on `document` after a font link loads — `detail: { url, fontFamily }` (a page passes the URL into a shadow root). */
 export const FONT_LINK_LOAD_EVENT = 'kmwc-font-link-load';
 
+/**
+ * Dispatched (not bubbling) on a `data-kmwc-call` target after its steps ran — value readouts of that
+ * element re-read on it, so `search('an')` shows in a `searchTerm` readout without an event of its own.
+ */
+export const CALL_DONE_EVENT = 'kmwc-call-done';
+
 /** Value readouts (value-readout.js): a `<pre>` showing an element's property, kept current on its events. */
 export const VALUE_READOUT_ATTRIBUTES = {
   source: 'data-kmwc-value-readout',

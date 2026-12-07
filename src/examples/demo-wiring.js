@@ -17,7 +17,8 @@
  *   the click (a checkbox: checked; a radio: its group's checked value; a number / range: a
  *   number; else its text): `scrollToValue('7212', { "block": #scroll-block })`.
  *   `data-kmwc-call-output="<id>"` shows the last step's result there, as a value readout does;
- *   a `.log-panel` gets a line instead (the call and its result). A mistake (no such element,
+ *   a `.log-panel` gets a line instead (the call and its result). The element's value readouts
+ *   re-read after the steps (`kmwc-call-done`). A mistake (no such element,
  *   control or method, a step that isn't a call) throws with the attribute's text, so
  *   check-pages and the e2e guard report it.
  * - `data-kmwc-attribute`: an input / select / textarea sets the attribute on the target at
@@ -38,7 +39,7 @@
  * attribute controls and logs attach in mountExamplesKit() (call attachDemoWiring() again for
  * late markup — idempotent).
  */
-import { DEMO_WIRING_ATTRIBUTES } from './constants.js';
+import { CALL_DONE_EVENT, DEMO_WIRING_ATTRIBUTES } from './constants.js';
 import { appendLogLine } from './log-line.js';
 import { renderValueText } from './value-readout.js';
 
@@ -196,6 +197,7 @@ async function runCallButton(button) {
     result = await target[step.name](...args);
     lastStepText = renderCallText(step.name, args);
   }
+  target.dispatchEvent(new CustomEvent(CALL_DONE_EVENT));
   const outputId = button.getAttribute(DEMO_WIRING_ATTRIBUTES.callOutput);
   if (!outputId) return;
   const output = getTarget(DEMO_WIRING_ATTRIBUTES.callOutput, outputId, outputId);

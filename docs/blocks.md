@@ -233,8 +233,10 @@ multiselects (BB05).
 </kmwc-demo>
 ```
 
-- Shows the property (default `value`) as JSON, at first and after each named event (default
-  `change`). Something derived (a summary of two properties) stays a page script.
+- Shows the property (default `value`) as JSON, at first, after each named event (default
+  `change`) and after a `data-kmwc-call` on the element — a method that fires no event
+  (`search('an')`) still shows in a `searchTerm` read-out. Something derived (a summary of two
+  properties) stays a page script.
 
 ## 5. A whole demo section
 

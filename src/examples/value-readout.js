@@ -5,11 +5,11 @@
  *   <pre data-kmwc-value-readout="picker" data-kmwc-property="selectedValue" data-kmwc-event="change"></pre>
  *
  * The readout shows the named element's property (default `value`) as pretty-printed
- * JSON, at first (once a custom element is defined) and after each of its events
- * (space-separated, default `change`). A value that isn't JSON (a function, a cycle)
- * shows as text.
+ * JSON, at first (once a custom element is defined), after each of its events
+ * (space-separated, default `change`) and after a `data-kmwc-call` on it. A value that
+ * isn't JSON (a function, a cycle) shows as text.
  */
-import { VALUE_READOUT_ATTRIBUTES } from './constants.js';
+import { CALL_DONE_EVENT, VALUE_READOUT_ATTRIBUTES } from './constants.js';
 
 const DEFAULT_PROPERTY = 'value';
 const DEFAULT_EVENTS = 'change';
@@ -39,7 +39,7 @@ export function attachValueReadouts(root = document) {
     const renderReadout = () => {
       readout.textContent = renderValueText(sourceElement[propertyName]);
     };
-    for (const eventName of eventNames) sourceElement.addEventListener(eventName, renderReadout);
+    for (const eventName of [...eventNames, CALL_DONE_EVENT]) sourceElement.addEventListener(eventName, renderReadout);
     const tagName = sourceElement.localName;
     if (tagName.includes('-')) customElements.whenDefined(tagName).then(renderReadout);
     else renderReadout();

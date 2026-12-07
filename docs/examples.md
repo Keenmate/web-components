@@ -158,7 +158,8 @@ request), so pages load no highlighter; its colours are kit tokens
     (numbers, `true` / `false` / `null`, quoted strings, JSON) or `#<id>`, a control's value at
     the click (`scrollToValue('7212', { "block": #scroll-block })`).
     `data-kmwc-call-output="<id>"` shows the last result there; a `.log-panel` gets a line per
-    click instead (the call as it ran, and its result).
+    click instead (the call as it ran, and its result). The element's value readouts re-read
+    after the call (`search('an')` shows in a `searchTerm` readout).
   - `data-kmwc-attribute="picker:display-mode"` on an input / select / checkbox / radio sets that
     attribute at once and on every change (the ones controls persistence replays too), and
     follows it back when the component changes it. A checkbox sets a boolean attribute, or its

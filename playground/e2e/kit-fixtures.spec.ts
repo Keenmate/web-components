@@ -93,8 +93,11 @@ test.describe('examples kit on fixture pages', () => {
 
     await page.locator('#dw-read').click();
     await expect(page.locator('#dw-output')).toHaveText(JSON.stringify(['a', { b: 1 }], null, 2));
+    await expect(page.locator('#dw-note')).toHaveText('undefined');
     await page.locator('#dw-set').click();
     await expect.poll(() => page.evaluate(() => (document.getElementById('probe') as any).note)).toBe('set by a call');
+    // A readout of the element re-reads after a call on it — no event of the component needed.
+    await expect(page.locator('#dw-note')).toHaveText('"set by a call"');
 
     await page.locator('#dw-clear').click();
     await expect(page.locator('#dw-log .log-line')).toHaveCount(0);

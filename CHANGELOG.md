@@ -14,6 +14,9 @@
 - **Demo wiring — a call log.** `data-kmwc-call-output` naming a `.log-panel` adds a line per
   click — the call as it ran (`scrollToIndex(55, {"block":"center"})`) and its result — instead of
   replacing the output's text.
+- **Demo wiring — read-outs follow the calls.** A value readout of an element re-reads after a
+  `data-kmwc-call` on it (the kit dispatches `kmwc-call-done` on the target), so `search('an')` —
+  which fires no event — shows in a `searchTerm` read-out (web-multiselect BU07).
 - **Demo wiring — one control, several components.** `data-kmwc-attribute="kb-off, kb-on:presentation"`
   sets the attribute on each and follows each (web-multiselect's preview toggles, its cascading
   selects).

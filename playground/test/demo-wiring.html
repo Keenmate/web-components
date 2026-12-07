@@ -41,6 +41,8 @@
     <button type="button" id="dw-set" data-kmwc-call="probe: note = 'set by a call'">note = …</button>
     <button type="button" id="dw-broken" data-kmwc-call="probe: noSuchMethod()">broken</button>
     <pre id="dw-output"></pre>
+    <!-- The note readout listens to no event the probe fires: it re-reads after a call on the probe. -->
+    <pre id="dw-note" data-kmwc-value-readout="probe" data-kmwc-property="note"></pre>
 
     <!-- #id arguments: the control's value at the click; a .log-panel output gets the call and its result. -->
     <input type="number" id="dw-index" value="7">
@@ -62,7 +64,7 @@
     <button type="button" id="dw-clear" data-kmwc-clear="dw-log">Clear log</button>
 
     <script type="module">
-        import { attachControlsPersistence, attachDemoWiring } from '@keenmate/web-components-devkit/examples';
+        import { attachControlsPersistence, attachDemoWiring, attachValueReadouts } from '@keenmate/web-components-devkit/examples';
         import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
 
         class ProbeElement extends HTMLElement {
@@ -94,6 +96,7 @@
         }
 
         attachDemoWiring();
+        attachValueReadouts();
         // As a page does: persistence last, so its replayed events reach the controls.
         ensureFixtureHooks().controlsPersistence = attachControlsPersistence('demo-wiring-fixture');
         markFixtureReady();
