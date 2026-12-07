@@ -725,7 +725,7 @@ Legend: ✅ asserted · ⚠ partial / weak · 👟 runs only (would pass if brok
 | KIT-WIRE-2 | A call naming no method / a malformed step is a page error naming the attribute | ✅ | medium | kit-fixtures "a call that names no method…"; kit.test parseCallSpec throws |
 | KIT-WIRE-3 | `data-kmwc-attribute` sets the attribute at once (checkbox / unchecked value / select / text / radio), on change, after a persistence reload, and follows the element's own changes | ✅ | high | kit-fixtures "controls set the attributes…" (mutation: no initial apply → fails) |
 | KIT-WIRE-4 | `data-kmwc-event-log` logs the named events with detail; `data-kmwc-clear` empties | ✅ | medium | kit-fixtures "demo wiring: a call button…"; devkit.spec "building blocks…" (dev + built) |
-| KIT-WIRE-5 | `data-kmwc-reset` puts its panel's controls back to their markup values (checkbox, select, text) and the attributes follow; controls outside the panel stay | ✅ | high | kit-fixtures "Reset puts the panel controls back…" (mutation: no input/change → fails); devkit.spec BB05 Reset |
+| KIT-WIRE-5 | `data-kmwc-reset` puts its panel's controls back to their markup values (checkbox, select, text) and the attributes follow; controls outside the panel stay | ✅ | high | kit-fixtures "Reset puts the panel controls back…" (mutation: no input/change → fails); devkit.spec BB04 Reset |
 | KIT-CSSVAR-1 | CSS-variable controls set, show, list and reset variables; font link loads | ✅ | medium | DK:883-902; KF:115-172; KT:194-203 |
 | KIT-RESIZE-1 | Resize frame + width readout follows the box, narrow tone below threshold | ✅ | low | DK:862-881, 914-921 |
 | KIT-STACK-1 | Reference tables stack on a phone with `data-label`s and explicit ARIA table roles, including late rows | ✅ | medium | DK:441-474 |
@@ -756,7 +756,7 @@ Legend: ✅ asserted · ⚠ partial / weak · 👟 runs only (would pass if brok
 | KIT-CSS-14 | A `.controls` row under a component or field keeps 0.75rem from it; after a paragraph / heading the margins collapse (spacing unchanged) | ✅ | medium | devkit.spec.ts "a .controls row under a component keeps its distance…" (mutation: margin-top 0 → gap 0, fails) |
 | KIT-CSS-15 | A `.field-row` after a log keeps 0.75rem; `.field-row--align-end` puts its columns' last elements level whatever wraps above them | ✅ | medium | devkit.spec "columns under a log…" (mutations: no :is(.field-row) → gap fails; align-items stretch → level fails) |
 | KIT-CSS-16 | A control panel (`.control-row` of `fieldset.control-group` + `legend`): headings on one line, switches at text size, no fieldset border, columns wrap on a phone | ✅ | medium | devkit.spec "a control panel…" (dev + built; mutations: bottom-align → fails, inherited small size → fails) |
-| KIT-CSS-17 | A control panel's header (title left, actions at the end) and footer (actions at the end); the title is a label, not a `.card h3`; a `.log-panel` after a read-out keeps 0.75rem | ✅ | medium | devkit.spec "building blocks…" BB05 (dev + built) |
+| KIT-CSS-17 | A control panel's header (title left, actions at the end) and footer (actions at the end); the title is a label, not a `.card h3`; a `.log-panel` after a read-out keeps 0.75rem | ✅ | medium | devkit.spec "building blocks…" BB04 (dev + built) |
 | KIT-MOTION-1 | Reduced motion: page scroll not smoothed (`scroll-behavior: auto`) | ❌ | low | base.css:244-246. No test |
 | KIT-MOTION-2 | Reduced motion: chapter nav opens without a transition | ❌ | low | chapter-nav.css:174-176. No test |
 | KIT-MOTION-3 | Reduced motion: index card doesn't lift | ✅ | low | DK:346-356 |

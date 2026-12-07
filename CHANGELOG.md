@@ -19,7 +19,7 @@ The 1.0.0 cycle: `/publish release` promotes this section to `1.0.0`.
   `docs/blocks.md` (in the package) is the list of demo templates every example page copies — a
   section, controls, actions, event log, read-out, theming controls, a resize frame;
   a unit test checks each block's attributes, calls and ids against the kit. The playground's
-  new "Building blocks" page (BB01–BB05) is their live version; the scaffold's
+  new "Building blocks" page (BB01–BB06) is their live version; the scaffold's
   BU01 uses the attributes instead of its page script; `docs/examples.md` → "Demo wiring", the
   CLAUDE.md block names them. `attachDemoWiring()` / `parseCallSpec()` in `/examples`.
 - **A control panel: switches in named columns.** A `.control-row` of `<fieldset class="control-group">`s,
@@ -32,7 +32,7 @@ The 1.0.0 cycle: `/publish release` promotes this section to `1.0.0`.
   background. New `data-kmwc-reset`: puts every control of its panel back to its markup value and
   fires `input` / `change`, so the attributes, CSS variables and saved values follow. A
   `.log-panel` after a read-out or a component keeps 0.75rem from it. `docs/blocks.md` block 2b;
-  the playground's BB05, BB06 and BB07 (web-multiselect's BU01 rebuilt).
+  the playground's BB04, BB05 and BB06 (web-multiselect's BU01 rebuilt).
 - **GitHub Releases from the release notes.** `kmwc sync` writes `.github/workflows/release.yml` in
   every repo that publishes a package (none of the component repos had a GitHub Release, only
   tags). Pushing a version tag after `npm publish` creates the release: named `<package> vX.Y.Z`,

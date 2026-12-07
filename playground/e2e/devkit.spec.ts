@@ -191,7 +191,7 @@ test.describe('examples kit', () => {
     await expect(input).toBeFocused();
     await expect(page.locator('.kmwc-spotlight__home-heading').first()).toHaveText('Basic Usage · this page');
     // Every section of every page (a new page or section changes this number).
-    await expect(items).toHaveCount(58);
+    await expect(items).toHaveCount(57);
     const lastIndex = String((await items.count()) - 1);
     expect(await page.evaluate(() => document.body.style.overflow)).toBe('hidden'); // body scroll locked
 
@@ -345,7 +345,7 @@ test.describe('examples kit', () => {
     const listbox = dialog.getByRole('listbox');
     await expect(input).toHaveAttribute('aria-controls', (await listbox.getAttribute('id'))!);
     const options = listbox.getByRole('option');
-    await expect(options).toHaveCount(58);
+    await expect(options).toHaveCount(57);
 
     // The input names the active row, and only that row is selected — the class alone says nothing to a screen reader.
     const expectActiveRow = async (index: number) => {
@@ -362,7 +362,7 @@ test.describe('examples kit', () => {
     await expect(options.last()).toBeInViewport(); // the list scrolls to the active row
 
     const liveRegion = dialog.locator('[aria-live="polite"]');
-    await expect(liveRegion).toHaveText('58 chapters');
+    await expect(liveRegion).toHaveText('57 chapters');
     await input.fill('summary');
     await expect(liveRegion).toHaveText('1 chapters');
     await input.fill('no such chapter');
@@ -549,13 +549,7 @@ test.describe('examples kit', () => {
     await page.locator('[data-kmwc-call^="bb-actions:"]').nth(1).click();
     await expect(page.locator('#bb-actions .pg__label')).toHaveText('Set by a button'); // a property: the component re-renders
 
-    await page.locator('#bb-log-subject').click();
-    await expect(page.locator('#bb-log .log-line')).toHaveCount(1);
-    await expect(page.locator('#bb-log .log-line')).toContainText('"isActive": true');
-    await page.getByRole('button', { name: 'Clear log' }).first().click();
-    await expect(page.locator('#bb-log .log-line')).toHaveCount(0);
-
-    // BB05: a control panel framed like a pure-admin card — header (title … actions at its end), the
+    // BB04: a control panel framed like a pure-admin card — header (title … actions at its end), the
     // columns, footer (actions at its end); Reset puts the switches back; the log keeps its distance.
     const panel = page.locator('.control-panel:has(#bb-full-active)');
     const layout = await panel.evaluate((element) => {
@@ -576,6 +570,12 @@ test.describe('examples kit', () => {
     expect(layout.titleLeft).toBeCloseTo(layout.panelLeft, 0);
     expect(layout.titleSize, 'a label for the switches, not a section heading (.card h3)').toBeLessThan(16);
     expect(layout.logGap).toBeGreaterThanOrEqual(11);
+    // The log below the component, its Clear log in the panel's footer.
+    await page.locator('#bb-full').click();
+    await expect(page.locator('#bb-full-log .log-line')).toHaveCount(1);
+    await expect(page.locator('#bb-full-log .log-line')).toContainText('"isActive": true');
+    await panel.locator('.control-panel__footer').getByRole('button', { name: 'Clear log' }).click();
+    await expect(page.locator('#bb-full-log .log-line')).toHaveCount(0);
     await page.locator('#bb-full-label').fill('Changed');
     await expect(page.locator('#bb-full')).toHaveAttribute('label', 'Changed');
     await panel.getByRole('button', { name: 'Reset' }).click();

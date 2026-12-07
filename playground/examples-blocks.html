@@ -3,7 +3,7 @@
 
 <!-- The live, tested version of the templates in the devkit's docs/blocks.md (what every
      component's example pages copy). Each block is a <kmwc-demo>: the live markup IS the snippet. The wiring
-     attributes (data-kmwc-attribute, -call, -event-log, -clear, -value-readout) replace the page
+     attributes (data-kmwc-attribute, -call, -event-log, -clear, -reset, -value-readout) replace the page
      scripts each repo used to write. -->
 
 <div class="card">
@@ -47,20 +47,7 @@
 </div>
 
 <div class="card">
-    <h2>BB03 · A demo with its event log</h2>
-    <p>A <code>.log-panel</code> with <code>data-kmwc-event-log="&lt;id&gt;: change, open"</code> gets a line per event —
-        its name and <code>detail</code>. <code>data-kmwc-clear="&lt;log id&gt;"</code> empties it.</p>
-    <kmwc-demo>
-        <div class="controls">
-            <button type="button" data-kmwc-clear="bb-log">Clear log</button>
-        </div>
-        <web-playground id="bb-log-subject" label="Click to log"></web-playground>
-        <div class="log-panel" id="bb-log" data-empty="(click the component)" data-kmwc-event-log="bb-log-subject: change"></div>
-    </kmwc-demo>
-</div>
-
-<div class="card">
-    <h2>BB04 · A value read-out</h2>
+    <h2>BB03 · A value read-out</h2>
     <p>A <code>&lt;pre data-kmwc-value-readout="&lt;id&gt;"&gt;</code> shows a property (<code>data-kmwc-property</code>,
         default <code>value</code>) as JSON, refreshed on the component's events (<code>data-kmwc-event</code>, default
         <code>change</code>).</p>
@@ -74,12 +61,13 @@
 </div>
 
 <div class="card">
-    <h2>BB05 · A whole demo section</h2>
+    <h2>BB04 · A whole demo section</h2>
     <p>The blocks together — a control panel and the buttons that call the component above it, its read-out and
         log below — is what most sections of a component's example page are. The panel is framed like a pure-admin
         card: a header with its title and actions (Reset puts every switch back, <code>data-kmwc-reset</code>), the
-        columns, a footer with its actions (Clear log). Copy it,
-        rename the ids, swap the tag and the attributes.</p>
+        columns, a footer with its actions (Clear log, <code>data-kmwc-clear="&lt;log id&gt;"</code>). The log is a
+        <code>.log-panel</code> with <code>data-kmwc-event-log="&lt;id&gt;: change, open"</code>: a line per event, its
+        name and <code>detail</code>. Copy it, rename the ids, swap the tag and the attributes.</p>
     <kmwc-demo>
         <div class="control-panel">
             <div class="control-panel__header">
@@ -117,7 +105,7 @@
 </div>
 
 <div class="card">
-    <h2>BB06 · A real component: web-multiselect's scrolling demo</h2>
+    <h2>BB05 · A real component: web-multiselect's scrolling demo</h2>
     <p>
         The blocks on a real page section — web-multiselect's BU10, rebuilt from <code>docs/blocks.md</code>
         — switches and each picker's buttons above it, the log below: an open dropdown never covers the buttons
@@ -196,7 +184,7 @@
 </div>
 
 <div class="card">
-    <h2>BB07 · A control panel: web-multiselect's selection &amp; input mode</h2>
+    <h2>BB06 · A control panel: web-multiselect's selection &amp; input mode</h2>
     <p>
         Many switches for one component, in named columns: a <code>.control-row</code> of
         <code>&lt;fieldset class="control-group"&gt;</code>s, each a <code>&lt;legend&gt;</code> over its checkboxes or

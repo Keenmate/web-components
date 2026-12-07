@@ -8,7 +8,7 @@ needs a page script.
 
 Each block's live, tested version is a section of the devkit playground's
 [`examples-blocks.html`](https://github.com/keenmate/web-components/blob/prod/playground/examples-blocks.html)
-(BB01–BB05) or the page named under it. A pattern a second component needs that isn't here
+(BB01–BB04) or the page named under it. A pattern a second component needs that isn't here
 belongs in this list — say so in the devkit, don't invent a local variant.
 
 Names below use a multiselect (`#picker`); every id is the page's to choose, unique per page.
@@ -19,11 +19,10 @@ Names below use a multiselect (`#picker`); every id is the page's to choose, uni
 | [2. Controls above a demo](#2-controls-above-a-demo) | switches that set the component's attributes |
 | [2b. A control panel](#2b-a-control-panel) | many switches, in named columns |
 | [3. Actions for a component](#3-actions-for-a-component) | buttons that call its methods |
-| [4. A demo with its event log](#4-a-demo-with-its-event-log) | showing what it fires |
-| [5. A value read-out](#5-a-value-read-out) | showing what it holds |
-| [6. A whole demo section](#6-a-whole-demo-section) | 2–5 together — most sections |
-| [7. Theming controls](#7-theming-controls) | CSS variables the reader can change |
-| [8. A container-responsive demo](#8-a-container-responsive-demo) | a component that reacts to its own width |
+| [4. A value read-out](#4-a-value-read-out) | showing what it holds |
+| [5. A whole demo section](#5-a-whole-demo-section) | 2–4 together, with its event log — most sections |
+| [6. Theming controls](#6-theming-controls) | CSS variables the reader can change |
+| [7. A container-responsive demo](#7-a-container-responsive-demo) | a component that reacts to its own width |
 
 First, [the order](#the-order-press-above-watch-below): what the reader presses goes above the
 component, what they watch goes below.
@@ -131,7 +130,7 @@ a header with the title and its actions, the columns, a footer with its actions.
 - An attribute that is **on by default** gets `value="true" data-kmwc-unchecked="false"` and starts
   `checked`; one that is off by default just `value="true"`.
 - Hairlines, no background; a frame comes from a `.demo-area` around the whole demo.
-- Live: the playground's BB05 (a panel with both), BB06, BB07 (web-multiselect's selection & input
+- Live: the playground's BB04 (a panel with both), BB05, BB06 (web-multiselect's selection & input
   mode).
 
 ## The order: press above, watch below
@@ -171,8 +170,8 @@ column's buttons wrap to a second row. The read-out and the log follow the row:
 <div class="log-panel" id="pickers-log" data-empty="(nothing yet)" data-kmwc-event-log="picker: change"></div>
 ```
 
-The playground's Building blocks page shows it on an in-box component (BB02–BB05) and on two
-multiselects (BB06).
+The playground's Building blocks page shows it on an in-box component (BB02–BB04) and on two
+multiselects (BB05).
 
 ## 3. Actions for a component
 
@@ -197,30 +196,7 @@ multiselects (BB06).
   strings, JSON arrays and objects. A computed argument is a page script's job.
 - The label names the call (`<code>open()</code>`), so the reader knows what the button does.
 
-## 4. A demo with its event log
-
-```html
-<kmwc-demo>
-    <div class="control-panel">
-        <div class="control-panel__footer">
-            <div class="control-actions">
-                <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="picker-log">Clear log</button>
-            </div>
-        </div>
-    </div>
-    <web-multiselect id="picker"></web-multiselect>
-    <div class="log-panel" id="picker-log" data-empty="(nothing yet)" data-kmwc-event-log="picker: change, open, close"></div>
-</kmwc-demo>
-```
-
-- One line per event: its name and its `detail` as JSON. `data-empty` is shown while it's empty;
-  `.log-panel--dark` for a console look.
-- "Clear log" is a panel action: the footer of the control panel above the component (block 2b) —
-  here a panel with only a footer.
-- A line the page writes itself (a computed summary) goes through `appendLogLine()` from
-  `@keenmate/web-components-devkit/examples` — never an `innerHTML` template.
-
-## 5. A value read-out
+## 4. A value read-out
 
 ```html
 <kmwc-demo>
@@ -235,7 +211,7 @@ multiselects (BB06).
 - Shows the property (default `value`) as JSON, at first and after each named event (default
   `change`). Something derived (a summary of two properties) stays a page script.
 
-## 6. A whole demo section
+## 5. A whole demo section
 
 ```html
 <div class="card">
@@ -276,9 +252,17 @@ multiselects (BB06).
 ```
 
 The control panel (Reset in its header, Clear log in its footer), the buttons that call the
-component, the component, then what it reports. Live: the playground's BB05.
+component, the component, then what it reports. Live: the playground's BB04.
 
-## 7. Theming controls
+- The log: one line per event, its name and its `detail` as JSON
+  (`data-kmwc-event-log="<id>: change, open, close"`). `data-empty` is shown while it's empty;
+  `.log-panel--dark` for a console look.
+- Clear log is a panel action — the footer of the control panel, never a loose button. A demo
+  with no switches still gets a panel, with only the footer.
+- A line the page writes itself (a computed summary) goes through `appendLogLine()` from
+  `@keenmate/web-components-devkit/examples` — never an `innerHTML` template.
+
+## 6. Theming controls
 
 ```html
 <kmwc-demo>
@@ -307,7 +291,7 @@ component, the component, then what it reports. Live: the playground's BB05.
 - Live in the playground's `examples-widgets.html` (WG04 · CSS-variable sliders and readout).
 - The read-out lists what the controls set as CSS — the reader copies it into their stylesheet.
 
-## 8. A container-responsive demo
+## 7. A container-responsive demo
 
 ```html
 <kmwc-demo>
