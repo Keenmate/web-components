@@ -9,7 +9,7 @@
  *     // ... build components, wire control listeners ...
  *     attachControlsPersistence('basic');   // a stable per-page key
  *
- * It scans every <input>/<select> inside `.controls`, restores the saved
+ * It scans every <input>/<select> inside `.controls` or a `.control-panel`, restores the saved
  * values, then dispatches `change` (+ `input` for value controls) on each so
  * the page's OWN listeners re-apply the configuration — no page-specific
  * persistence code. Storage ids are namespaced by `kmwc.examples.storagePrefix`
@@ -18,9 +18,9 @@
 import { getPageConfig } from './page-config.js';
 import { getStoredJson, removeStoredItem, setStoredItem } from './storage.js';
 
-/** The page vocabulary's controls panel, and the inputs in it the persistence keeps. */
-const CONTROLS_PANEL_SELECTOR = '.controls';
-const CONTROLS_SELECTOR = `${CONTROLS_PANEL_SELECTOR} input, ${CONTROLS_PANEL_SELECTOR} select`;
+/** The page vocabulary's controls rows and control panels (blocks.md 2, 2b), and the inputs in them the persistence keeps. */
+const CONTROLS_PANEL_SELECTOR = '.controls, .control-panel';
+const CONTROLS_SELECTOR = '.controls input, .controls select, .control-panel input, .control-panel select';
 
 /** A control's id in the saved state: what kind of value it keeps, then its id (a radio group: its name). */
 const CONTROL_STATE_PREFIXES = { checkbox: 'checkbox', radio: 'radio', value: 'value' };
@@ -53,7 +53,7 @@ function setStoredControlsState(storageKey, controls) {
 }
 
 /**
- * Restore + persist all `.controls` inputs/selects under `root` for page `pageId`.
+ * Restore + persist all `.controls` / `.control-panel` inputs and selects under `root` for page `pageId`.
  * @param {string} pageId stable per-page key (e.g. "basic")
  * @param {ParentNode} [root] defaults to document
  * @returns {{ clear(): void }} `clear()` forgets the saved state for this page

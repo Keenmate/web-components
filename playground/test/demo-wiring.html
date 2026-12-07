@@ -15,14 +15,21 @@
         <h3 class="control-panel__title">Probe</h3>
         <div class="control-actions"><button type="button" id="dw-reset" data-kmwc-reset>Reset</button></div>
     </div>
-    <div class="controls">
-        <label><input type="checkbox" id="dw-multiple" value="true" data-kmwc-attribute="probe:multiple" data-kmwc-unchecked="false"> multiple</label>
-        <label><input type="checkbox" id="dw-disabled" data-kmwc-attribute="probe:disabled"> disabled</label>
-        <select id="dw-mode" data-kmwc-attribute="probe:display-mode">
-            <option value="">default</option>
-            <option value="chips">chips</option>
-            <option value="count">count</option>
-        </select>
+    <!-- As blocks.md 2b builds it: columns of fieldsets, no .controls row — persistence keeps them too. -->
+    <div class="control-row">
+        <fieldset class="control-group">
+            <legend>Selection</legend>
+            <label><input type="checkbox" id="dw-multiple" value="true" data-kmwc-attribute="probe:multiple" data-kmwc-unchecked="false"> multiple</label>
+            <label><input type="checkbox" id="dw-disabled" data-kmwc-attribute="probe:disabled"> disabled</label>
+        </fieldset>
+        <fieldset class="control-group">
+            <legend>Look</legend>
+            <select id="dw-mode" data-kmwc-attribute="probe:display-mode">
+                <option value="">default</option>
+                <option value="chips">chips</option>
+                <option value="count">count</option>
+            </select>
+        </fieldset>
     </div>
     </div>
     <input id="dw-label" value="Start" data-kmwc-attribute="probe:label">

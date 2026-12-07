@@ -24,6 +24,13 @@
   `<option>` already did, and it is the checked radio while the attribute is absent — an "Auto"
   radio next to "Light" / "Dark".
 
+### Fixed
+
+- **Control panels are remembered across a reload.** `attachControlsPersistence()` kept only the
+  inputs inside a `.controls` row, and blocks.md's control panel (2b) puts its switches in
+  `.control-row > fieldset.control-group` — so a panel built from the template lost every switch
+  on reload. It keeps a `.control-panel`'s controls too.
+
 ## [1.0.0-rc22] - 2026-12-07 [PUBLISHED]
 
 ### Added

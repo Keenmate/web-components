@@ -704,7 +704,7 @@ Legend: ✅ asserted · ⚠ partial / weak · 👟 runs only (would pass if brok
 
 | ID | Feature | Status | Risk | Evidence or gap |
 |---|---|---|---|---|
-| KIT-PERSIST-1 | Text and checkbox values in `.controls` restore on reload and re-apply via the page's own handlers | ✅ | high | DK:310-319 (input value, component label, `active` attribute) |
+| KIT-PERSIST-1 | Text and checkbox values in `.controls` and in a `.control-panel`'s fieldsets restore on reload and re-apply via the page's own handlers | ✅ | high | DK:310-319 (input value, component label, `active` attribute); kit-fixtures "controls set the attributes… (persistence)" — a panel without `.controls` (mutation: `.controls` only → fails) |
 | KIT-PERSIST-2 | Storage key namespaced `<storagePrefix>:examples:controls:<page>` | ✅ | medium | DK:320-321 |
 | KIT-PERSIST-3 | New ids `checkbox:` / `value:` written | ✅ | medium | DK:533: the saved JSON has `checkbox:bu-active` / `value:bu-label` and no old ids. Proven to bite (batch 3). |
 | KIT-PERSIST-4 | Legacy `val:` state (pre-rc20) still restored | ✅ | medium | DK:340-343 |

@@ -264,7 +264,7 @@ drive a part by hand. Types: `src/examples/index.d.ts`.
 
 | Export | Does |
 |---|---|
-| `attachControlsPersistence(pageId, root?)` | saves the `.controls` inputs / selects to localStorage and restores them on reload through the page's own listeners; returns `{ clear() }` |
+| `attachControlsPersistence(pageId, root?)` | saves the inputs / selects of `.controls` rows and `.control-panel`s to localStorage and restores them on reload through the page's own listeners; returns `{ clear() }` |
 | `renderExamplesIndex({ pages, title?, tagline?, links?, containerElement? })` | the landing page: header, cards, footer, cross-page chapter nav |
 | `appendLogLine(panel, { name, detail?, variant?, time? })` | one `.log-line` in a `.log-panel`; `variant` = `info` \| `success` \| `warning` \| `danger` |
 | `mapToEscapedHtml(value)` | escape `& < > " '` — whenever a page builds markup from data |
