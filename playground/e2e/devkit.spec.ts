@@ -1493,6 +1493,39 @@ test.describe('examples kit', () => {
     }
   });
 
+  test('demo code tabs: one panel at a time, arrow keys move the selection, Hide code is remembered for every demo', async ({ page }) => {
+    await page.goto('/examples-devkit.html');
+    await page.evaluate(() => localStorage.removeItem('kmwc:examples:demo-code-hidden'));
+    await page.reload();
+    const demo = page.locator('.kmwc-demo').filter({ has: page.locator('#dk-demo') });
+    const tabs = demo.getByRole('tab');
+    await expect(tabs).toHaveText(['HTML', 'JS']);
+    await expect(demo.getByRole('tabpanel')).toHaveCount(1);
+    await expect(demo.getByRole('tabpanel')).toContainText('<web-playground id="dk-demo"');
+
+    await tabs.nth(1).click();
+    await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
+    await expect(demo.getByRole('tabpanel')).toContainText("const demo = document.getElementById('dk-demo');");
+    await page.keyboard.press('ArrowRight');   // wraps to the first tab, focus follows
+    await expect(tabs.nth(0)).toBeFocused();
+    await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('End');
+    await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
+
+    // Hide code hides every demo's code, survives a reload; a tab shows that demo's code again.
+    await demo.getByRole('button', { name: 'Hide code' }).click();
+    await expect(page.locator('.kmwc-demo__code:visible')).toHaveCount(0);
+    await expect(demo.getByRole('button', { name: 'Show code' })).toHaveAttribute('aria-expanded', 'false');
+    await page.reload();
+    await expect(page.locator('.kmwc-demo__code:visible')).toHaveCount(0);
+    await demo.getByRole('tab', { name: 'HTML' }).click();
+    await expect(demo.getByRole('tabpanel')).toBeVisible();
+    await demo.getByRole('button', { name: 'Hide code' }).click();
+    await demo.getByRole('button', { name: 'Show code' }).click();
+    expect(await page.evaluate(() => localStorage.getItem('kmwc:examples:demo-code-hidden'))).toBeNull();
+    await expect(page.locator('.kmwc-demo').first().getByRole('tabpanel')).toBeVisible();
+  });
+
   test('code highlighting: demo code and opted-in blocks are coloured by the kit tokens, readable in both themes', async ({ page }) => {
     await attachClipboardRecorder(page);
     await page.goto('/examples-devkit.html');

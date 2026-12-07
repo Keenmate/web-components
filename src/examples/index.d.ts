@@ -154,6 +154,9 @@ export function getSectionUrl(sectionId: string, canonicalOrigin?: string): stri
 export function renderVersionBadges(root?: ParentNode): void;
 /** A Copy button on every demo code block and every hand-written `.code-block[data-language]` without a button of its own. */
 export function attachDemoCopyButtons(root?: ParentNode): void;
+
+/** Wire the code tabs (HTML / JS / Controls) and the Hide code toggle of every <kmwc-demo> under `root` (mounted automatically). */
+export function attachDemoCodeTabs(root?: ParentNode): void;
 /** Label every cell of a stacking table (`.reference-table`, `.table-stack`) with its column header, and add table ARIA roles. Each table is watched, so rows written later are labelled too. */
 export function attachStackedTables(root?: ParentNode): void;
 /** Keep every `[data-kmwc-width-readout]` showing the live width of what it measures (the element it names, else its `.resize-frame`); `--narrow` below `data-kmwc-narrow-below`. */

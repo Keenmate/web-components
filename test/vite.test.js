@@ -10,7 +10,7 @@ import { DEVKIT_ROOT } from '../src/devkit-root.js';
 import { createExamplesPlugin } from '../src/vite/index.js';
 import { generateChapterIndex, getPageChapters, getHeadingText } from '../src/vite/chapter-index.js';
 import { getExamplePages } from '../src/vite/index.js';
-import { renderPage, renderIncludes, renderDemos, renderLanguageCodeBlocks, getLanguageCodeBlocks, isFragment, insertBeforeBodyEnd, getSocialImageUrl } from '../src/vite/page-composer.js';
+import { renderPage, renderIncludes, renderDemos, splitDemoMarkup, renderLanguageCodeBlocks, getLanguageCodeBlocks, isFragment, insertBeforeBodyEnd, getSocialImageUrl } from '../src/vite/page-composer.js';
 import { loadCodeHighlighter } from '../src/vite/code-highlighter.js';
 import { mapToDedentedText } from '../src/helpers/text.js';
 import { PLAYGROUND_ROOT, createPackageJson, getPlaygroundConfig, withTemporaryDirectory } from './fixtures.js';
@@ -138,11 +138,45 @@ test('composer: demos render live markup + escaped, dedented code', () => {
         </script>
     </kmwc-demo>`);
   assert.match(html, /<div class="kmwc-demo__preview demo-area">\s*<web-x id="a" flag><\/web-x>/);
-  assert.match(html, /data-language="html"><pre><code>&lt;web-x id=&quot;a&quot; flag&gt;&lt;\/web-x&gt;<\/code>/);
-  assert.match(html, /data-language="js"><pre><code>run\(\);<\/code>/);
+  assert.match(html, /data-language="html"[^>]*><pre><code>&lt;web-x id=&quot;a&quot; flag&gt;&lt;\/web-x&gt;<\/code>/);
+  assert.match(html, /data-language="js"[^>]*><pre><code>run\(\);<\/code>/);
   assert.match(html, /<script type="module">\s*run\(\);\s*<\/script>/, 'shown script still runs, without the marker attribute');
   assert.ok(!/<script[^>]*data-kmwc-show/.test(html));
   assert.equal(mapToDedentedText('\n    a\n      b\n'), 'a\n  b');
+});
+
+test('composer: demo code is tabbed — HTML (the component), JS (each script), Controls (top-level panels and rows), one panel shown', () => {
+  const { componentHtml, controlsHtml } = splitDemoMarkup(`
+        <div class="control-panel">
+            <label><input type="checkbox" id="c"> c</label>
+        </div>
+        <div class="controls"><button type="button">go</button></div>
+        <div class="field-row"><div class="controls">kept: not top level</div><web-x id="a"></web-x></div>
+        <div class="output"><pre></pre></div>
+`);
+  assert.equal(
+    mapToDedentedText(controlsHtml),
+    ['<div class="control-panel">', '    <label><input type="checkbox" id="c"> c</label>', '</div>', '<div class="controls"><button type="button">go</button></div>'].join('\n')
+  );
+  assert.equal(
+    mapToDedentedText(componentHtml),
+    ['<div class="field-row"><div class="controls">kept: not top level</div><web-x id="a"></web-x></div>', '<div class="output"><pre></pre></div>'].join('\n')
+  );
+
+  const html = renderDemos(`<kmwc-demo>
+        <div class="controls" title="a > b"><button>x</button></div>
+        <web-x id="a"></web-x>
+        <script type="module" data-kmwc-show>one();</script>
+        <script type="module" data-kmwc-show>two();</script>
+    </kmwc-demo>
+    <kmwc-demo><web-x id="b"></web-x></kmwc-demo>`);
+  assert.deepEqual([...html.matchAll(/role="tab"[^>]*>([^<]+)</g)].map((match) => match[1]), ['HTML', 'JS 1', 'JS 2', 'Controls', 'HTML']);
+  assert.match(html, /id="kmwc-demo-1-panel-0" aria-labelledby="kmwc-demo-1-tab-0" tabindex="0"><pre><code>&lt;web-x id=&quot;a&quot;&gt;/, 'the component alone in the first, visible panel');
+  assert.match(html, /id="kmwc-demo-1-panel-3"[^>]* hidden><pre><code>&lt;div class=&quot;controls&quot;/, 'the controls in their own, hidden panel');
+  assert.match(html, /id="kmwc-demo-2-tab-0"/, 'ids unique per demo');
+  assert.equal((html.match(/kmwc-demo__code-toggle/g) || []).length, 2, 'a Hide code toggle per demo');
+  assert.ok(!/<kmwc-demo code-hidden>/.test(html));
+  assert.ok(!renderDemos('<kmwc-demo code-hidden><web-x></web-x></kmwc-demo>').includes('role="tab"'), 'code-hidden: no tabs');
 });
 
 test('composer: a comment inside a demo stays in it; a commented-out demo is ignored; an unexpanded demo throws', () => {
@@ -150,7 +184,7 @@ test('composer: a comment inside a demo stays in it; a commented-out demo is ign
   const commentedHtml = renderDemos('<kmwc-demo>\n    <!-- the default: no </kmwc-demo> here -->\n    <web-x id="a"></web-x>\n</kmwc-demo>');
   assert.ok(!commentedHtml.includes('<kmwc-demo'), 'the demo is expanded');
   assert.match(commentedHtml, /kmwc-demo__preview demo-area">\s*<!-- the default: no <\/kmwc-demo> here -->\s*<web-x id="a"><\/web-x>/);
-  assert.match(commentedHtml, /data-language="html"><pre><code>&lt;!-- the default: no &lt;\/kmwc-demo&gt; here --&gt;\n&lt;web-x id=&quot;a&quot;&gt;/);
+  assert.match(commentedHtml, /data-language="html"[^>]*><pre><code>&lt;!-- the default: no &lt;\/kmwc-demo&gt; here --&gt;\n&lt;web-x id=&quot;a&quot;&gt;/);
 
   // A whole demo inside a comment is left as written; the live demo after it still expands.
   const pageHtml = '<!-- <kmwc-demo><web-x id="old"></web-x></kmwc-demo> -->\n<kmwc-demo><web-x id="new"></web-x></kmwc-demo>';
@@ -214,7 +248,7 @@ test('composer: hand-written code blocks are highlighted only when they name a l
     '<div class="code-block" data-language="js"><span class="comment">// a</span></div>',
     '<!-- <div class="code-block" data-language="js"><pre>a</pre></div> -->',
     '<script>const t = `<div class="code-block" data-language="js"><pre>a</pre></div>`;</script>',
-    '<div class="code-block kmwc-demo__code" data-language="html"><pre><code>a</code></pre></div>',
+    '<div class="code-block kmwc-demo__code" data-language="html"[^>]*><pre><code>a</code></pre></div>',
     '<div class="note" data-language="js"><pre>a</pre></div>',
   ]) assert.equal(render(html), html, html);
   assert.throws(() => render('<div class="code-block" data-language="nope"><pre>a</pre></div>'), /^Error: kmwc: \/examples-a\.html: code language "nope"/);

@@ -16,7 +16,7 @@ export { mapToEscapedHtml } from '../helpers/html.js';
 export { attachCopyLinks, getSectionUrl } from './copy-link.js';
 export { copyText } from './clipboard.js';
 export { renderVersionBadges, getVersionLabel } from './version-badge.js';
-export { attachDemoCopyButtons } from './demo-code.js';
+export { attachDemoCodeTabs, attachDemoCopyButtons } from './demo-code.js';
 export { attachStackedTables } from './table-stack.js';
 export { attachWidthReadouts } from './resize-frame.js';
 export { attachCssVariableControls, renderCssVariablesText } from './css-variables.js';

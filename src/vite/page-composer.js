@@ -36,7 +36,7 @@ import { renderTemplate } from '../helpers/template.js';
 import { getTagAttributes, mapToDecodedHtml, mapToEscapedHtml, mapToPlainText } from '../helpers/html.js';
 import { mapToCamelCase, mapToDedentedText } from '../helpers/text.js';
 import { isAbsoluteUrl, mapToPathWithoutLeadingSlash, mapToUrlWithoutTrailingSlash } from '../helpers/url.js';
-import { DEFAULT_INDEX_HREF, DEMO_CLASSES } from '../examples/constants.js';
+import { DEFAULT_INDEX_HREF, DEMO_CLASSES, DEMO_CODE_TAB_LABELS, DEMO_CODE_TOGGLE_LABELS, DEMO_CONTROL_CLASS_NAMES } from '../examples/constants.js';
 
 const LAYOUT_TEMPLATE_PATH = join(DEVKIT_ROOT, 'templates', 'examples-layout.html');
 const MAX_INCLUDE_DEPTH = 10;
@@ -48,6 +48,10 @@ const INCLUDE_PATTERN = /<kmwc-include\b([^>]*?)(?:\/>|>([\s\S]*?)<\/kmwc-includ
 // `</kmwc-demo>` inside such a comment doesn't close the demo.
 const COMMENT_OR_DEMO_PATTERN = /<!--[\s\S]*?-->|<kmwc-demo\b([^>]*)>((?:<!--[\s\S]*?-->|(?!<\/kmwc-demo>)[\s\S])*?)<\/kmwc-demo>/g;
 const SHOWN_SCRIPT_PATTERN = /<script\b([^>]*\bdata-kmwc-show\b[^>]*)>([\s\S]*?)<\/script>/g;
+// A comment, or a start / end tag (quoted attribute values may hold `>`): group 1 the `/` of an end tag, 2 the name.
+const MARKUP_TOKEN_PATTERN = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][\w-]*)(?:"[^"]*"|'[^']*'|[^>"'])*>/g;
+const VOID_ELEMENT_NAMES = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
+const CLASS_ATTRIBUTE_PATTERN = /\bclass\s*=\s*(?:"([^"]*)"|'([^']*)')/;
 const PAGE_META_PATTERN = /<meta\s+name="kmwc:([a-z-]+)"\s+content="([^"]*)"\s*\/?>\s*/g;
 // A <style> element, or ANY start tag (quoted attribute values may hold `>` and `<link>`):
 // matching whole tags left to right means the text `<link>` inside a tooltip's title=""
@@ -147,9 +151,68 @@ function getIncludedFileText(absolutePath, displayPath) {
   return readFileSync(absolutePath, 'utf8');
 }
 
-function renderCodeBlock(codeText, language, highlightCode) {
+/**
+ * A demo's markup split at its top level: the controls (a top-level `.control-panel` or `.controls`
+ * row — blocks.md 2 / 2b) and the rest (the component, its wrappers, read-outs, logs). Each part keeps
+ * its lines as written (a control's own indentation included), so it dedents like the whole.
+ */
+export function splitDemoMarkup(markupHtml) {
+  const controlRanges = [];
+  let depth = 0;
+  let elementStart = -1;
+  let isControlElement = false;
+  for (const match of markupHtml.matchAll(MARKUP_TOKEN_PATTERN)) {
+    const [token, endSlash, tagName] = match;
+    if (!tagName) continue;   // a comment
+    const isVoid = VOID_ELEMENT_NAMES.has(tagName.toLowerCase()) || token.endsWith('/>');
+    if (endSlash) {
+      depth--;
+      if (depth === 0 && isControlElement) controlRanges.push([elementStart, match.index + token.length]);
+      continue;
+    }
+    if (depth === 0) {
+      const classMatch = token.match(CLASS_ATTRIBUTE_PATTERN);
+      const classNames = (classMatch?.[1] ?? classMatch?.[2] ?? '').split(/\s+/);
+      isControlElement = !isVoid && classNames.some((className) => DEMO_CONTROL_CLASS_NAMES.includes(className));
+      elementStart = match.index;
+    }
+    if (!isVoid) depth++;
+  }
+  // Take each control with the indentation before it on its line, and the line break after it.
+  const getLineStart = (index) => {
+    const lineStart = markupHtml.lastIndexOf('\n', index - 1) + 1;
+    return /^[ \t]*$/.test(markupHtml.slice(lineStart, index)) ? lineStart : index;
+  };
+  const getLineEnd = (index) => (markupHtml[index] === '\n' ? index + 1 : markupHtml.startsWith('\r\n', index) ? index + 2 : index);
+  const wholeLineRanges = controlRanges.map(([start, end]) => [getLineStart(start), getLineEnd(end)]);
+  const controlsHtml = wholeLineRanges.map(([start, end]) => markupHtml.slice(start, end)).join('');
+  let componentHtml = markupHtml;
+  for (const [start, end] of [...wholeLineRanges].reverse()) componentHtml = componentHtml.slice(0, start) + componentHtml.slice(end);
+  return { componentHtml, controlsHtml };
+}
+
+function renderCodeBlock(codeText, language, highlightCode, panelAttributes = '') {
   const codeHtml = highlightCode ? highlightCode(codeText, language) : mapToEscapedHtml(codeText);
-  return `<div class="code-block ${DEMO_CLASSES.code}" data-language="${language}"><pre><code>${codeHtml}</code></pre></div>`;
+  return `<div class="code-block ${DEMO_CLASSES.code}" data-language="${language}"${panelAttributes}><pre><code>${codeHtml}</code></pre></div>`;
+}
+
+/**
+ * The demo's code as tabs — HTML (the component), JS (each shown script), Controls — one visible at a
+ * time, and the Hide code toggle. The kit wires them (demo-code.js); `demoId` keeps the ids unique.
+ */
+function renderCodeTabs(codeParts, demoId, highlightCode) {
+  const tabButtons = codeParts.map((part, index) => {
+    const isSelected = index === 0;
+    return `<button type="button" role="tab" class="${DEMO_CLASSES.tab}" id="${demoId}-tab-${index}" aria-controls="${demoId}-panel-${index}" aria-selected="${isSelected}" tabindex="${isSelected ? 0 : -1}">${part.label}</button>`;
+  });
+  const panels = codeParts.map((part, index) =>
+    renderCodeBlock(part.text, part.language, highlightCode, ` role="tabpanel" id="${demoId}-panel-${index}" aria-labelledby="${demoId}-tab-${index}" tabindex="0"${index === 0 ? '' : ' hidden'}`)
+  );
+  return (
+    `<div class="${DEMO_CLASSES.tabs}"><div role="tablist" aria-label="Code">${tabButtons.join('')}</div>` +
+    `<button type="button" class="${DEMO_CLASSES.codeToggle}" aria-expanded="true">${DEMO_CODE_TOGGLE_LABELS.hide}</button></div>\n` +
+    panels.join('\n')
+  );
 }
 
 /**
@@ -166,8 +229,9 @@ function renderCodeBlock(codeText, language, highlightCode) {
  * the code is plain escaped text.
  */
 export function renderDemos(html, { pagePath = 'page', highlightCode } = {}) {
+  let demoCount = 0;
   const renderedHtml = html.replace(COMMENT_OR_DEMO_PATTERN, (match, attributeText, innerHtml) =>
-    attributeText === undefined ? match : renderDemo(match, attributeText, innerHtml, highlightCode)
+    attributeText === undefined ? match : renderDemo(attributeText, innerHtml, highlightCode, `kmwc-demo-${++demoCount}`)
   );
   mapOutsideComments(renderedHtml, (text) => {
     const unexpanded = text.match(/<kmwc-demo\b[^>]*>?/);
@@ -177,23 +241,30 @@ export function renderDemos(html, { pagePath = 'page', highlightCode } = {}) {
   return renderedHtml;
 }
 
-function renderDemo(demoTag, attributeText, innerHtml, highlightCode) {
+function renderDemo(attributeText, innerHtml, highlightCode, demoId) {
   const attributes = getAttributes(attributeText);
   const shownScripts = [];
   const markupHtml = innerHtml.replace(SHOWN_SCRIPT_PATTERN, (scriptTag, scriptAttributeText, scriptBody) => {
     shownScripts.push({ attributeText: scriptAttributeText.replace(/\s*\bdata-kmwc-show\b(="[^"]*")?/, ''), body: scriptBody });
     return '';
   });
-  const codeBlocks = [];
-  if (!('markupHidden' in attributes) && markupHtml.trim()) codeBlocks.push(renderCodeBlock(mapToDedentedText(markupHtml), 'html', highlightCode));
-  for (const script of shownScripts) codeBlocks.push(renderCodeBlock(mapToDedentedText(script.body), 'js', highlightCode));
+  const codeParts = [];
+  const { componentHtml, controlsHtml } = splitDemoMarkup(markupHtml);
+  const isMarkupShown = !('markupHidden' in attributes);
+  if (isMarkupShown && componentHtml.trim()) codeParts.push({ label: DEMO_CODE_TAB_LABELS.markup, language: 'html', text: mapToDedentedText(componentHtml) });
+  shownScripts.forEach((script, index) => {
+    const label = shownScripts.length > 1 ? `${DEMO_CODE_TAB_LABELS.script} ${index + 1}` : DEMO_CODE_TAB_LABELS.script;
+    codeParts.push({ label, language: 'js', text: mapToDedentedText(script.body) });
+  });
+  if (isMarkupShown && controlsHtml.trim()) codeParts.push({ label: DEMO_CODE_TAB_LABELS.controls, language: 'html', text: mapToDedentedText(controlsHtml) });
 
   const previewClass = attributes.previewClass ?? 'demo-area';
   const scriptsHtml = shownScripts.map((script) => `<script${script.attributeText}>${script.body}</script>`).join('\n');
+  const isCodeShown = !('codeHidden' in attributes) && codeParts.length > 0;
   return (
     `<div class="${DEMO_CLASSES.root}">\n` +
     `<div class="${DEMO_CLASSES.preview} ${previewClass}">${markupHtml}</div>\n` +
-    ('codeHidden' in attributes ? '' : codeBlocks.join('\n')) +
+    (isCodeShown ? renderCodeTabs(codeParts, demoId, highlightCode) : '') +
     `\n</div>\n${scriptsHtml}`
   );
 }

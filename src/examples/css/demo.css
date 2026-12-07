@@ -1,8 +1,9 @@
 /* ==============================================================================
    EXAMPLES KIT — DEMO
    ==============================================================================
-   <kmwc-demo> output: the live preview, then the code that produced it (a
-   `.code-block`, so it inherits the code styles) with the kit's copy button. */
+   <kmwc-demo> output: the live preview, then the code that produced it — a tab
+   bar (HTML / JS / Controls, Hide code) over one `.code-block` panel at a time
+   (so it inherits the code styles), each with the kit's copy button. */
 @layer kmwc {
     .kmwc-demo {
         margin: 1rem 0;
@@ -17,6 +18,68 @@
     .kmwc-demo .kmwc-demo__code {
         margin: 0;
         border-radius: 0;
+    }
+
+    .kmwc-demo .kmwc-demo__code[hidden],
+    .kmwc-demo--code-hidden .kmwc-demo__code {
+        display: none;
+    }
+
+    /* The tab bar sits on the code surface, flush over the visible panel. */
+    .kmwc-demo__tabs {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.375rem 0.75rem 0;
+        background: var(--kmwc-code-bg);
+        border-bottom: 1px solid color-mix(in srgb, var(--kmwc-code-text-color) 12%, transparent);
+    }
+
+    .kmwc-demo--code-hidden .kmwc-demo__tabs {
+        border-bottom: none;
+        border-bottom-left-radius: var(--kmwc-radius-md);
+        border-bottom-right-radius: var(--kmwc-radius-md);
+        padding-bottom: 0.375rem;
+    }
+
+    .kmwc-demo__tabs [role="tablist"] {
+        display: flex;
+        gap: 0.25rem;
+        flex-wrap: wrap;
+    }
+
+    .kmwc-demo .kmwc-demo__tab,
+    .kmwc-demo .kmwc-demo__code-toggle {
+        min-height: 0;  /* not the control height (button rule) */
+        padding: 0.3rem 0.75rem;
+        font-family: var(--kmwc-mono-font-family);
+        font-size: 0.75rem;
+        line-height: normal;
+        background: transparent;
+        color: color-mix(in srgb, var(--kmwc-code-text-color) 70%, transparent);
+        border: none;
+        border-bottom: 2px solid transparent;
+        border-radius: 0;
+    }
+
+    .kmwc-demo .kmwc-demo__tab:hover,
+    .kmwc-demo .kmwc-demo__code-toggle:hover {
+        color: var(--kmwc-code-text-color);
+        background: color-mix(in srgb, var(--kmwc-code-text-color) 8%, transparent);
+    }
+
+    .kmwc-demo .kmwc-demo__tab[aria-selected="true"] {
+        color: var(--kmwc-code-text-color);
+        border-bottom-color: var(--kmwc-code-text-color);
+    }
+
+    .kmwc-demo--code-hidden .kmwc-demo__tab[aria-selected="true"] {
+        border-bottom-color: transparent;
+    }
+
+    .kmwc-demo .kmwc-demo__code-toggle {
+        margin-inline-start: auto;
+        font-family: inherit;
     }
 
     .kmwc-demo .kmwc-demo__code:last-child {

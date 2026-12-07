@@ -4,7 +4,7 @@ import { mountSpotlight } from './spotlight.js';
 import { attachCopyLinks } from './copy-link.js';
 import { renderVersionBadges } from './version-badge.js';
 import { mountThemeSwitch } from './theme-switch.js';
-import { attachDemoCopyButtons } from './demo-code.js';
+import { attachDemoCodeTabs, attachDemoCopyButtons } from './demo-code.js';
 import { mountPageFooter } from './page-footer.js';
 import { attachStackedTables } from './table-stack.js';
 import { attachWidthReadouts } from './resize-frame.js';
@@ -31,6 +31,7 @@ export function mountExamplesKit() {
   mountSpotlight();
   renderVersionBadges();
   attachDemoCopyButtons();
+  attachDemoCodeTabs();
   attachStackedTables();
   attachWidthReadouts();
   attachCssVariableControls();

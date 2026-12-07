@@ -203,11 +203,23 @@ export const DEMO_WIRING_ATTRIBUTES = {
 /** <kmwc-demo> output (rendered at build time by page-composer.js) + the kit's copy button. */
 export const DEMO_CLASSES = {
   root: 'kmwc-demo',
+  rootCodeHidden: 'kmwc-demo--code-hidden',
   preview: 'kmwc-demo__preview',
+  tabs: 'kmwc-demo__tabs',
+  tab: 'kmwc-demo__tab',
+  codeToggle: 'kmwc-demo__code-toggle',
   code: 'kmwc-demo__code',
   copyButton: 'kmwc-demo__copy',
   copyButtonCopied: 'kmwc-demo__copy--copied',
 };
+
+/** The tabs a demo's code is split into (page-composer.js): the component markup, each shown script, the controls. */
+export const DEMO_CODE_TAB_LABELS = { markup: 'HTML', script: 'JS', controls: 'Controls' };
+/** A demo's top-level elements with one of these classes go to the Controls tab (blocks.md 2, 2b). */
+export const DEMO_CONTROL_CLASS_NAMES = ['control-panel', 'controls'];
+/** The Hide code / Show code toggle, and where the choice is kept — one for every demo of every page. */
+export const DEMO_CODE_TOGGLE_LABELS = { hide: 'Hide code', show: 'Show code' };
+export const DEMO_CODE_HIDDEN_STORAGE_KEY = 'kmwc:examples:demo-code-hidden';
 
 /**
  * Code blocks that get the kit's Copy button: every demo's, and a hand-written
