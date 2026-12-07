@@ -43,7 +43,8 @@ component, what they watch goes below.
 - The `<h2>` starts with the page code and the next free number (`BU04 · …`); never renumber
   (rulebook `example-pages.md`).
 - `<kmwc-demo>` shows its markup live **and** as the code below it, in tabs: HTML (the component)
-  and JS (the shown script). The top-level control panel and `.controls` rows are the page's own
+  and JS (the shown script). Several scripts? Name each tab: `data-kmwc-show="data"`,
+  `data-kmwc-show="on ready"` → **JS · data**, **JS · on ready**. The top-level control panel and `.controls` rows are the page's own
   switches — live, but left out of the code (a reader copies the component, not them);
   `controls-shown` adds a Controls tab where they are the subject, as on the playground's Building
   blocks page. **Hide code** folds the code of every demo, for a page under development.

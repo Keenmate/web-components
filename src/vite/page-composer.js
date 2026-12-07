@@ -219,6 +219,7 @@ function renderCodeTabs(codeParts, demoId, highlightCode) {
  * Turn every <kmwc-demo> into live markup + the code that produced it.
  * Attributes: `preview-class` (default "demo-area"), `markup-hidden` (show
  * only the scripts' code), `code-hidden` (live only — rarely what you want),
+ * A shown script's tab is named by its `data-kmwc-show` value: `data-kmwc-show="setup"` → "JS · setup".
  * `controls-shown` (a Controls tab with the top-level control panels / rows, which
  * are otherwise left out of the code — for a page about the controls themselves).
  *
@@ -247,15 +248,18 @@ function renderDemo(attributeText, innerHtml, highlightCode, demoId) {
   const attributes = getAttributes(attributeText);
   const shownScripts = [];
   const markupHtml = innerHtml.replace(SHOWN_SCRIPT_PATTERN, (scriptTag, scriptAttributeText, scriptBody) => {
-    shownScripts.push({ attributeText: scriptAttributeText.replace(/\s*\bdata-kmwc-show\b(="[^"]*")?/, ''), body: scriptBody });
+    const name = scriptAttributeText.match(/\bdata-kmwc-show="([^"]*)"/)?.[1].trim() || null;
+    shownScripts.push({ attributeText: scriptAttributeText.replace(/\s*\bdata-kmwc-show\b(="[^"]*")?/, ''), body: scriptBody, name });
     return '';
   });
   const codeParts = [];
   const { componentHtml, controlsHtml } = splitDemoMarkup(markupHtml);
   const isMarkupShown = !('markupHidden' in attributes);
   if (isMarkupShown && componentHtml.trim()) codeParts.push({ label: DEMO_CODE_TAB_LABELS.markup, language: 'html', text: mapToDedentedText(componentHtml) });
+  // data-kmwc-show="setup" names the tab "JS · setup"; unnamed, several are numbered.
   shownScripts.forEach((script, index) => {
-    const label = shownScripts.length > 1 ? `${DEMO_CODE_TAB_LABELS.script} ${index + 1}` : DEMO_CODE_TAB_LABELS.script;
+    const label = script.name ? `${DEMO_CODE_TAB_LABELS.script} · ${script.name}`
+      : shownScripts.length > 1 ? `${DEMO_CODE_TAB_LABELS.script} ${index + 1}` : DEMO_CODE_TAB_LABELS.script;
     codeParts.push({ label, language: 'js', text: mapToDedentedText(script.body) });
   });
   // The controls are the page's own switches — a reader copies the component, not them. A page whose

@@ -182,6 +182,10 @@ test('composer: demo code is tabbed — HTML (the component), JS (each script), 
   assert.deepEqual([...defaultHtml.matchAll(/role="tab"[^>]*>([^<]+)</g)].map((match) => match[1]), ['HTML']);
   assert.ok(defaultHtml.includes('<div class="control-panel"><input id="c"></div>'), 'still live');
   assert.ok(!defaultHtml.includes('&lt;div class=&quot;control-panel'), 'not shown as code');
+  // data-kmwc-show="name" names the script's tab; the name isn't in the running script.
+  const namedHtml = renderDemos('<kmwc-demo><web-x></web-x><script type="module" data-kmwc-show="data">a();</script><script type="module" data-kmwc-show="on ready">b();</script><script type="module" data-kmwc-show>c();</script></kmwc-demo>');
+  assert.deepEqual([...namedHtml.matchAll(/role="tab"[^>]*>([^<]+)</g)].map((match) => match[1]), ['HTML', 'JS · data', 'JS · on ready', 'JS 3']);
+  assert.ok(!/<script[^>]*data-kmwc-show/.test(namedHtml));
 });
 
 test('composer: a comment inside a demo stays in it; a commented-out demo is ignored; an unexpanded demo throws', () => {
