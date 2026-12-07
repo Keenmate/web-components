@@ -1,0 +1,243 @@
+/* The builder (builder.js): a toolbar, then the preview (the component, the data boxes, the markup)
+   beside the property grid; one column when the page is narrow. */
+@layer kmwc {
+    .kmwc-builder {
+        container-type: inline-size;
+    }
+
+    .kmwc-builder__toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 0.75rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid var(--kmwc-border-color);
+    }
+
+    .kmwc-builder__toolbar > input[type="text"] {
+        width: 12rem;
+    }
+
+    .kmwc-builder__preset-field {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.875rem;
+        color: var(--kmwc-text-color-2);
+    }
+
+    .kmwc-builder__reset {
+        margin-inline-start: auto;
+    }
+
+    .kmwc-builder__status {
+        min-height: 1.25rem;
+        margin: 0.25rem 0 0.75rem;
+        font-size: 0.8rem;
+        color: var(--kmwc-success-color);
+    }
+
+    .kmwc-builder__status--error {
+        color: var(--kmwc-danger-color);
+    }
+
+    .kmwc-builder__body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
+        gap: 1.5rem;
+        align-items: start;
+    }
+
+    @container (max-width: 56rem) {
+        .kmwc-builder__body {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    .kmwc-builder__preview {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        min-width: 0;
+    }
+
+    .kmwc-builder__stage {
+        padding: 1.5rem;
+        border: 1px dashed var(--kmwc-border-color-strong);
+        border-radius: var(--kmwc-radius-lg);
+        background: var(--kmwc-main-bg);
+    }
+
+    .kmwc-builder__section-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.4rem;
+    }
+
+    .kmwc-builder__section-header > button {
+        margin-inline-start: auto;
+    }
+
+    .kmwc-builder__section-title {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--kmwc-text-color-1);
+    }
+
+    .kmwc-builder__data-field textarea {
+        width: 100%;
+        min-height: 9rem;
+        font-family: var(--kmwc-mono-font-family);
+        font-size: 0.8rem;
+        line-height: 1.5;
+        resize: vertical;
+    }
+
+    .kmwc-builder__data-field .kmwc-builder__status {
+        margin-bottom: 0;
+    }
+
+    .kmwc-builder__markup pre {
+        margin: 0;
+        padding: 0.9rem 1rem;
+        border-radius: var(--kmwc-radius-md);
+        background: var(--kmwc-code-bg);
+        color: var(--kmwc-code-text-color);
+        font-size: 0.8rem;
+        line-height: 1.55;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    /* The grid: a filter, then a collapsible group per section of attributes. */
+    .kmwc-builder__properties {
+        --kmwc-control-height: 1.9rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        min-width: 0;
+    }
+
+    .kmwc-builder__filter {
+        width: 100%;
+    }
+
+    .kmwc-builder__group {
+        border: 1px solid var(--kmwc-border-color);
+        border-radius: var(--kmwc-radius-md);
+        background: var(--kmwc-main-bg);
+        overflow: hidden;
+    }
+
+    .kmwc-builder__group > summary {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.55rem 0.9rem;
+        cursor: pointer;
+        background: var(--kmwc-elevated-bg);
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--kmwc-text-color-1);
+    }
+
+    .kmwc-builder__group-count {
+        margin-inline-start: auto;
+        font-size: 0.75rem;
+        font-weight: 400;
+        color: var(--kmwc-text-color-3);
+    }
+
+    .kmwc-builder__row {
+        display: grid;
+        grid-template-columns: minmax(0, 45%) minmax(0, 1fr) 1.25rem;
+        align-items: center;
+        gap: 0.25rem 0.5rem;
+        padding: 0.4rem 0.9rem;
+        border-top: 1px solid var(--kmwc-border-color);
+    }
+
+    .kmwc-builder__row[hidden] {
+        display: none;
+    }
+
+    .kmwc-builder__name {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        font-size: 0.8rem;
+        color: var(--kmwc-text-color-2);
+        overflow-wrap: anywhere;
+    }
+
+    .kmwc-builder__name > code {
+        background: none;
+        padding: 0;
+        color: inherit;
+    }
+
+    .kmwc-builder__row--changed {
+        box-shadow: inset 3px 0 0 var(--kmwc-accent-color);
+    }
+
+    .kmwc-builder__row--changed .kmwc-builder__name {
+        color: var(--kmwc-inline-code-color);
+        font-weight: 600;
+    }
+
+    .kmwc-builder__default,
+    .kmwc-builder__deprecated {
+        font-size: 0.72rem;
+        font-weight: 400;
+        color: var(--kmwc-text-color-3);
+    }
+
+    .kmwc-builder__deprecated {
+        color: var(--kmwc-warning-color);
+    }
+
+    .kmwc-builder__row > :is(input:not([type="checkbox"]), select, textarea) {
+        width: 100%;
+        min-width: 0;
+        font-size: 0.8rem;
+    }
+
+    .kmwc-builder__row > textarea {
+        grid-column: 2;
+        font-family: var(--kmwc-mono-font-family);
+        resize: vertical;
+    }
+
+    .kmwc-builder__row > input[type="checkbox"] {
+        justify-self: start;
+    }
+
+    button.kmwc-builder__info {
+        grid-column: 3;
+        width: 1.25rem;
+        height: 1.25rem;
+        min-height: 0;
+        padding: 0;
+        border: none;
+        border-radius: 50%;
+        background: var(--kmwc-inline-code-bg);
+        color: var(--kmwc-text-color-2);
+        font: 700 0.7rem/1 var(--kmwc-font-family);
+    }
+
+    button.kmwc-builder__info:hover,
+    button.kmwc-builder__info[aria-expanded="true"] {
+        background: var(--kmwc-accent-color);
+        color: var(--kmwc-text-color-on-accent);
+    }
+
+    .kmwc-builder__description {
+        grid-column: 1 / -1;
+        margin: 0.15rem 0 0.25rem;
+        font-size: 0.78rem;
+        line-height: 1.5;
+        color: var(--kmwc-text-color-2);
+    }
+}

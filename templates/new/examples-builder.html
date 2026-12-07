@@ -1,0 +1,27 @@
+<meta name="kmwc:title" content="Builder">
+<meta name="kmwc:subtitle" content="Set every attribute of &lt;{{TAG}}&gt;, paste your own data, keep what you built as a preset, and copy the markup.">
+
+<!-- The builder (devkit docs/blocks.md → 8. A builder page). The property grid is generated from
+     custom-elements.json — run `npm run analyze` after changing an attribute. Tell attachBuilder only
+     what a manifest can't: groups, excluded attributes, CSS variables to offer, the demo data. -->
+
+<div class="card">
+    <h2>BL01 · The builder</h2>
+    <p>Every attribute of <code>&lt;{{TAG}}&gt;</code> with its type, default and description (the <b>i</b>). The
+        markup keeps only what differs from the defaults. Save what you built as a preset in this browser, or
+        export it to share.</p>
+    <div id="builder">
+        <{{TAG}} id="builder-demo"></{{TAG}}>
+    </div>
+</div>
+
+<script type="module">
+    import { attachBuilder } from '@keenmate/web-components-devkit/examples';
+
+    attachBuilder(document.getElementById('builder'), {
+        // groups: [{ title: 'Behaviour', attributes: ['…'], isOpen: true }],
+        // cssVariables: ['--{{PREFIX}}-rem'],
+        // data: [{ property: 'items', label: 'Items', value: [] }],
+        excludedAttributes: ['defer'],
+    });
+</script>

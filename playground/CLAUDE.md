@@ -51,7 +51,9 @@ locally — every local fork is how they drifted apart.
   actions, event log, read-out, theming controls, a resize frame) — copy, rename the ids, keep the
   structure. The order: switches and buttons **above** the component (a dropdown covers whatever
   is under it), the read-out and the log **below**. A control panel has a header (title + Reset,
-  `data-kmwc-reset`) and a footer (Clear log), each a `.control-actions`. Page colours come from the kit's `--kmwc-*`
+  `data-kmwc-reset`) and a footer (Clear log), each a `.control-actions`. `examples-builder.html` is
+  the builder (`attachBuilder`, blocks.md 8): its grid comes from `custom-elements.json` — never
+  re-list attribute names, types or descriptions on the page. Page colours come from the kit's `--kmwc-*`
   tokens or `light-dark()` — a literal doesn't follow dark mode (doctor warns, in linked
   stylesheets too); CSS a script hands a component (`customStyles`, `getCustomStylesCallback`)
   takes the component's `--<prefix>-*` tokens or `light-dark()`. Monospace text is

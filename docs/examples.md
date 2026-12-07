@@ -168,6 +168,12 @@ request), so pages load no highlighter; its colours are kit tokens
     whose id it names) back to its markup value and fires `input` / `change`, so the attributes,
     CSS variables and saved values follow — the Reset in a control panel's header.
 
+- **The builder** — `attachBuilder(container, config)` turns a container with the component in it
+  into a builder page: a property grid generated from the component's Custom Elements Manifest
+  (`virtual:kmwc-manifest`, from `package.json#customElements`), JSON boxes for the reader's own
+  data, presets in localStorage (save, delete, export, import), Reset and the markup to copy.
+  [blocks.md → 8](blocks.md#8-a-builder-page) has the page and the config.
+
   A mistake (no such element or method, a step that isn't a call) is reported as a page error
   naming the attribute, so `kmwc check-pages` and the e2e guard catch it. What stays a page
   script: logic of the demo itself — computing a value, a callback the component calls.

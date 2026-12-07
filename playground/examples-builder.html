@@ -1,0 +1,34 @@
+<meta name="kmwc:title" content="Builder">
+<meta name="kmwc:subtitle" content="Set every attribute, paste your own data, keep what you built as a preset, and copy the markup.">
+
+<!-- The builder page every component gets (docs/blocks.md → 8. A builder page). The property grid is
+     generated from custom-elements.json: the page says only how to group the attributes, which CSS
+     variables to offer, and the demo data. -->
+
+<div class="card">
+    <h2>BL01 · The builder</h2>
+    <p>Every attribute of <code>&lt;web-playground&gt;</code> from its Custom Elements Manifest — type, default and
+        description (the <b>i</b>). A changed row is highlighted, and the markup keeps only what differs from the
+        defaults. Paste your own data (or drop a <code>.json</code> file on the box), save what you built as a
+        preset in this browser, or export it to share. web-playground has no data property of its own; the box
+        sets <code>demoData</code> to show how one works.</p>
+    <div id="builder">
+        <web-playground id="pg-demo" label="Built here"></web-playground>
+        <div class="log-panel" id="builder-log" data-empty="(click the component)" data-kmwc-event-log="pg-demo: change"></div>
+    </div>
+</div>
+
+<script type="module">
+    import { attachBuilder } from '@keenmate/web-components-devkit/examples';
+
+    attachBuilder(document.getElementById('builder'), {
+        groups: [
+            { title: 'Content', attributes: ['label', 'active'], isOpen: true },
+            { title: 'Look', attributes: ['motion', 'theme-source'] },
+        ],
+        excludedAttributes: ['defer'],
+        cssVariables: ['--pg-rem', '--pg-accent-color', '--pg-root-border-radius'],
+        data: [{ property: 'demoData', label: 'Demo data', value: [{ id: 1, name: 'First' }, { id: 2, name: 'Second' }] }],
+        getMarkupNotes: (attributes) => (attributes.responsive ? ['responsive: or set element.responsiveCallback in script'] : []),
+    });
+</script>

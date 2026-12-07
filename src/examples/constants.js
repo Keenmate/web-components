@@ -268,3 +268,75 @@ export const COPY_ANNOUNCEMENTS = {
   copied: 'Copied to the clipboard',
   failed: 'Copy failed — press Ctrl+C or Cmd+C to copy',
 };
+
+/** The builder (builder.js): the control each manifest type gets (builder-model.js). */
+export const BUILDER_CONTROL_KINDS = {
+  boolean: 'boolean',
+  tristate: 'tristate',
+  enum: 'enum',
+  number: 'number',
+  text: 'text',
+  json: 'json',
+};
+
+/** `format` of a saved / exported builder preset — an import without it is refused. */
+export const BUILDER_PRESET_FORMAT = 'kmwc-builder-preset';
+
+/** Where the builder keeps its state: `<storagePrefix>:examples:builder:<tag>` → { current, presets }. */
+export const BUILDER_STORAGE_KEY_PART = 'examples:builder';
+
+/** Debounce of the autosave and of applying a data box while the reader types. */
+export const BUILDER_TYPING_DELAY_MS = 400;
+
+export const BUILDER_CLASSES = {
+  root: 'kmwc-builder',
+  toolbar: 'kmwc-builder__toolbar',
+  presetField: 'kmwc-builder__preset-field',
+  reset: 'kmwc-builder__reset',
+  body: 'kmwc-builder__body',
+  preview: 'kmwc-builder__preview',
+  stage: 'kmwc-builder__stage',
+  section: 'kmwc-builder__section',
+  sectionHeader: 'kmwc-builder__section-header',
+  sectionTitle: 'kmwc-builder__section-title',
+  dataField: 'kmwc-builder__data-field',
+  status: 'kmwc-builder__status',
+  statusError: 'kmwc-builder__status--error',
+  markup: 'kmwc-builder__markup',
+  properties: 'kmwc-builder__properties',
+  filter: 'kmwc-builder__filter',
+  group: 'kmwc-builder__group',
+  groupCount: 'kmwc-builder__group-count',
+  row: 'kmwc-builder__row',
+  rowChanged: 'kmwc-builder__row--changed',
+  name: 'kmwc-builder__name',
+  defaultHint: 'kmwc-builder__default',
+  deprecated: 'kmwc-builder__deprecated',
+  info: 'kmwc-builder__info',
+  description: 'kmwc-builder__description',
+};
+
+/** The builder's texts. */
+export const BUILDER_LABELS = {
+  presetSelect: 'Preset',
+  presetPlaceholder: '(no preset)',
+  presetName: 'Preset name',
+  save: 'Save',
+  delete: 'Delete',
+  export: 'Export',
+  import: 'Import',
+  isDataIncluded: 'with data',
+  reset: 'Reset',
+  data: 'Data',
+  loadFile: 'Load file',
+  markup: 'Markup',
+  copy: 'Copy',
+  copied: 'Copied!',
+  filter: 'Filter properties',
+  otherGroup: 'Other attributes',
+  cssVariablesGroup: 'CSS variables',
+  unset: '(unset)',
+  defaultPrefix: 'default',
+  deprecated: 'deprecated',
+  aboutPrefix: 'About',
+};

@@ -78,6 +78,55 @@ export interface LogLineSpec {
 
 export function attachControlsPersistence(pageId: string, root?: ParentNode): { clear(): void };
 
+/** One group of the builder's property grid: attribute names from the component's manifest, in this order. */
+export interface BuilderGroupSpec {
+  title: string;
+  attributes: string[];
+  /** Open on load; default closed. */
+  isOpen?: boolean;
+}
+
+/** A data property the builder offers a JSON box for (paste, drop or load a file). */
+export interface BuilderDataSpec {
+  /** The element property it sets (`options`, `items`). */
+  property: string;
+  /** The box's title; default "Data". */
+  label?: string;
+  /** The demo data the page starts with (and Reset goes back to). */
+  value?: unknown;
+}
+
+/** What a page tells the builder beyond the manifest. Every attribute / CSS-variable name must be in the manifest. */
+export interface BuilderConfig {
+  /** The element to build; default the container's first custom element. */
+  target?: HTMLElement;
+  /** The grid's groups; attributes in none of them (and not excluded) go in one "Other attributes" group. */
+  groups?: BuilderGroupSpec[];
+  /** Attributes the grid leaves out (an id-like `name`, one a demo can't show). */
+  excludedAttributes?: string[];
+  /** CSS custom properties from the manifest to offer as text fields (set on the element's style). */
+  cssVariables?: string[];
+  data?: BuilderDataSpec[];
+  /** Comment lines for the copied markup, from the attribute texts (null = not written): what an attribute needs from script. */
+  getMarkupNotes?: (attributeTexts: Record<string, string | null>) => string[];
+  /** The manifest's elements, instead of `virtual:kmwc-manifest` (a page outside the kmwc Vite plugin). */
+  manifestElements?: BuilderManifestElement[];
+}
+
+/** A custom element as the builder reads it from the Custom Elements Manifest. */
+export interface BuilderManifestElement {
+  tagName: string;
+  attributes: Array<{ name: string; typeText: string; defaultText: string | null; description: string; isDeprecated: boolean }>;
+  cssProperties: Array<{ name: string; defaultText: string | null; description: string }>;
+}
+
+/**
+ * Turn `container` into a builder for its custom element: a property grid generated from the
+ * component's Custom Elements Manifest, JSON boxes for its data, presets in localStorage (save,
+ * delete, export, import), Reset, and the markup to copy. Rejects on a name the manifest lacks.
+ */
+export function attachBuilder(container: HTMLElement, builderConfig?: BuilderConfig): Promise<{ getMarkup(): string; reset(): void }>;
+
 export function renderExamplesIndex(indexConfig: ExamplesIndexConfig): HTMLElement;
 
 /** Mount every kit part again after rendering sections late: copy links, chapter nav and links, spotlight, version badges, demo copy buttons, stacked tables, width readouts, CSS-variable controls, value readouts, demo wiring, theme switch, footer. */

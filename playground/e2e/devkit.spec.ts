@@ -191,7 +191,7 @@ test.describe('examples kit', () => {
     await expect(input).toBeFocused();
     await expect(page.locator('.kmwc-spotlight__home-heading').first()).toHaveText('Basic Usage · this page');
     // Every section of every page (a new page or section changes this number).
-    await expect(items).toHaveCount(57);
+    await expect(items).toHaveCount(58);
     const lastIndex = String((await items.count()) - 1);
     expect(await page.evaluate(() => document.body.style.overflow)).toBe('hidden'); // body scroll locked
 
@@ -345,7 +345,7 @@ test.describe('examples kit', () => {
     const listbox = dialog.getByRole('listbox');
     await expect(input).toHaveAttribute('aria-controls', (await listbox.getAttribute('id'))!);
     const options = listbox.getByRole('option');
-    await expect(options).toHaveCount(57);
+    await expect(options).toHaveCount(58);
 
     // The input names the active row, and only that row is selected — the class alone says nothing to a screen reader.
     const expectActiveRow = async (index: number) => {
@@ -362,7 +362,7 @@ test.describe('examples kit', () => {
     await expect(options.last()).toBeInViewport(); // the list scrolls to the active row
 
     const liveRegion = dialog.locator('[aria-live="polite"]');
-    await expect(liveRegion).toHaveText('57 chapters');
+    await expect(liveRegion).toHaveText('58 chapters');
     await input.fill('summary');
     await expect(liveRegion).toHaveText('1 chapters');
     await input.fill('no such chapter');
@@ -764,13 +764,13 @@ test.describe('examples kit', () => {
   test('index page renders from the registry, with cross-page nav', async ({ page }) => {
     await page.goto('/index.html');
     await expect(page.locator('.kmwc-index__header h1')).toHaveText('Web Playground');
-    await expect(page.locator('.kmwc-index__card')).toHaveCount(8);
+    await expect(page.locator('.kmwc-index__card')).toHaveCount(9);
     await expect(page.locator('.kmwc-index__version')).toHaveText(/^v0\.1\.0/);
     // Footer: the devkit that built the page, next to the Keenmate / GitHub links.
     const devkitLink = page.locator('.kmwc-index__footer .kmwc-index__devkit');
     await expect(devkitLink).toHaveText(`web-components-devkit v${DEVKIT_VERSION}`);
     await expect(devkitLink).toHaveAttribute('href', 'https://github.com/keenmate/web-components');
-    await expect(page.locator('.kmwc-chapter-nav__item')).toHaveCount(8);
+    await expect(page.locator('.kmwc-chapter-nav__item')).toHaveCount(9);
     await expect(page.locator('.kmwc-copy-link')).toHaveCount(0);
     // The index keeps its own footer; the kit's page footer is for the other pages.
     await expect(page.locator('.kmwc-page-footer')).toHaveCount(0);

@@ -23,6 +23,7 @@ Names below use a multiselect (`#picker`); every id is the page's to choose, uni
 | [5. A whole demo section](#5-a-whole-demo-section) | 2–4 together, with its event log — most sections |
 | [6. Theming controls](#6-theming-controls) | CSS variables the reader can change |
 | [7. A container-responsive demo](#7-a-container-responsive-demo) | a component that reacts to its own width |
+| [8. A builder page](#8-a-builder-page) | every attribute, the reader's own data, presets, the markup |
 
 First, [the order](#the-order-press-above-watch-below): what the reader presses goes above the
 component, what they watch goes below.
@@ -304,3 +305,56 @@ component, the component, then what it reports. Live: the playground's BB04.
 
 - The reader drags the frame's corner; the component reacts to *its* box while the window stays.
 - Live in the playground's `examples-widgets.html` (WG11 · A resize frame and its width readout).
+
+## 8. A builder page
+
+One page per component, `examples-builder.html` (`kmwc new` writes it): every attribute in a
+property grid generated from the component's Custom Elements Manifest — its type, default and
+description — beside the live component, a box for the reader's own data, presets, and the
+markup to copy.
+
+```html
+<div class="card">
+    <h2>BL01 · The builder</h2>
+    <p>Every attribute of <code>&lt;web-multiselect&gt;</code> …</p>
+    <div id="builder">
+        <web-multiselect id="builder-demo" value-member="value" display-value-member="label"></web-multiselect>
+        <div class="log-panel" id="builder-log" data-empty="(nothing yet)" data-kmwc-event-log="builder-demo: change"></div>
+    </div>
+</div>
+
+<script type="module">
+    import { attachBuilder } from '@keenmate/web-components-devkit/examples';
+
+    attachBuilder(document.getElementById('builder'), {
+        groups: [
+            { title: 'Behaviour', attributes: ['multiple', 'enable-search', 'close-on-select'], isOpen: true },
+            { title: 'Badges', attributes: ['badges-display-mode', 'badges-position'] },
+        ],
+        excludedAttributes: ['defer', 'name'],
+        cssVariables: ['--ms-rem', '--ms-accent-color'],
+        data: [{ property: 'options', label: 'Options', value: DEMO_OPTIONS }],
+        getMarkupNotes: (attributes) =>
+            attributes['selected-order'] === 'custom' ? ['selected-order="custom" needs element.selectedOrderCompareCallback'] : [],
+    });
+</script>
+```
+
+- **The manifest is the one source.** No table of attribute names, types, defaults or descriptions
+  on the page — they come from `custom-elements.json` (`npm run analyze` after changing one). A
+  type becomes its control: `boolean` a checkbox, `'a' | 'b'` a select, `number` a number field,
+  `string` a text field, anything else (an object, an array) a JSON box. A value equal to the
+  default writes no attribute; a boolean that's off by default is written bare (`disabled`), one
+  that's on by default `="false"` — what the component itself reflects.
+- **The page says what a manifest can't**: the groups (an attribute in none goes in "Other
+  attributes"), what to leave out, which CSS variables to offer, the demo data, notes for the
+  copied markup. A name the manifest doesn't have is refused, naming it — the config can't drift.
+- **The container's children are the preview**: the component, and anything that shows what it
+  does (a log, a read-out — blocks 4 and 5). Callbacks the demo needs (`beforeAddCallback`) are
+  set on the element by the page's script.
+- **The reader's own data**: a JSON box per `data` entry — type, paste, drop a `.json` file or
+  Load file. A mistake is shown and the component keeps the last good data.
+- **Presets** are kept in the browser per component (Save / Delete by name), and travel as a
+  JSON file (Export / Import; "with data" decides whether the data goes along). What the reader
+  builds is saved as they go, so a reload keeps it; Reset goes back to the page.
+- Live: the playground's `examples-builder.html` (BL01).

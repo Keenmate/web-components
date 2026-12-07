@@ -22,6 +22,20 @@ The 1.0.0 cycle: `/publish release` promotes this section to `1.0.0`.
   new "Building blocks" page (BB01–BB06) is their live version; the scaffold's
   BU01 uses the attributes instead of its page script; `docs/examples.md` → "Demo wiring", the
   CLAUDE.md block names them. `attachDemoWiring()` / `parseCallSpec()` in `/examples`.
+- **The builder — every component's attributes, generated from its manifest.** web-multiselect's
+  Builder page was useful but hand-written: 560 lines, its own tables of names, types, defaults
+  and 56 descriptions that drifted from the Custom Elements Manifest, its own CSS, tooltip and
+  clipboard code. `attachBuilder(container, config)` in `/examples` builds it from the repo's
+  `custom-elements.json` (the plugin serves it as `virtual:kmwc-manifest`, read from
+  `package.json#customElements`): a property grid with a control per type (checkbox, select,
+  number, text, JSON), the defaults, the descriptions, a filter; the live component beside it;
+  the markup to copy, with only what differs from the defaults (booleans written as core reflects
+  them). The page gives only what a manifest can't — groups, excluded attributes, CSS variables to
+  offer, demo data, markup notes — and a name the manifest lacks is refused. The reader can paste
+  or load their own data (JSON per data property, a mistake shown, the last good data kept), keep
+  presets per component in localStorage (save, delete; export / import as a JSON file, with or
+  without the data), and what they build survives a reload. `kmwc new` writes
+  `examples-builder.html`; `docs/blocks.md` block 8; the playground's Builder page.
 - **A control panel: switches in named columns.** A `.control-row` of `<fieldset class="control-group">`s,
   each a `<legend>` over its checkboxes or radios: the headings sit on one line, the columns wrap to
   rows on a phone, a screen reader announces each group by its legend, and the switches keep the
