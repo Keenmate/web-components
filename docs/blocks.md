@@ -354,6 +354,8 @@ markup to copy.
   set on the element by the page's script.
 - **The reader's own data**: a JSON box per `data` entry — type, paste, drop a `.json` file or
   Load file. A mistake is shown and the component keeps the last good data.
+- **The filter** matches by words, in any order: `pg accent` finds `--pg-accent-color`, as does
+  `accent pg` or `pgaccent`; the description counts too.
 - **Presets** are kept in the browser per component (Save / Delete by name), and travel as a
   JSON file (Export / Import; "with data" decides whether the data goes along). What the reader
   builds is saved as they go, so a reload keeps it; Reset goes back to the page.

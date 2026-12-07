@@ -28,7 +28,8 @@ The 1.0.0 cycle: `/publish release` promotes this section to `1.0.0`.
   clipboard code. `attachBuilder(container, config)` in `/examples` builds it from the repo's
   `custom-elements.json` (the plugin serves it as `virtual:kmwc-manifest`, read from
   `package.json#customElements`): a property grid with a control per type (checkbox, select,
-  number, text, JSON), the defaults, the descriptions, a filter; the live component beside it;
+  number, text, JSON), the defaults, the descriptions, a filter by words (`pg accent` finds
+  `--pg-accent-color`); the live component beside it;
   the markup to copy, with only what differs from the defaults (booleans written as core reflects
   them). The page gives only what a manifest can't — groups, excluded attributes, CSS variables to
   offer, demo data, markup notes — and a name the manifest lacks is refused. The reader can paste

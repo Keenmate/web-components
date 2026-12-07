@@ -17,6 +17,7 @@
  * what core's converters reflect, so the markup is what the component itself would write.
  */
 import { BUILDER_CONTROL_KINDS, BUILDER_PRESET_FORMAT } from './constants.js';
+import { mapToNormalizedText } from './search-normalize.js';
 
 const NULLISH_TYPE_PARTS = new Set(['null', 'undefined']);
 const QUOTED_LITERAL_PATTERN = /^(?:'([^']*)'|"([^"]*)")$/;
@@ -24,6 +25,25 @@ const FALSE_ATTRIBUTE_TEXTS = new Set(['false', '0', 'no', 'off']);
 const TYPE_OPENING_BRACKETS = { '<': '>', '(': ')', '{': '}', '[': ']' };
 const TEXT_TYPE_PARTS = new Set(['string', 'number']);
 const MARKUP_INDENT = '    ';
+const SEARCH_WORD_SEPARATOR_PATTERN = /[^\p{L}\p{N}]+/u;
+const CAMEL_CASE_BOUNDARY_PATTERN = /(\p{Ll})(\p{Lu})/gu;
+
+/** A text's search words: split on anything but letters and digits and at camelCase, lowercased, diacritics stripped. */
+function getSearchWords(text) {
+  return mapToNormalizedText(String(text).replace(CAMEL_CASE_BOUNDARY_PATTERN, '$1 $2')).split(SEARCH_WORD_SEPARATOR_PATTERN).filter(Boolean);
+}
+
+/**
+ * Does a grid row match the filter? Every word of the query must appear in the row's fields, in
+ * any order and across their separators: `pg accent`, `accent pg` and `pgaccent` all find
+ * `--pg-accent-color`, `aria label` finds `ariaLabel`. An empty query matches everything.
+ */
+export function isMatchingFilter(query, fields) {
+  const queryWords = getSearchWords(query);
+  if (!queryWords.length) return true;
+  const fieldText = fields.map((field) => getSearchWords(field).join('')).join(' ');
+  return queryWords.every((queryWord) => fieldText.includes(queryWord));
+}
 
 /** The custom elements a manifest declares — tag, attributes, CSS custom properties — in the shape the builder reads. */
 export function mapToManifestElements(manifest) {

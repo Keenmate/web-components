@@ -27,7 +27,7 @@
  * - **Reset** puts the component back to the page's markup and data.
  */
 import { BUILDER_CLASSES, BUILDER_CONTROL_KINDS, BUILDER_LABELS, BUILDER_STORAGE_KEY_PART, BUILDER_TYPING_DELAY_MS } from './constants.js';
-import { createPreset, getAttributeText, getBuilderGroups, getControlValue, parsePresetText, renderBuilderMarkup } from './builder-model.js';
+import { createPreset, getAttributeText, getBuilderGroups, getControlValue, isMatchingFilter, parsePresetText, renderBuilderMarkup } from './builder-model.js';
 import { attachCopyAction } from './clipboard.js';
 import { createButton } from './dom.js';
 import { getPageConfig } from './page-config.js';
@@ -205,8 +205,8 @@ export async function attachBuilder(container, builderConfig = {}) {
   if (cssVariableSpecs.length) renderGroup(BUILDER_LABELS.cssVariablesGroup, cssVariableSpecs, false, true);
 
   filterInput.addEventListener('input', () => {
-    const query = filterInput.value.trim().toLowerCase();
-    for (const { spec, row } of entries) row.hidden = Boolean(query) && !`${spec.name} ${spec.description}`.toLowerCase().includes(query);
+    const query = filterInput.value.trim();
+    for (const { spec, row } of entries) row.hidden = !isMatchingFilter(query, [spec.name, spec.description]);
     for (const { details, isOpen } of groupElements) {
       details.hidden = Boolean(query) && ![...details.querySelectorAll(`.${BUILDER_CLASSES.row}`)].some((row) => !row.hidden);
       details.open = query ? true : isOpen;

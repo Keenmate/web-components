@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BUILDER_CONTROL_KINDS, BUILDER_PRESET_FORMAT } from '../src/examples/constants.js';
-import { createPreset, getAttributeText, getBuilderGroups, getControlValue, mapToControlSpec, mapToManifestElements, parseDefaultText, parsePresetText, renderBuilderMarkup } from '../src/examples/builder-model.js';
+import { createPreset, getAttributeText, getBuilderGroups, getControlValue, isMatchingFilter, mapToControlSpec, mapToManifestElements, parseDefaultText, parsePresetText, renderBuilderMarkup } from '../src/examples/builder-model.js';
 import { createExamplesPlugin } from '../src/vite/index.js';
 import { PLAYGROUND_ROOT, createPackageJson, withTemporaryDirectory } from './fixtures.js';
 
@@ -55,6 +55,16 @@ test('builder: an attribute text back to the control value (the markup start, a 
   // Round trip: every value of every kind writes a text that reads back as the same value.
   const cases = [[offByDefault, [true, false]], [getSpec('boolean', 'true'), [true, false]], [getSpec("'a' | 'b' | null"), ['', 'a', 'b']], [getSpec('string', "'d'"), ['d', 'e']]];
   for (const [spec, values] of cases) for (const value of values) assert.equal(getControlValue(spec, getAttributeText(spec, value)), value, `${spec.kind} ${value}`);
+});
+
+test('builder: the filter matches by words, in any order, across separators, case and diacritics', () => {
+  const fields = ['--pg-accent-color', 'Accent of the selected row'];
+  for (const query of ['pg accent', 'accent pg', 'pg-accent', 'pgaccent', 'PG Accent', 'accent color', 'sélected', '', '  ']) {
+    assert.ok(isMatchingFilter(query, fields), query);
+  }
+  for (const query of ['pg accentx', 'border', 'pg border']) assert.ok(!isMatchingFilter(query, fields), query);
+  assert.ok(isMatchingFilter('aria label', ['ariaLabel', '']), 'camelCase is two words');
+  assert.ok(isMatchingFilter('badges mode', ['badges-display-mode', '']), 'words need not be next to each other');
 });
 
 test('builder: groups in the page order, the rest in Other, excluded left out; a name the manifest lacks throws', () => {

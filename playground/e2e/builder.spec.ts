@@ -74,6 +74,9 @@ test.describe('builder', () => {
     await page.getByRole('searchbox', { name: 'Filter properties' }).fill('motion');
     await expect(page.locator('.kmwc-builder__row:visible .kmwc-builder__name > code')).toHaveText(['motion']);
     await expect(page.locator('.kmwc-builder__group:visible summary')).toHaveText(['Look2']);
+    // By words, not one substring: "pg accent" finds --pg-accent-color.
+    await page.getByRole('searchbox', { name: 'Filter properties' }).fill('accent pg');
+    await expect(page.locator('.kmwc-builder__row:visible .kmwc-builder__name > code')).toHaveText(['--pg-accent-color']);
     await page.getByRole('searchbox', { name: 'Filter properties' }).fill('');
     await expect(page.locator('.kmwc-builder__group:visible')).toHaveCount(4);
     await expect(page.locator('.kmwc-builder__group').nth(1)).not.toHaveAttribute('open');
